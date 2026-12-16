@@ -100,7 +100,7 @@ struct State {
 
 fn handle(mut stream: TcpStream, state: &State) -> Result<(), String> {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
-    let request = read_request(&mut stream)?;
+    let request = read_with_origin_policy(&mut stream, true)?;
     let reply = route(&request, state);
     write_response(&mut stream, reply)
 }
@@ -351,7 +351,13 @@ fn ai(request: &Request, state: &State) -> Reply {
 }
 
 /// 读一个完整的 HTTP/1.1 请求（只支持 Content-Length，不接 chunked）。
+/// The Chrome bridge authenticates its own extension via per-task and
+/// installation pairing. Extension fetches include an Origin header.
 pub fn read_request(stream: &mut TcpStream) -> Result<Request, String> {
+    read_with_origin_policy(stream, false)
+}
+
+fn read_with_origin_policy(stream: &mut TcpStream, script_api: bool) -> Result<Request, String> {
     let mut buffer: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 8192];
     let header_end;
@@ -392,7 +398,7 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, String> {
             continue;
         };
         let value = value.trim();
-        if key.eq_ignore_ascii_case("origin") && method == "POST" {
+        if script_api && key.eq_ignore_ascii_case("origin") && method == "POST" {
             return Err("本机处理接口不接受浏览器跨站提交".into());
         }
         if key.eq_ignore_ascii_case("content-length") {
@@ -464,6 +470,23 @@ mod tests {
                 .to_vec(),
         };
         assert_eq!(ai(&request, &state).status, "400 Bad Request");
+    }
+
+    #[test]
+    fn browser_origin_is_rejected_only_on_the_script_api() {
+        let read = |script_api| {
+            let server = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let mut client = TcpStream::connect(server.local_addr().unwrap()).unwrap();
+            client.write_all(b"POST /lumaisle/check HTTP/1.1\r\nOrigin: chrome-extension://sample\r\nContent-Length: 2\r\n\r\n{}").unwrap();
+            let (mut inbound, _) = server.accept().unwrap();
+            if script_api {
+                read_with_origin_policy(&mut inbound, true)
+            } else {
+                read_request(&mut inbound)
+            }
+        };
+        assert_eq!(read(false).unwrap().body, b"{}");
+        assert!(read(true).is_err());
     }
 
     #[test]

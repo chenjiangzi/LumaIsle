@@ -1,0 +1,260 @@
+[
+  {
+    "test": "spot",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "retouch_spot"
+    ],
+    "changed": [
+      197
+    ],
+    "warning": false,
+    "mismatched_pixels": 0
+  },
+  {
+    "test": "spotFixed",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "retouch_spot"
+    ],
+    "changed": [
+      197
+    ],
+    "warning": false,
+    "mismatched_pixels": 0
+  },
+  {
+    "test": "hsl",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "adjust_photo"
+    ],
+    "changed": [
+      387072
+    ],
+    "warning": false
+  },
+  {
+    "test": "curve",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "set_curve"
+    ],
+    "changed": [
+      393216
+    ],
+    "warning": false
+  },
+  {
+    "test": "combined",
+    "requests": 2,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls",
+      "tool_calls"
+    ],
+    "actions": [
+      "adjust_photo",
+      "grade_region",
+      "grade_region"
+    ],
+    "changed": [
+      390144,
+      390144
+    ],
+    "warning": false,
+    "inside": 49920,
+    "outside": 0,
+    "coverage_pct": 100.0
+  },
+  {
+    "test": "edit",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "grade_region"
+    ],
+    "changed": [
+      40845
+    ],
+    "warning": false
+  },
+  {
+    "test": "layer",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "mix_layer"
+    ],
+    "changed": [
+      119004
+    ],
+    "warning": false
+  },
+  {
+    "test": "text",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "adjust_photo"
+    ],
+    "changed": [
+      393216
+    ],
+    "warning": false
+  },
+  {
+    "test": "match",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls"
+    ],
+    "actions": [
+      "adjust_photo"
+    ],
+    "changed": [
+      393216
+    ],
+    "warning": false
+  },
+  {
+    "test": "json",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "json"
+    ],
+    "actions": [
+      "adjust_photo"
+    ],
+    "changed": [
+      340224
+    ],
+    "warning": false
+  },
+  {
+    "test": "judgement",
+    "requests": 2,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls",
+      "tool_calls"
+    ],
+    "actions": [
+      "adjust_photo",
+      "finish_review"
+    ],
+    "changed": [
+      393216,
+      393216
+    ],
+    "warning": false,
+    "means": [
+      105.98,
+      105.98
+    ],
+    "clipped": 0.0
+  },
+  {
+    "test": "color_region",
+    "requests": 2,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls",
+      "tool_calls"
+    ],
+    "actions": [
+      "grade_region",
+      "finish_review"
+    ],
+    "changed": [
+      49920,
+      49920
+    ],
+    "warning": false,
+    "inside": 49920,
+    "outside": 0,
+    "coverage_pct": 100.0
+  },
+  {
+    "test": "limit",
+    "requests": 2,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": true,
+    "mode": [
+      "tool_calls",
+      "tool_calls"
+    ],
+    "actions": [
+      "grade_region",
+      "finish_review"
+    ],
+    "changed": [
+      6144,
+      6144
+    ],
+    "warning": false,
+    "inside": 6144,
+    "outside": 0,
+    "coverage_pct": 100.0
+  },
+  {
+    "test": "wrong",
+    "requests": 1,
+    "responses_ok": true,
+    "pass": true,
+    "submitted": false,
+    "skip_edit": true
+  }
+]
