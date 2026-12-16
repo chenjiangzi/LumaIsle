@@ -83,7 +83,12 @@ fn wheel_offset(w: &Wheel) -> [f32; 4] {
 /// Per-luminance weights for shadows, midtones and highlights (256 entries each).
 pub fn weights(blending: f32, balance: f32) -> [Vec<f32>; 3] {
     let t = ((balance + 100.0) / 200.0).clamp(0.0, 1.0);
-    let half = 0.1 + (100.0 - blending) * 0.9 / 100.0;
+    let blend=blending.clamp(0.,100.);
+    // Previously both endpoints clipped for the lower half of the slider.
+    // Crossfade into a gentler slope below midpoint. The neutral point stays
+    // unchanged and both ends still reach a pure shadow / highlight.
+    let half = 0.1 + (100.0 - blend.max(50.)) * 0.9 / 100.0;
+    let softness=(1.-blend/50.).max(0.);
     let mut out = [vec![0.0f32; 256], vec![0.0f32; 256], vec![0.0f32; 256]];
     for i in 0..256 {
         let y = i as f32 / 255.0;
@@ -92,7 +97,9 @@ pub fn weights(blending: f32, balance: f32) -> [Vec<f32>; 3] {
         if hi <= lo {
             hi = lo + 0.000001;
         }
-        let s = crate::color::smoothstep(lo, hi, y);
+        let smooth=crate::color::smoothstep(lo,hi,y);
+        let linear=((y-lo)/(hi-lo)).clamp(0.,1.);
+        let s=smooth+(linear-smooth)*softness;
         out[0][i] = 1.0 - s;
         out[1][i] = 4.0 * s * (1.0 - s);
         out[2][i] = s;
@@ -150,6 +157,12 @@ mod tests {
         }
         assert!((w[0][0] - 1.0).abs() < 1e-6 && (w[2][255] - 1.0).abs() < 1e-6);
         assert!((w[1][128] - 1.0).abs() < 1e-3 && w[1][0].abs() < 1e-6 && w[1][255].abs() < 1e-6);
+    }
+
+    #[test]
+    fn blend_changes_the_transition_below_and_above_the_default(){
+        let w:Vec<_>=[0.,25.,50.,75.,100.].into_iter().map(|b|weights(b,0.)[2][92]).collect();
+        for pair in w.windows(2){assert!(pair[0]>pair[1],"{w:?}");}
     }
 
     #[test]

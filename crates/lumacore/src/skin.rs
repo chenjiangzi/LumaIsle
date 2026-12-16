@@ -437,7 +437,7 @@ fn apply_cow(input: std::borrow::Cow<'_, ImageF>, s: &Skin, residual: Option<&[f
                         || {
                             rayon::join(
                                 || (s.gloss != 0.0).then(|| gaussian_rows(img, 5.0 * unit)),
-                                || (s.detail != 0.0).then(|| gaussian_rows(img, 1.0 * unit)),
+                                || (s.detail != 0.0).then(|| gaussian_rows(img, unit.max(0.55))),
                             )
                         },
                     )

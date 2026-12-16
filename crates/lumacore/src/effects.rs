@@ -1,13 +1,6 @@
-//! 效果 panel: film grain.
-//!
-//! The original implements grain in its backend C++, which is not readable. Measured on flat grey
-//! through `--engine native` (tmp/g19g20): the output is **per-pixel white noise** (lag-1
-//! autocorrelation 0, autocorrelation length 0.5 px) with the same amplitude at 12/255, 128/255
-//! and 220/255, and the same amplitude on all three channels. 数量 and 大小 are both pure
-//! amplitude knobs; 粗糙度 does nothing at all (0/50/100 give byte identical output).
-//!
-//! It is deterministic: the same image size and settings always give the same grain, so an export
-//! can be repeated exactly.
+//! Deterministic film grain. Amount and size affect variance, roughness
+//! changes the distribution and local clustering. The default roughness
+//! retains the existing per-pixel noise exactly.
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -21,7 +14,7 @@ pub struct Grain {
     /// 大小: in the original this is a second amplitude knob, not a spatial scale
     /// (0 → sd 0.036, 100 → sd 0.20 at 数量=100)
     pub size: f32,
-    /// 粗糙度: dead in the original (0/50/100 give byte identical output), kept for the API
+    /// 50 preserves uniform grain. Lower values soften it, higher values form clumps.
     pub roughness: f32,
 }
 
@@ -83,18 +76,36 @@ fn signed_uniform(x: u32, y: u32, seed: u32) -> f32 {
     uniform(x, y, seed) * 2.0 - 1.0
 }
 
-pub(crate) fn grain_sd(g: &Grain) -> Option<f32> {
+#[derive(Clone,Copy)]
+pub(crate) struct Noise {
+    gain:f32,
+    roughness:f32,
+}
+pub(crate) fn grain_sd(g: &Grain) -> Option<Noise> {
     let amount = clamp01(g.amount / 100.0);
     if amount <= 0.0 {
         return None;
     }
     let sd = amount * (GRAIN_BASE + GRAIN_PER_SIZE * g.size.clamp(0.0, 100.0));
-    Some(sd * 1.732_050_8)
+    let roughness=(g.roughness.clamp(0.,100.)-50.)/50.;
+    let mix=roughness.abs()*0.56;
+    let variance=if roughness<0. {(1.-mix).powi(2)+mix*mix} else {1.+mix*mix/3.};
+    Some(Noise{gain:sd*1.732_050_8/variance.sqrt(),roughness:mix.copysign(roughness)})
 }
 
 #[inline]
-pub(crate) fn grain_delta(x: u32, y: u32, sd: f32) -> f32 {
-    signed_uniform(x, y, 0x51ce_b00b) * sd
+pub(crate) fn grain_delta(x: u32, y: u32, noise: Noise) -> f32 {
+    let sample=signed_uniform(x,y,0x51ce_b00b);
+    let mask=noise.roughness;
+    if mask==0. {return sample*noise.gain;}
+    let grain=if mask<0. {
+        let independent=signed_uniform(x,y,0xb252_4d87);
+        sample+(sample-independent)*mask
+    }else{
+        let cluster=signed_uniform(x/3,y/3,0x9e92_1ccf);
+        sample*(1.+mask*cluster)
+    };
+    grain*noise.gain
 }
 
 pub fn grain(img: &ImageF, g: &Grain, _scale: f32) -> Option<ImageF> {
@@ -148,7 +159,7 @@ mod tests {
     fn grain_is_white_noise_at_the_measured_amplitude() {
         // 原版颗粒在平灰图上就是 1 px 白噪声：滞后 1 的自相关为 0（实测 -0.00），
         // 幅度只由 数量 与 大小 决定，且与亮度无关（12/128/220 三档逐像素同方差）。
-        let g = Grain { amount: 60.0, size: 40.0, roughness: 30.0 };
+        let g = Grain { amount: 60.0, size: 40.0, roughness: 50.0 };
         let flat32 = grain(&flat(128, 128, 32.0 / 255.0), &g, 1.0).unwrap();
         let flat128 = grain(&flat(128, 128, 0.5), &g, 1.0).unwrap();
         let flat220 = grain(&flat(128, 128, 220.0 / 255.0), &g, 1.0).unwrap();
@@ -157,9 +168,19 @@ mod tests {
         // 原版没有亮度加权：220/255 顶到 1.0 才会被钳位削掉尾巴（这里留了 3.5σ 的余量）
         assert!((a / b - 1.0).abs() < 0.03 && (c / b - 1.0).abs() < 0.03, "{a} {b} {c}");
         assert!(flat32.data.iter().chain(&flat128.data).chain(&flat220.data).all(|v| (0.0..=1.0).contains(v)));
-        // 粗糙度 is a dead slider in the original: it must not change anything.
+        // Vary texture without disturbing the reference strength at the midpoint.
         let rough = grain(&flat(128, 128, 0.5), &Grain { roughness: 100.0, ..g }, 1.0).unwrap();
-        assert_eq!(flat128.data, rough.data);
+        let fine=grain(&flat(128,128,0.5),&Grain{roughness:0.,..g},1.).unwrap();
+        for other in [&fine,&rough] {
+            assert_ne!(flat128.data,other.data);
+            assert!((std_of(other)/b-1.).abs()<0.06);
+            assert!(other.data.chunks_exact(3).all(|p|p[0]==p[1] && p[1]==p[2]));
+        }
+        for (i,p) in flat128.data.chunks_exact(3).enumerate(){
+            let raw=signed_uniform((i%128) as u32,(i/128) as u32,0x51ce_b00b);
+            let gain=0.6*(GRAIN_BASE+40.*GRAIN_PER_SIZE)*1.732_050_8;
+            assert_eq!(p[0],0.5+raw*gain);
+        }
         let m = flat128.data.iter().sum::<f32>() / flat128.data.len() as f32;
         let d: Vec<f32> = flat128.data.chunks_exact(3).map(|p| p[0] - m).collect();
         let lag1: f32 = (0..128).map(|y| (0..127).map(|x| d[y * 128 + x] * d[y * 128 + x + 1]).sum::<f32>() / 127.0).sum::<f32>() / 128.0;

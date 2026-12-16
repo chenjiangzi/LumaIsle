@@ -1081,7 +1081,7 @@ mod tests {
             detail_noise_contrast: 20.0,
             detail_noise_color: 35.0,
             detail_sharp_amount: 80.0,
-            effects_grain_amount: 10.0,
+            effects_grain_amount: 10.0, effects_grain_roughness: 83.0,
             ..Default::default()
         };
         let assets = Assets::default();

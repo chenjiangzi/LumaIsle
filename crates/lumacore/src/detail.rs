@@ -1,18 +1,6 @@
-//! 细节 panel: noise reduction and sharpening.
-//!
-//! The original implements these in its backend C++, which is not readable, so the numbers
-//! below were measured on synthetic images fed through `--engine native` (tmp/g19g20):
-//!
-//! - 锐化 is an unsharp mask with a **fixed small radius**: a 40/255 step gets a 1 px overshoot
-//!   of 0.13·A at 数量=80, 细节=25, which is x + k·(x − Gσ x) with σ≈0.65 px and k≈0.67. The
-//!   response is linear in the grating amplitude from 4/255 up (no noise gate worth modelling).
-//! - 半径 0 and 10 give byte identical output (σ≈0.65 px); 30 → 1.35 px, 100 → ~4 px.
-//! - 细节 is really a gain switch: 0 → 1.83×, 25 (default) → 1×, ≥50 → no sharpening at all.
-//! - 降噪 is a low-pass that is nearly amplitude independent up to 15/255 (that noise is removed
-//!   completely) but keeps a little structure at large contrast: a 120/255 step is only ramped to
-//!   ~70 %, so σ(L)=60 ≈ 1.7 px with a range window of ~0.25 (a bilateral, see filters).
-//!
-//! Processing order is noise reduction first, then sharpening.
+//! Noise reduction, texture and edge sharpening in working-image coordinates.
+//! Preserve the default unsharp-mask sigma of 0.65 px and let smaller
+//! radii gradually reduce halos around fine detail.
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -168,8 +156,7 @@ fn sharpen_in_place(cur: &mut ImageF, s: &Sharpen) -> bool {
     true
 }
 
-/// Unsharp mask on all channels: out = x + (x − blur)·gain. `gain` is small and the blur radius
-/// is fixed at about 0.65 px, which is what the original does (see the module comment).
+/// Unsharp mask on all channels, with independent radius and detail gain.
 pub fn sharpen(img: &ImageF, s: &Sharpen) -> Option<ImageF> {
     if s.amount <= 0.0 || s.amount / 100.0 * SHARPEN_GAIN * detail_gain(s.detail) <= 0.0 {
         return None;
@@ -184,21 +171,16 @@ pub fn sharpen(img: &ImageF, s: &Sharpen) -> Option<ImageF> {
 /// little broader than a σ=0.65 grating measurement suggests.
 const SHARPEN_GAIN: f32 = 0.96;
 
-/// 高斯半径 of the blur the sharpening subtracts. The original's 半径 slider is flat up to 10
-/// (0 and 10 produce byte identical output), then grows: 30 → 1.35 px, 100 → ~4 px.
 fn sharpen_sigma(radius: f32) -> f32 {
-    (0.65 + (radius - 10.0).max(0.0) * 0.035).clamp(0.45, 4.5)
+    // The GUI uses 5..30. The preview may have already scaled this value.
+    (0.65+(radius-10.)*0.035).clamp(0.36,4.5)
 }
 
-/// 细节 works as a gain factor, not as a threshold: 0 → 1.83×, 25 (default) → 1×, ≥50 → off
-/// (measured on photos and on gratings: the original stops sharpening completely at 50).
-fn detail_gain(detail: f32) -> f32 {
-    let d = clamp01(detail / 100.0);
-    if d >= 0.5 {
-        0.0
-    } else {
-        1.0 + 0.83 * (0.25 - d).max(0.0) / 0.25
-    }
+/// A monotonic detail control. Preserve the gain at 25, and keep fine
+/// structure visible throughout the upper half of the range.
+fn detail_gain(detail:f32)->f32{
+    let d=clamp01(detail/100.);
+    if d<0.25 {0.60+1.60*d} else {1.+(d-0.25)*0.80}
 }
 
 /// Luminance noise is smoothed with a range-limited low-pass (a bilateral on the luma plane, that
@@ -322,13 +304,29 @@ mod tests {
     #[test]
     fn sharpening_steepens_an_edge_and_keeps_flat_areas() {
         let img = step(32, 16, 0.3, 0.6);
-        // 细节=25 is the default; the original stops sharpening at 细节 ≥ 50 (measured on photos)
+        // Default detail remains neutral.
         let out = sharpen(&img, &Sharpen { amount: 100.0, detail: 25.0, ..Default::default() }).unwrap();
         let at = |i: &ImageF, x: usize| i.get(8 * 32 + x)[0];
         // flat interiors are untouched, pixels next to the edge move away from the other side
         assert!((at(&out, 4) - 0.3).abs() < 1e-5 && (at(&out, 28) - 0.6).abs() < 1e-5);
         assert!(at(&out, 15) < 0.3 && at(&out, 16) > 0.6);
         assert!(out.data.iter().all(|v| (0.0..=1.0).contains(v)));
+    }
+
+    #[test]
+    fn full_radius_and_detail_ranges_increase_the_edge_response() {
+        let img=step(64,48,0.42,0.58);
+        for series in [vec![(5.,25.),(10.,25.),(20.,25.),(30.,25.)],
+                       vec![(10.,0.),(10.,25.),(10.,60.),(10.,100.)]] {
+            let mut last=0.58;
+            for (radius,detail) in series{
+                let p=Sharpen{radius,detail,amount:80.,masking:0.};
+                let out=sharpen(&img,&p).unwrap();
+                let edge=out.get(32+64*24)[0];
+                assert!(edge>last,"{radius} {detail} {edge} <= {last}");
+                last=edge;
+            }
+        }
     }
 
     #[test]

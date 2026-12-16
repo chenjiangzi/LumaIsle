@@ -72,4 +72,4 @@ python tools/verify_assistant.py target/release/LumaIsle.exe
 
 ## 验证范围
 
-[测试记录](docs/validation.md)列出通过项与失败项。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
+[测试记录](docs/validation.md)列出通过项与失败项，可逐一查看 [199 个控件的像素结果](docs/control-checks.json) 与 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
