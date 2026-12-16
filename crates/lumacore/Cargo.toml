@@ -1,0 +1,25 @@
+[package]
+name = "lumacore"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Local editing and rendering engine for LumaIsle"
+
+[dependencies]
+ab_glyph = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp", "bmp"] }
+jpeg-encoder = "0.7"
+rayon = "1"
+flate2 = "1"
+exif = { package = "kamadak-exif", version = "0.6" }
+rawler = { version = "=0.8.0", optional = true }
+ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = ["std", "ndarray", "load-dynamic", "api-24", "directml"] }
+ureq = { version = "3", optional = true, default-features = false }
+
+[features]
+default = ["ort", "raw", "ai"]
+raw = ["dep:rawler"]
+ai = ["dep:ureq"]
+ort = ["dep:ort"]

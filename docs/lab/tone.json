@@ -1,0 +1,36 @@
+{
+  "turns": [
+    {
+      "actions": [
+        {
+          "arguments": {
+            "params": {
+              "brightness_c": 32,
+              "exposure_c": 16,
+              "highlight_c": -50,
+              "sewen_c": 8,
+              "white_c": -35
+            }
+          },
+          "name": "adjust_photo"
+        }
+      ]
+    },
+    {
+      "actions": [
+        {
+          "arguments": {
+            "params": {
+              "brightness_c": 42,
+              "exposure_c": 16,
+              "highlight_c": -50,
+              "sewen_c": 8,
+              "white_c": -35
+            }
+          },
+          "name": "adjust_photo"
+        }
+      ]
+    }
+  ]
+}

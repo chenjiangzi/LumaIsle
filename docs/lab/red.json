@@ -1,0 +1,39 @@
+{
+  "turns": [
+    {
+      "actions": [
+        {
+          "arguments": {
+            "feather": 0,
+            "outline": [
+              [
+                1.3,
+                45.7
+              ],
+              [
+                32.03,
+                85.55
+              ]
+            ],
+            "params": {
+              "exposure": 15,
+              "saturation": -45
+            },
+            "shape": "rectangle"
+          },
+          "name": "grade_region"
+        }
+      ]
+    },
+    {
+      "actions": [
+        {
+          "arguments": {
+            "decision": "keep"
+          },
+          "name": "finish_review"
+        }
+      ]
+    }
+  ]
+}

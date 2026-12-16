@@ -1,0 +1,170 @@
+[
+  {
+    "id": "1-preset",
+    "name": "特写",
+    "params": {
+      "exposure_c": 6,
+      "High_frequency_abrasion": 14,
+      "Low_frequency_abrasion": 18,
+      "whitening_eyes": 0,
+      "highlight_c": -12,
+      "contrast_c": 5
+    }
+  },
+  {
+    "id": "2-preset",
+    "name": "近景",
+    "params": {
+      "exposure_c": 4,
+      "brightness_c": 4,
+      "shadow_c": 10,
+      "natural_saturation_c": 8,
+      "High_frequency_abrasion": 12,
+      "Low_frequency_abrasion": 12
+    }
+  },
+  {
+    "id": "3-preset",
+    "name": "清纯",
+    "params": {
+      "sewen_c": -5,
+      "sediao_c": 3,
+      "highlight_c": -8,
+      "white_c": 5,
+      "shadow_c": 17,
+      "contrast_c": -5,
+      "saturation_c": -6
+    }
+  },
+  {
+    "id": "4-preset",
+    "name": "纯欲",
+    "params": {
+      "sewen_c": 4,
+      "sediao_c": 6,
+      "brightness_c": 6,
+      "contrast_c": -9,
+      "shadow_c": 14,
+      "Low_frequency_abrasion": 28
+    }
+  },
+  {
+    "id": "5-preset",
+    "name": "通用",
+    "params": {
+      "exposure_c": 3,
+      "contrast_c": 5,
+      "highlight_c": -12,
+      "shadow_c": 12,
+      "natural_saturation_c": 9
+    }
+  },
+  {
+    "id": "6-preset",
+    "name": "奶油肌",
+    "params": {
+      "sewen_c": 8,
+      "brightness_c": 9,
+      "shadow_c": 13,
+      "highlight_c": -20,
+      "contrast_c": -12,
+      "saturation_c": -9,
+      "Low_frequency_abrasion": 22
+    }
+  },
+  {
+    "id": "7-preset",
+    "name": "午后暖阳",
+    "params": {
+      "sewen_c": 17,
+      "sediao_c": 3,
+      "brightness_c": 5,
+      "shadow_c": 6,
+      "black_c": -7,
+      "highlight_c": -15,
+      "natural_saturation_c": 9
+    }
+  },
+  {
+    "id": "8-preset",
+    "name": "雾蓝",
+    "params": {
+      "sewen_c": -13,
+      "sediao_c": -2,
+      "white_c": -6,
+      "black_c": 8,
+      "saturation_c": -12,
+      "shadow_c": 12
+    }
+  },
+  {
+    "id": "9-preset",
+    "name": "复古胶片",
+    "params": {
+      "sewen_c": 11,
+      "sediao_c": -4,
+      "white_c": -12,
+      "black_c": 14,
+      "contrast_c": 14,
+      "effects_grain_amount": 12,
+      "saturation_c": -8
+    }
+  },
+  {
+    "id": "10-preset",
+    "name": "人像黑白",
+    "params": {
+      "saturation_c": -100,
+      "contrast_c": 20,
+      "highlight_c": -18,
+      "shadow_c": 9,
+      "black_c": -10
+    }
+  },
+  {
+    "id": "11-preset",
+    "name": "晴空",
+    "params": {
+      "sewen_c": -5,
+      "shadow_c": 16,
+      "contrast_c": 8,
+      "natural_saturation_c": 18,
+      "highlight_c": -22
+    }
+  },
+  {
+    "id": "12-preset",
+    "name": "落日",
+    "params": {
+      "sewen_c": 22,
+      "sediao_c": 5,
+      "highlight_c": -30,
+      "shadow_c": 12,
+      "saturation_c": 7
+    }
+  },
+  {
+    "id": "13-preset",
+    "name": "冷调夜景",
+    "params": {
+      "sewen_c": -16,
+      "sediao_c": 5,
+      "shadow_c": 24,
+      "contrast_c": 9,
+      "highlight_c": -24,
+      "natural_saturation_c": 12
+    }
+  },
+  {
+    "id": "14-preset",
+    "name": "低调肖像",
+    "params": {
+      "exposure_c": -15,
+      "contrast_c": 16,
+      "highlight_c": -8,
+      "black_c": -8,
+      "saturation_c": -14,
+      "shadow_c": 7
+    }
+  }
+]

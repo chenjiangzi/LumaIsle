@@ -1,0 +1,136 @@
+{
+  "core": [
+    {
+      "file": "models/deeplab-pets.onnx",
+      "bytes": 8435761,
+      "sha256": "4f479048a7f103fb7afc52b0baef339086b1df606b54ffbdc6bbe385bed9fc7c",
+      "source": "https://huggingface.co/ketiswp/google-coral-DeepLabV3-MobileNetV2-1.0-PascalVOC-fp32-onnx/tree/7a46ab0481599c32f4cb5396ffce4edd03690568"
+    },
+    {
+      "file": "models/depth_anything_v2_small.onnx",
+      "bytes": 27258801,
+      "sha256": "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d",
+      "source": "https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d"
+    },
+    {
+      "file": "models/face_recognition_sface_2021dec.onnx",
+      "bytes": 38696353,
+      "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+      "source": "https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+    },
+    {
+      "file": "models/facemesh.onnx",
+      "bytes": 4920995,
+      "sha256": "7d6e82dee82a1dca5fbddb282b3cc74571833a530de317fc22ae325c3358beeb",
+      "source": "https://huggingface.co/senty-au/face_landmarks_detector-ONNX/resolve/337d58218b5b1cc597ca3c67360880b920f6ce7b/onnx/model.onnx"
+    },
+    {
+      "file": "models/modnet.onnx",
+      "bytes": 25888640,
+      "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9",
+      "source": "https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12"
+    },
+    {
+      "file": "models/person_det_mediapipe.onnx",
+      "bytes": 11990159,
+      "sha256": "47fd5599d6fa17608f03e0eb0ae230baa6e597d7e8a2c8199fe00abea55a701f",
+      "source": "https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/person_detection_mediapipe/person_detection_mediapipe_2023mar.onnx"
+    },
+    {
+      "file": "models/pose.onnx",
+      "bytes": 5557238,
+      "sha256": "9d89c599319a18fb7d2e28451a883476164543182bafca5f09eb2cf767ed2f3f",
+      "source": "https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/pose_estimation_mediapipe/pose_estimation_mediapipe_2023mar.onnx"
+    },
+    {
+      "file": "models/pp-mobileseg-base.onnx",
+      "bytes": 24138221,
+      "sha256": "06b93255a57490f3e51622afcb8285a79709396fd12aa330254f20f62aec5aec",
+      "source": "https://huggingface.co/srom5/pp-mobileseg-base-ade20k-onnx/tree/3d2263fef56e6e9ad46292c76df5bde354ff9261"
+    },
+    {
+      "file": "models/selfie_multiclass.onnx",
+      "bytes": 16454560,
+      "sha256": "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0",
+      "source": "https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/tree/6db8421a7150ac20558f2c24675078eb3a1a04d0"
+    },
+    {
+      "file": "models/super-resolution-10.onnx",
+      "bytes": 240078,
+      "sha256": "85f36ff88cc504a24af5e0602148bc56a8aa09a58eca8c0da2756f3e8186035e",
+      "source": "https://github.com/onnx/models/tree/main/validated/vision/super_resolution/sub_pixel_cnn_2016"
+    },
+    {
+      "file": "runtime/onnxruntime.dll",
+      "bytes": 16586552,
+      "sha256": "fc1d8352d700d02f255aba56ab923113bdc9c0ef4e8c248479de91f0fac27b25",
+      "source": "https://pypi.org/project/onnxruntime/1.25.1/"
+    },
+    {
+      "file": "runtime/onnxruntime_providers_shared.dll",
+      "bytes": 21856,
+      "sha256": "83f51f149d00a8c4e9e6cbc293e01d48a70a8033868947870245ff7db8039953",
+      "source": "https://pypi.org/project/onnxruntime/1.25.1/"
+    },
+    {
+      "file": "yunet.onnx",
+      "bytes": 232589,
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "source": "https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+    }
+  ],
+  "optional": [
+    {
+      "group": "erase",
+      "file": "models/lama_fp32.onnx",
+      "bytes": 208044816,
+      "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6",
+      "url": "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx"
+    },
+    {
+      "group": "restore",
+      "file": "models/gfpgan_1.4.onnx",
+      "bytes": 340299087,
+      "sha256": "accc4757b26bdb89b32b4d3500d4f79c9dff97c1dd7c7104bf9dcb95e3311385",
+      "url": "https://huggingface.co/facefusion/models-3.0.0/resolve/728b9659bd9691bf32cbf7f61af478d94b7ba81e/gfpgan_1.4.onnx"
+    },
+    {
+      "group": "studio",
+      "file": "studio/lcm.safetensors",
+      "bytes": 134621556,
+      "sha256": "8f90d840e075ff588a58e22c6586e2ae9a6f7922996ee6649a7f01072333afe4",
+      "url": "https://huggingface.co/latent-consistency/lcm-lora-sdv1-5/resolve/cf2fced511dbe7e26c8d1d397e728fbab875db4b/pytorch_lora_weights.safetensors"
+    },
+    {
+      "group": "studio",
+      "file": "studio/inpaint.gguf",
+      "bytes": 1881270304,
+      "sha256": "2301f1a0712de3dc2ff16181e1023865aa837922216e439491b98b00d12eb5fc",
+      "url": "https://huggingface.co/gpustack/stable-diffusion-v1-5-inpainting-GGUF/resolve/21491e4f6af4723f2677172327ea34656da4ef3e/stable-diffusion-v1-5-inpainting-Q8_0.gguf"
+    }
+  ],
+  "studio": {
+    "url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1243-999f489/sd-master-999f489-bin-win-cpu-x64.zip",
+    "sha256": "fd5734dc7f715aced294396d957addcd5fe9cb37b74cb0921f0d97d638c908d7",
+    "files": {
+      "ggml-base.dll": "6366efd80400ddbc40c49ae72a824f7dd782fc9ed8a0d82dd6144573c674c71f",
+      "ggml-cpu-alderlake.dll": "9c7f943d329e354e0bbe5bcf947a448582ce25e3ec6e78af68e75ca822dde18f",
+      "ggml-cpu-cannonlake.dll": "097d18fddc0a8643c20f02ccfdc18c8221c9462b6ad869db64ac2487ed99bc28",
+      "ggml-cpu-cascadelake.dll": "0ac2c0bcf14eabc99d71c57e241dbe952d22f0e862190f0b3e5f8c925659cf26",
+      "ggml-cpu-haswell.dll": "ab7f199e34ca0f6d0d56a75c510b2ebca186e44cfc09ba47a8559d921fd6ecd5",
+      "ggml-cpu-icelake.dll": "19b1720318ef8b515d3a90f9e7b6757d40795f66cbdf218c66299f8f52e4618b",
+      "ggml-cpu-sandybridge.dll": "de97f2b43ed0d86a267fb8e55fbc875776b7ab903169c81d8d5bfb2d19e361aa",
+      "ggml-cpu-skylakex.dll": "05182bd5c68e33ff3d9d2e5c57f80b09813f37855f5692c63733fd4b3753aff3",
+      "ggml-cpu-sse42.dll": "d0c45741ad4b472c2b43ea92ec1450e7ec5873ac1abd9fabc13cde65eae19ca7",
+      "ggml-cpu-x64.dll": "5454cddbafe1278b00af63ad5f9aaafd01a73b11493be8cb9191031991f5b54a",
+      "ggml.dll": "7a0e6a96a0a88258921063cb0d9e6ea1ea067dfb6270248a198cb3159cf376f6",
+      "libsharpyuv.dll": "612f15e5dbcedd6ff8db41ffec58c5ddcd696ed6f6535ecf5a1a8bbf1dd4b6de",
+      "libwebp.dll": "b2b8e9823dc79a39a1eaed9eed00a0a9006e63b533947c861226ad3740cafd3c",
+      "libwebpdemux.dll": "ff3e635212bedf081fdbf0608b37b1100349aae9313e17be4ef03e97471d455e",
+      "libwebpmux.dll": "ee5e46cf901da1c154540758bc251388e15e4d35e50ad039065e7a7b60a6f7f3",
+      "sd-cli.exe": "dafaed0b80c9ad06ee891d49a46c0df8ef27e9b27632925bc91063727151e30f",
+      "stable-diffusion.dll": "0adb084748713f67c43dbf4fd87ac1acbc018963e49c90cd0741ee7fd601d4f9",
+      "webm.dll": "c3d1c744a0e9f829cf46526e876c3ce4fd0c4404a2848b4210c94607bd72a0a8"
+    }
+  }
+}

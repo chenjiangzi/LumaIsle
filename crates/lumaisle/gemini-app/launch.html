@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>光屿修图 · 连接 Gemini App</title>
+<style>
+:root{color-scheme:dark}body{background:#161719;color:#e9e9ed;font:16px/1.75 "Microsoft YaHei UI",sans-serif;margin:0}
+main{margin:15vh auto 0;max-width:490px;padding:32px 36px;background:#222328;border-radius:16px;border:1px solid #37393f}
+header{color:#85bcff;font-weight:600;font-size:14px}h1{font-size:24px;line-height:1.35}p{color:#cacdd4}
+small{color:#a0a5af}code{user-select:all;color:#b9dafc}ol{padding-left:22px}
+</style>
+<main><header>光屿修图 &nbsp; / &nbsp; Gemini App</header><h1 id="title">正在连接 Chrome 助手…</h1>
+<p id="note">光屿会在此标签页中打开一段新对话。请勿切换对话或手动发送。</p>
+<div id="help" hidden><ol><li>打开 <code>chrome://extensions</code>，开启开发者模式。</li>
+<li>点「加载已解压的扩展程序」，选择光屿的 <code>LumaIsleChrome</code> 文件夹。</li>
+<li>回到光屿，点击「检查连接」。如已安装，请检查扩展的站点权限。</li></ol></div>
+<small>本页仅用于本次任务。不会调用 Antigravity 或开发者 API。</small></main>
+<script>
+const job=location.hash.slice(1);
+history.replaceState(null,'',location.pathname);
+function stop(reason){
+  document.querySelector('#title').textContent=reason;
+  document.querySelector('#note').textContent='本页没有发送照片。请返回光屿重新操作。';
+  document.querySelector('#help').hidden=!['尚未连接光屿助手','光屿助手与程序未配对'].includes(reason);
+}
+if(!/^[0-9a-f]{48}$/.test(job))stop('任务已过期');
+else if(!window.chrome?.runtime?.sendMessage)stop('尚未连接光屿助手');
+else chrome.runtime.sendMessage('cjiffkebacdhlbcpkpidioaejeegbekk',{job},response=>{
+  if(chrome.runtime.lastError || !response) stop('尚未连接光屿助手');
+  else if(response!=='ready') stop(({busy:'另一张照片正在处理',unpaired:'光屿助手与程序未配对'})[response]||'任务已过期');
+});
+</script></html>

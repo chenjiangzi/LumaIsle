@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'">
+<title>光屿修图 · 试修对照室</title>
+<style>
+:root{color-scheme:dark;--muted:#9fa9b7;--deep:#101215;--bg:#181b20;--border:#343941;--warm:#e8edf3;--blue:#87bdff;--r:10px;--code:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--deep);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--warm)}
+header,main,footer{max-width:1320px;margin:0 auto;padding-inline:clamp(18px,5vw,72px)}
+header{display:flex;justify-content:space-between;align-items:center;min-height:80px;border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;font-size:16px;font-weight:600;gap:11px;letter-spacing:.02em}
+.logo img{height:35px;width:35px}.logo span{font-weight:400;color:var(--muted)}header small{font:12px var(--code);letter-spacing:.05em;color:var(--muted)}
+h1{font-size:clamp(30px,3.2vw,48px);line-height:1.3;font-weight:600;letter-spacing:.02em;margin:0 0 10px}
+p{margin:0;color:var(--muted)}
+.heading{display:flex;align-items:center;justify-content:space-between;margin:clamp(26px,4vw,50px) 0 25px;gap:24px}
+.index{font:22px var(--code);color:#b7c6da;white-space:nowrap}.index span{color:var(--blue);font-size:38px}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:20px}
+button{appearance:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;transition:.15s;background:#1b1e24;border-radius:8px;border:1px solid transparent;padding:9px 16px;min-height:40px}
+button:hover{color:#fff;background:#242b34}button[aria-pressed=true]{background:#223854;color:#c7e3ff;border-color:#406891}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+nav button:last-child{margin-left:auto;color:#edba73}nav button:last-child[aria-pressed=true]{background:#473425;border-color:#906132}
+.desk{display:grid;grid-template-columns:minmax(0,1.89fr) minmax(290px,1fr);border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg)}
+.left{padding:clamp(12px,1.8vw,24px);display:flex;flex-direction:column;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 55%,#212732,#14171b 84%)}
+.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.line button{min-height:32px;padding:6px 12px;font-size:13px}
+#case{font:12px var(--code);color:var(--muted)}
+.stage{position:relative;width:100%;aspect-ratio:3/2;overflow:hidden;border-radius:7px;background:#34363d;--split:55%;user-select:none}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#after{clip-path:inset(0 0 0 var(--split))}
+#split{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;z-index:4;touch-action:pan-y}
+.stage:focus-within{box-shadow:0 0 0 3px var(--blue)}
+.divider{position:absolute;left:var(--split);height:100%;border-left:2px solid white;filter:drop-shadow(0 0 3px #0008);top:0;pointer-events:none}
+.divider b{position:absolute;background:white;color:#20252c;text-align:center;border-radius:50%;width:32px;height:32px;line-height:31px;font:600 19px/31px var(--code);left:-1px;top:50%;transform:translate(-50%,-50%)}
+.tag{position:absolute;top:11px;left:11px;border:1px solid #ffffff25;border-radius:6px;padding:3px 9px;font-size:12px;background:#000a;color:white}#righttag{left:auto;right:11px}
+.help{font-size:12px;color:var(--muted);text-align:center}
+aside{padding:clamp(18px,2.3vw,34px);border-left:1px solid var(--border);display:flex;flex-direction:column;align-items:stretch}
+.eyebrow{font:13px var(--code);color:var(--blue);margin-bottom:14px}
+h2{font-size:23px;line-height:1.5;font-weight:600;margin:0 0 11px}
+#goal{font-size:14px;min-height:3.4em}
+#action{font:13px var(--code);display:block;margin-top:12px;word-break:break-word;color:#a8bccf}
+dl{margin:19px 0 15px;border-block:1px solid var(--border);padding-block:9px}
+dl div{display:flex;justify-content:space-between;gap:6px;align-items:baseline;padding:4px 0}
+dt{font-size:13px;color:#bdc6d5}dd{margin:0;font:17px var(--code);font-variant-numeric:tabular-nums;text-align:right}
+#result{color:#e3e9f1;font-size:14px;margin-bottom:17px}
+#download{margin-top:auto;font-size:14px;align-self:flex-start}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:4vw;margin-top:25px;margin-bottom:40px;color:var(--muted);font-size:13px}
+footer strong{display:block;font-size:14px;color:#d9e3f1;margin-bottom:5px}
+@media(max-width:900px){.desk{grid-template-columns:1fr}aside{border:0;border-top:1px solid var(--border)}.heading{margin:24px 0 18px}.index{display:none}#goal{min-height:0}nav button:last-child{margin:0}nav{gap:6px}nav button{flex:1 1 28%;white-space:nowrap;font-size:13px;padding:7px 9px}header{min-height:64px}footer{grid-template-columns:1fr}.logo span{display:none}.line button{padding:5px 9px}h1{font-size:29px}}
+@media(max-width:440px){#case{display:none}header small{font-size:11px}nav button{padding-inline:5px}header,.heading p{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<header><div class="logo"><img src="mark.png" alt="">光屿修图<span>LumaIsle</span></div><small>1.7.0 &nbsp; / &nbsp; WINDOWS</small></header>
+<main>
+<div class="heading"><div><h1>模型看过成片后，改了什么？</h1><p>用自制色卡复核工具调用。切换首轮和回看结果，拖动分界线对比原图。</p></div><div class="index"><span id="index">01</span> / 06</div></div>
+<nav id="cases" aria-label="选择案例"></nav>
+<div class="desk"><section class="left">
+<div class="line"><div><button id="one" aria-pressed="false">首轮试修</button> <button id="two" aria-pressed="true">回看结果</button> <button id="all" aria-pressed="false">查看整图</button></div><span id="case">768 × 512</span></div>
+<div class="stage" id="stage"><img id="before" alt="调整前的色卡" draggable="false"><img id="after" alt="模型调用工具后的色卡" draggable="false">
+<span class="tag" id="lefttag">原图</span><span class="tag" id="righttag">回看后</span>
+<div class="divider" id="handle"><b>‹›</b></div>
+<input aria-label="调整前后分界线位置" id="split" type="range" min="0" max="100" step=".1" value="55"></div>
+<div id="tip" class="help">拖动分界线，或使用方向键。所有结果都来自本地渲染。</div>
+</section>
+<aside aria-live="polite"><div class="eyebrow" id="model"></div><h2 id="title"></h2>
+<p id="goal"></p><code id="action"></code>
+<dl><div><dt>改动像素</dt><dd id="pixels"></dd></div><div><dt>平均亮度</dt><dd id="mean"></dd></div><div><dt>通道截断占比</dt><dd id="clip"></dd></div><div><dt id="special"></dt><dd id="metric"></dd></div></dl>
+<p id="result"></p><a id="download" download>下载本例工具记录 ↓</a>
+</aside>
+</div>
+</main><footer><div><strong>怎样复现这次修图</strong>从本目录打开相应色卡。在光屿的「AI 修图 → 查看工具与使用条件」里选择「打开本机工具记录」，导入对应的 JSON 文件。离线回放不请求模型。</div>
+<div><strong>怎样读这组结果</strong>亮度按 0–255 统计，截断指通道达到 0 或 255。目标外变化独立按色卡边界计算。色卡用来检验指令执行和选区范围，人像质感需要另行判断。</div></footer>
+<script src="results.js"></script><script>
+"use strict";
+const $=id=>document.getElementById(id);
+const descriptions=[
+["颜色范围","缩小选区，保留其余颜色","只调整左上角的青绿色块，曝光增加 12，饱和度降低 24。","首轮容差过大，连蓝色和灰阶一起受影响。","回看把容差从 32 降至 10，羽化从 12 降至 6。目标色块完整覆盖，其他区域没有改动。"],
+["亮度校正","再提一点，保护最亮的灰阶","让全图亮度均值达到 104–110，轻微调暖，通道截断保持在 0.05% 以内。","原图亮度均值 78.48。首轮提到 101.42，仍未进入目标区间。","光屿用十组滑杆组合在本机试算。模型回看后将亮度从 32 调到 42，实测均值进入目标区间。"],
+["污点修复","自己找到黑点，再点修","在上排中间的色块内自动定位黑点，用半径为长边 2% 的修复笔处理。","没有向模型提供坐标。197 个异常像素全部恢复，成片与未加黑点的底图逐像素一致。",""],
+["局部蓝色","保留色块边界","只把深蓝色块内部的曝光增加 15，饱和度降低 45。","识别出右下蓝色区域并建立略微内缩的矩形。","回看选择保留首轮，覆盖目标区域的 87.00%。分隔线、灰阶和其他区域均未变化。"],
+["局部红色","换一张图，重新定位","在另一张色卡里寻找红色色块。曝光增加 15，饱和度降低 45。","识别到左下红色色块，执行一次局部调整。","回看选择保留首轮，目标覆盖率 96.85%。两张色卡的位置和颜色不同，无法据此给两种模型排名。"],
+["失误案例","回看扩大了选区","只想提亮底部最左两格灰阶。分别查看首轮与回看版，留意灰阶第三、四格。","首轮仍有一部分目标未覆盖。新版发现复核范围翻倍，默认保留这一版供人工检查。","回看把两格认成了四格，额外改动 4,800 个像素。新版会保留两份快照并优先选中首轮。"]
+];
+let current=0,pass=1,full=false;
+function drag(v){const value=Number(v);$('stage').style.setProperty('--split',value+'%');$('handle').hidden=value===0||value===100;$('lefttag').hidden=value<18;$('righttag').hidden=value>80;$('all').setAttribute('aria-pressed',value===0?'true':'false');$('all').textContent=value===0?'返回对比':'查看整图';full=value===0}
+function render(){
+ const row=TRIALS[current], info=descriptions[current], stats=row.stats[pass], id=row.id;
+ $('index').textContent=String(current+1).padStart(2,'0');
+ for(const [i,node] of [...$('cases').children].entries())node.setAttribute('aria-pressed',String(i===current));
+ $('before').src=row.source+'.png'; $('after').src=id+(pass||row.stats.length===1?'-after.png':'-first.png');
+ $('model').textContent=row.model+'  /  '+row.source.toUpperCase()+'.PNG';
+ $('title').textContent=info[1];$('goal').textContent=info[2];$('result').textContent=info[3+pass];
+ $('result').style.color=id==='edge'?'#f0c18a':'';
+ $('action').textContent=stats.tools.join('  +  ');
+ $('one').setAttribute('aria-pressed',String(!pass));$('two').setAttribute('aria-pressed',String(!!pass));
+ $('two').hidden=row.stats.length===1;$('righttag').textContent=pass?'回看后':'首轮';
+ $('pixels').textContent=stats.area.toLocaleString('en-US');
+ $('mean').textContent=stats.y.toFixed(2);$('clip').textContent=stats.clipped.toFixed(2)+'%';
+ $('special').textContent=id==='tone'?'目标均值':'目标外改动';
+ let extra=row.outside;if(id==='edge'&&pass)extra=4800;if(id==='teal'&&!pass)extra=225024;
+ $('metric').textContent=id==='tone'?'104–110':extra.toLocaleString('en-US')+' px';
+ $('download').href=id+'.json'; $('download').download=id+'.json';
+ $('tip').textContent='原图 '+row.source+'.png   ·   '+(id==='spot'?'黑点位于上排中间，拖动分界线查看。':'拖动分界线，或使用方向键进行细调。');
+}
+descriptions.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d[0];b.onclick=()=>{current=i;pass=TRIALS[i].stats.length-1;$('split').value=[16,51,39,82,16,18][i];drag($('split').value);render()};$('cases').appendChild(b)});
+$('split').oninput=()=>drag($('split').value);
+$('all').onclick=()=>{$('split').value=full?50:0;drag($('split').value)};
+$('one').onclick=()=>{pass=0;render()};$('two').onclick=()=>{pass=1;render()};
+$('cases').firstElementChild.click();
+</script></body></html>

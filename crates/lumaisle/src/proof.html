@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>光屿 · 选片册</title>
+<style>
+*{box-sizing:border-box}
+body{background:#141516;color:#eee;margin:0;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#1c1d1f;position:sticky;top:0;z-index:1;border-bottom:1px solid #303234}
+header div,main{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px;padding:16px;flex-wrap:wrap}
+h1{font-size:18px;margin:0 auto 0 0}
+p{color:#bebfc1;margin:0;width:100%}
+button{font:inherit;background:#eee;border:none;border-radius:6px;color:#151516;padding:6px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(145px,42%),1fr))}
+label{background:#222426;cursor:pointer;display:grid;gap:6px;border:2px solid transparent;border-radius:8px;padding:5px}
+label:has(:checked){border-color:#71bffa;background:#22374a}
+label:focus-within{outline:2px solid white}
+img{width:100%;height:144px;object-fit:contain;background:#111;border-radius:4px}
+span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input{accent-color:#349bff;vertical-align:middle;margin-right:6px}
+</style>
+<header><div><h1>光屿 · 选片册</h1><output aria-live="polite"></output><button disabled>下载选片清单</button>
+<p>点击缩略图勾选照片，下载清单后将 JSON 文件发回摄影师。当前显示原图缩略图，刷新页面会清空选择。</p></div></header>
+<main><!--photos--></main>
+<script>
+const boxes = Array.from(document.querySelectorAll('input'))
+const button = document.querySelector('button')
+const album = boxes.map(b => b.value)
+function picks() { return boxes.filter(b => b.checked).map(b => b.value) }
+function update() {
+  const count = picks().length
+  document.querySelector('output').textContent = '已选 ' + count + ' / ' + boxes.length
+  button.disabled = !count
+}
+document.addEventListener('change', update)
+button.onclick = () => {
+  const selected = picks()
+  if (!selected.length) return
+  const data = JSON.stringify({format:'lumaisle-picks-1', album, selected})
+  const url = URL.createObjectURL(new Blob([data], {type:'application/json'}))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = '光屿选片-' + selected.length + '张.json'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+update()
+</script>
+</html>

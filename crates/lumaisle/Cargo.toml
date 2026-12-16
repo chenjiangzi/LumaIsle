@@ -1,0 +1,27 @@
+[package]
+name = "lumaisle"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "光屿修图 LumaIsle"
+
+[[bin]]
+name = "LumaIsle"
+path = "src/main.rs"
+
+[features]
+default = ["ort"]
+ort = ["lumacore/ort"]
+
+[dependencies]
+sha2 = "0.10.9"
+arboard = { version = "3.7", default-features = false }
+lumacore = { workspace = true, features = ["ai"] }
+serde_json.workspace = true
+base64 = "0.23"
+ureq = { version = "3", default-features = false }
+eframe = "0.31"
+egui = "0.31"
+rfd = "0.15"
+directories = "6"
+clap = { version = "4", features = ["derive"] }

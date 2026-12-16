@@ -1,0 +1,75 @@
+<p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
+<h1 align="center">光屿修图 · LumaIsle</h1>
+<p align="center">Windows 人像精修、RAW 调色和可撤销的 AI 工具调用</p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/validation.md">测试记录</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+
+![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
+
+光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
+
+## 第一次使用
+
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.7.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
+2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
+3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
+
+## 修图助手
+
+「AI 修图」通过 OpenAI 兼容的 Chat Completions 服务调用本机工具。默认接入运行在本机的 Magpie 网关 `http://127.0.0.1:3425/v1`，默认路由为 `auto/deepseek-v4.1-flash`。点「刷新模型」可读取网关实际提供的列表。使用本地网关时，照片预览仍可能转发至你选用的服务。
+
+- **发送预览** 开启时发送最长边 768 像素的预览和你选择的参考图。关闭后两种图片都留在设备上，仍会传输文字、可用工具、当前参数与亮度统计。
+- **回看一次** 允许同一路由在本机试修后再检查一轮。默认只发一次请求。启用回看时最多两次，失败后不会自动切换服务。实际用量由服务商计算。
+- **应用前确认** 默认开启。你可以比较候选、放弃结果、保存记录，或应用到照片并用 Ctrl+Z 整体撤销。点修及分人定位请保存完整工程。
+- **JSON 兼容** 用于缺少函数调用能力的模型。服务仍需支持结构化 JSON。遇到未知参数、越界值、过期目标或不可用工具时，应用会保留原工程。
+
+可以试试「只降低天空饱和度，地面不变」「把第一张已选人脸提亮 12，其他人保持不动」「保留当前曲线，把蓝色明度再提高 10」。人像和场景分割依赖本地模型，复杂遮挡与小脸请放大核对。
+
+[工具清单及限制](docs/engineering.md)涵盖 199 个独立数值控件、32 种选区、29 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
+
+## 订阅修图
+
+「订阅修图」用于生成式局部替换、整图、换装或扩图。可使用 Magpie 的 ChatGPT 图像通道或 [Gemini App 浏览器扩展](crates/lumaisle/gemini-app/README.md)，另有独立的 Antigravity CLI 选项。三者的账号状态和用量由各自服务决定。首次使用需要用户自行完成相应客户端登录及配对。生成服务接收的是你确认的图片和指令，不能操作本地滑杆。
+
+操作前核对实际发送范围。网页适配可能因站点更新而失效。不要分享本机生成的配对文件、账号配置或带有私人图像的任务目录。
+
+## 模型与校验
+
+Windows 便携版含 11 个辅助模型和 CPU 推理库。可选大模型按需下载。查看 [第三方说明](THIRD_PARTY.md) 和 [文件清单](tools/models.json)，按需运行下面的 PowerShell 命令。只做校验不会联网。
+
+```powershell
+.\tools\Models.ps1
+.\tools\Models.ps1 -Group erase -Install
+.\tools\Models.ps1 -Group restore -Install
+.\tools\Models.ps1 -Group studio -Install
+```
+
+`erase` 用于智能消除，`restore` 用于生成式面部修复，`studio` 用于本地填充和扩图，后者另外需要约 2 GB 空间。仅在核对模型许可并需要该功能时执行对应的一行。脚本检查 SHA-256，不覆盖不一致的文件。
+
+## 命令行
+
+在 Git Bash 或终端运行。PowerShell 调用 Windows 图形子系统程序时，可在命令末尾追加 `| Out-Host` 等待输出。
+
+```powershell
+.\LumaIsle.exe ai-tools | Out-Host
+.\LumaIsle.exe ai -i .\docs\lab\a.png --replay .\docs\lab\tone.json -o .\result.png | Out-Host
+.\LumaIsle.exe gui --open .\docs\lab\c.png --review-plan .\docs\lab\teal.json
+.\LumaIsle.exe ai -i .\docs\lab\a.png --prompt "轻微调暖，保持高光" --dry-run | Out-Host
+```
+
+去掉 `--dry-run` 才会调用所配置的模型。可加 `--review`、`--no-image`、`--trace actions.json`、`--out-project photo.lumaisle.json` 和 `-o result.png`。照片路径、图层路径和人物坐标可能保存在工程里，公开分享前请检查内容。自有 API 配置使用 `LUMAISLE_AI_URL`、`LUMAISLE_AI_MODEL` 和 `LUMAISLE_AI_KEY`，建议使用可信的本机网关。仓库没有预置密钥。
+
+## 从源码构建
+
+需要 Windows x64、Rust 1.92 或更高版本、可用的 Windows 链接器和资源编译器。发布版在 Rust 1.100.0 与 MinGW-w64 下验证，GNU 工具链需要 `gcc` 和 `windres`。MSVC 构建脚本使用 `rc.exe`，本次未验证该工具链。
+
+```powershell
+cargo build --locked --workspace --release
+cargo test --locked --workspace --release
+python tools/verify_assistant.py target/release/LumaIsle.exe
+```
+
+模型和运行库未提交进 Git。可以把新编译的程序放入便携包根目录运行，或把包中的 `models`、`runtime`、`yunet.onnx` 和未配对的 `LumaIsleChrome` 放到程序旁。离线验证脚本只用 Python 标准库，自建回环服务，运行时无需真实账号。
+
+## 验证范围
+
+[测试记录](docs/validation.md)列出通过项与失败项。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。

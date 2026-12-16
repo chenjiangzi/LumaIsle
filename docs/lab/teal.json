@@ -1,0 +1,41 @@
+{
+  "turns": [
+    {
+      "actions": [
+        {
+          "arguments": {
+            "feather": 12,
+            "params": {
+              "exposure": 12,
+              "saturation": -24
+            },
+            "range": 32,
+            "sample": [
+              44,
+              138,
+              116
+            ],
+            "shape": "color_range"
+          },
+          "name": "grade_region"
+        }
+      ]
+    },
+    {
+      "actions": [
+        {
+          "arguments": {
+            "feather": 6,
+            "index": 1,
+            "params": {
+              "exposure": 12,
+              "saturation": -24
+            },
+            "range": 10
+          },
+          "name": "grade_region"
+        }
+      ]
+    }
+  ]
+}

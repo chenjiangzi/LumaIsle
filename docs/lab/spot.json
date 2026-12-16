@@ -1,0 +1,23 @@
+{
+  "turns": [
+    {
+      "actions": [
+        {
+          "arguments": {
+            "feather": 25,
+            "mode": "heal",
+            "opacity": 100,
+            "points": [
+              [
+                49.9,
+                21.9
+              ]
+            ],
+            "radius": 2
+          },
+          "name": "retouch_spot"
+        }
+      ]
+    }
+  ]
+}

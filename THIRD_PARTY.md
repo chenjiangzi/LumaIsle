@@ -1,0 +1,32 @@
+# 光屿修图第三方组件说明
+
+以下出处与许可适用于各自的作品。仓库没有附带个人照片、账号凭据或第三方应用的安装文件。发行包中的第三方许可与通知位于 `licenses` 和 `runtime`，模型的来源、固定版本及 SHA-256 见 [tools/models.json](tools/models.json)。
+
+## 图像算法与数据
+
+- [PhotoCraft](https://github.com/storytold/photocraft/tree/f58d30c04719237d61e2cfd0c93938de957e1221/crates/algo/src) 的魔棒和选区边缘处理、去饱和、液化、焦带、重照明及镜头光晕算法使用 MIT 许可。改编代码中保留了出处，作者与许可全文见 [PhotoCraft-MIT.txt](crates/lumacore/licenses/PhotoCraft-MIT.txt)。
+- [Lensfun](https://github.com/lensfun/lensfun/tree/f6becae1fff2016dd4efeaef9373b4d43b995a4c/data/db) 机身及镜头数据库由 Lensfun contributors 提供。转换为内部格式的畸变记录、系数表及标定数据改编部分沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。见 [原始文件清单](crates/lumacore/licenses/Lensfun-source.txt)及 [20–60 mm 标定](crates/lumacore/licenses/Lensfun-20-60.xml)。未打包 Lensfun 动态库。
+- 应用图标、内置样片封面和合成测试图随工程提供。对比页的色卡由 [charts.py](tools/charts.py) 生成。公开人像测试集和私人相册均未随包分发。
+
+## Windows 便携包
+
+| 功能 | 来源及说明 |
+| --- | --- |
+| 人脸检测 | [YuNet](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet)，MIT，Shiqi Yu |
+| 人脸网格 | [Google MediaPipe Face Landmarks](https://huggingface.co/senty-au/face_landmarks_detector-ONNX/tree/337d58218b5b1cc597ca3c67360880b920f6ce7b)，ONNX 转换由 senty-au 提供，Apache-2.0，使用原样文件，更名为 facemesh.onnx |
+| 人体检测与姿态 | [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models) 的 person_detection_mediapipe 与 pose_estimation_mediapipe，Apache-2.0 |
+| 本机跨图候选 | [OpenCV Zoo SFace](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_recognition_sface)，Yaoyao Zhong、Chengrui Wang，Apache-2.0。候选需要人工核对 |
+| 人物抠图 | [MODNet](https://huggingface.co/Xenova/modnet/tree/fa2fa546052fba4c08921230a26cc69a333fca12)，Zhang 等，Apache-2.0 |
+| 人像分区 | [Google MediaPipe Selfie Multiclass](https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/tree/6db8421a7150ac20558f2c24675078eb3a1a04d0)，Apache-2.0 |
+| 场景及宠物分区 | [PP-MobileSeg](https://github.com/PaddlePaddle/PaddleSeg) 末端上采样移到 Rust，Google Coral DeepLabV3 的输入输出增加类型转换。权重未改动。具体来源和修改见发行包内 pp-mobileseg-base.LICENSE.txt 和 deeplab-pets.LICENSE.txt，Apache-2.0 |
+| 相对景深与超分 | [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d) 量化版及 [ONNX Model Zoo ESPCN](https://github.com/onnx/models/tree/main/validated/vision/super_resolution/sub_pixel_cnn_2016)，Apache-2.0 |
+| 推理运行时 | [Microsoft ONNX Runtime 1.25.1](https://pypi.org/project/onnxruntime/1.25.1/)，Windows x64 CPU 库，MIT。包含原始 LICENSE 与 ThirdPartyNotices.txt |
+
+Windows 构建依赖的版本和许可见发行包内 `licenses/Rust-components.txt`。字体遵循对应字体许可。与程序一起分发的 [rawler 0.8.0](https://crates.io/crates/rawler/0.8.0) 与 [option-ext 0.2.0](https://crates.io/crates/option-ext/0.2.0) 保持上游代码，原始源码包见 `licenses/Library-sources.zip`。对应的应用源码可在本次发布标签下载。如需替换这些库，可以解压对应的 .crate 文件，在工作区 Cargo.toml 的 `[patch.crates-io]` 中指定本地源码路径，执行 `cargo build --release --workspace` 重新链接。
+
+## 可选功能
+
+- [LaMa](https://huggingface.co/Carve/LaMa-ONNX/tree/c3c0c9e468934d62e79c329e35d82dd09ff8c444) 用于涂抹消除，Apache-2.0。见发行目录的 LaMa-LICENSE.txt。
+- [GFPGAN](https://github.com/TencentARC/GFPGAN) 及其 [ONNX 文件](https://huggingface.co/facefusion/models-3.0.0/tree/728b9659bd9691bf32cbf7f61af478d94b7ba81e) 用于面部修复。许可及例外见 GFPGAN-LICENSE.txt，请在单独下载前核对上游使用条件。
+- 本地填充与扩图可以单独下载 [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1243-999f489) Windows CPU 组件、SD 1.5 Inpainting Q8_0 与 [LCM-LoRA](https://huggingface.co/latent-consistency/lcm-lora-sdv1-5/tree/cf2fced511dbe7e26c8d1d397e728fbab875db4b)。先查看 OpenRAIL-M.txt、lcm-license.txt 和相应模型页面的用途限制。
+- 浏览器配合、外部模型网关和服务的使用受相应服务条款与账户额度约束。光屿与这些服务提供商没有隶属关系。

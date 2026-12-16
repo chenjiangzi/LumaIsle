@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "光屿 · Gemini App 一键修图",
+  "version": "1.1.2",
+  "description": "从光屿接收已确认的修图任务，将照片、可选蒙版及服装或背景参考图按序附到 Gemini 新对话，取回本次成片。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmLgrOKxIr3E4OSrmAQCQtl67g+coSGbxGqcRZVX34qvWx56A4RTs1sMfOd83Eqk0nPpLRj3zgAvKielAKe2uvQSEJyuDIE12qYEmFv3Zg7N5ESe10FOWsqrutjP2a9NuGzrFnoY3hFk9wjSxTOdqUKNsOLYt/P7fkUy5Vwsk3meXZYWrhYDIYueFN9zqQx/mK/aI1pvfKhoFp1LS/rYNHYjePVrCd+bky1tJEpj7qr59vmIvf+YSkNJZdXEbjRxA7H7WnDwFpvwHBIU3551ysMhoUKyDjOyBhDpepIGPQpcQpmCDl4iHq+5Sp29X04CvuEFbhdQZC27VFEF6zTAflQIDAQAB",
+  "permissions": ["scripting","downloads"],
+  "host_permissions": ["https://gemini.google.com/*","http://127.0.0.1/*"],
+  "externally_connectable": {"matches":["http://127.0.0.1/*"]},
+  "background": {"service_worker":"worker.js"}
+}

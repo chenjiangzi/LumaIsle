@@ -1,0 +1,59 @@
+{
+  "turns": [
+    {
+      "actions": [
+        {
+          "arguments": {
+            "feather": 2,
+            "outline": [
+              [
+                0,
+                90.2
+              ],
+              [
+                12.2,
+                99.8
+              ]
+            ],
+            "params": {
+              "exposure": 20
+            },
+            "shape": "rectangle"
+          },
+          "name": "grade_region"
+        }
+      ]
+    },
+    {
+      "actions": [
+        {
+          "arguments": {
+            "feather": 2,
+            "index": 1,
+            "outline": [
+              [
+                0,
+                90.2
+              ],
+              [
+                25,
+                99.8
+              ]
+            ],
+            "params": {
+              "contrast": 0,
+              "exposure": 20,
+              "highlights": 0,
+              "saturation": 0,
+              "shadows": 0,
+              "temperature": 0,
+              "tint": 0
+            },
+            "shape": "rectangle"
+          },
+          "name": "grade_region"
+        }
+      ]
+    }
+  ]
+}
