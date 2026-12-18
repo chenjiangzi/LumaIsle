@@ -35,6 +35,12 @@ pub fn preset(choice: u32) -> Option<[u8; 3]> {
         .flatten()
 }
 
+/// Resolve portrait matting independently of background repair. The latter
+/// may use its own two-output model when users upgrade an existing install.
+pub(crate) fn matte_model() -> Option<PathBuf> {
+    onnx::find_model("LUMA_MODNET", &["models/modnet.onnx","modnet.onnx"], &[])
+}
+
 /// Prefer the optional two-output model, then the public MODNet portrait matte.
 #[cfg(feature = "ort")]
 pub fn default_model() -> Option<PathBuf> {
@@ -42,7 +48,7 @@ pub fn default_model() -> Option<PathBuf> {
         "LUMAISLE_BGCLXC",
         &["bgclxc.onnx", "models/bgclxc.onnx"],
         &["tmp/models/bgclxc.onnx", "crates/lumaisle/assets/bgclxc.onnx"],
-    ).or_else(|| onnx::find_model("LUMA_MODNET",&["models/modnet.onnx","modnet.onnx"], &[]))
+    ).or_else(matte_model)
 }
 
 fn is_matte(model:&Path)->bool{

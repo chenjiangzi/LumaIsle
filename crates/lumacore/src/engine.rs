@@ -219,11 +219,15 @@ fn apply_group_cached(
             if strength <= 0.0 {
                 return Ok(cur);
             }
-            if crate::local::segmentation_model().is_some() && bg_model.is_some(){
+            // For flyaways use a portrait alpha matte first. An optional
+            // background repair model can otherwise mask the strand itself.
+            let portrait_matte=bg::matte_model();
+            let guard_model=portrait_matte.as_deref().or(bg_model);
+            if let Some(model)=guard_model.filter(|_|crate::local::segmentation_model().is_some()){
                 let base=cur.as_ref().unwrap_or(img);
                 let parts=crate::local::hair_and_background(base)?;
                 let zone=|x,y|parts(x,y)[0];
-                let mut matte=crate::bg::person_mask(base,bg_model.unwrap())?;
+                let mut matte=crate::bg::person_mask(base,model)?;
                 for (i,weight) in matte.iter_mut().enumerate(){
                     if *weight<0.84{
                         let clothing=parts((i%base.w)as f32+0.5,(i/base.w)as f32+0.5)[1];
@@ -237,7 +241,7 @@ fn apply_group_cached(
             }
             let Some(model) = hair_model else {
                 let base=cur.as_ref().unwrap_or(img);
-                let Some(model)=bg_model else{return Ok(cur)};
+                let Some(model)=guard_model else{return Ok(cur)};
                 let mask=bg::person_mask(base,model)?;
                 let mut repaired=base.clone();
                 crate::hair::clean_edges(base,&mut repaired,&mask,strength,true);
