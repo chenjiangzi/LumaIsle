@@ -969,6 +969,144 @@
       "changesAboveTwo": 131
     }
   ],
+  "nativeDetails": [
+    {
+      "key": "p11",
+      "mode": "hair",
+      "w": 4672,
+      "h": 7008,
+      "changed": 6032,
+      "inside": 0,
+      "outside": 6032,
+      "text": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "p11",
+      "mode": "forehead",
+      "w": 4672,
+      "h": 7008,
+      "changed": 1489,
+      "inside": 1489,
+      "outside": 0,
+      "text": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "c03",
+      "mode": "hair",
+      "w": 5392,
+      "h": 3592,
+      "changed": 8631,
+      "inside": 0,
+      "outside": 8631
+    },
+    {
+      "key": "c03",
+      "mode": "forehead",
+      "w": 5392,
+      "h": 3592,
+      "changed": 286,
+      "inside": 286,
+      "outside": 0
+    },
+    {
+      "key": "p31",
+      "mode": "hair",
+      "w": 2412,
+      "h": 2933,
+      "changed": 41764,
+      "inside": 0,
+      "outside": 41764
+    },
+    {
+      "key": "p31",
+      "mode": "forehead",
+      "w": 2412,
+      "h": 2933,
+      "changed": 7515,
+      "inside": 7515,
+      "outside": 0
+    },
+    {
+      "key": "n07",
+      "mode": "hair",
+      "w": 2471,
+      "h": 3294,
+      "changed": 146,
+      "inside": 0,
+      "outside": 146
+    },
+    {
+      "key": "n07",
+      "mode": "forehead",
+      "w": 2471,
+      "h": 3294,
+      "changed": 1683,
+      "inside": 1683,
+      "outside": 0
+    },
+    {
+      "key": "c01",
+      "mode": "hair",
+      "w": 3648,
+      "h": 5472,
+      "changed": 12475,
+      "inside": 0,
+      "outside": 12475
+    },
+    {
+      "key": "c01",
+      "mode": "forehead",
+      "w": 3648,
+      "h": 5472,
+      "changed": 1523,
+      "inside": 1523,
+      "outside": 0
+    },
+    {
+      "key": "n06",
+      "mode": "hair",
+      "w": 3571,
+      "h": 5356,
+      "changed": 1965,
+      "inside": 0,
+      "outside": 1965
+    },
+    {
+      "key": "n06",
+      "mode": "forehead",
+      "w": 3571,
+      "h": 5356,
+      "changed": 924,
+      "inside": 924,
+      "outside": 0
+    },
+    {
+      "key": "p09",
+      "mode": "hair",
+      "w": 2976,
+      "h": 3436,
+      "changed": 30153,
+      "inside": 0,
+      "outside": 30153
+    },
+    {
+      "key": "p09",
+      "mode": "forehead",
+      "w": 2976,
+      "h": 3436,
+      "changed": 5899,
+      "inside": 5899,
+      "outside": 0
+    }
+  ],
   "layerMock": {
     "before": {
       "outside": 0,

@@ -21,6 +21,60 @@ pub(crate) fn refine_guarded(
     if w < 32 || h < 32 || person.len() != img.n() || strength <= 0. {
         return None;
     }
+    // Full-size lettering and JPEG ringing can resemble strands. Require
+    // corroboration at a portrait-viewing scale before touching fine pixels.
+    // Keep the original image for colour samples and the final blend.
+    let consensus = if w.max(h) > 1600 {
+        let preview = img.fit_within(1600);
+        let (pw, ph) = (preview.w, preview.h);
+        let sx = w as f32 / pw as f32;
+        let sy = h as f32 / ph as f32;
+        let mut matte = vec![0.; preview.n()];
+        for y in 0..ph {
+            let j = (((y as f32 + 0.5) * sy) as usize).min(h - 1);
+            for x in 0..pw {
+                let i = (((x as f32 + 0.5) * sx) as usize).min(w - 1);
+                matte[y * pw + x] = person[j * w + i];
+            }
+        }
+        let coarse = refine_at_scale(
+            &preview,
+            &matte,
+            &|x, y| zone(x * sx, y * sy),
+            strength,
+            faces,
+            None,
+        )?;
+        let mut keep = vec![false; preview.n()];
+        for i in 0..preview.n() {
+            let (a, b) = (preview.get(i), coarse.get(i));
+            if (0..3).all(|n| (a[n] - b[n]).abs() < 0.55 / 255.) {
+                continue;
+            }
+            let (x, y) = (i % pw, i / pw);
+            for row in y.saturating_sub(2)..(y + 3).min(ph) {
+                keep[row * pw + x.saturating_sub(2)..row * pw + (x + 3).min(pw)].fill(true);
+            }
+        }
+        Some((pw, ph, keep))
+    } else {
+        None
+    };
+    refine_at_scale(img, person, zone, strength, faces, consensus.as_ref())
+}
+
+fn refine_at_scale(
+    img: &ImageF,
+    person: &[f32],
+    zone: &(dyn Fn(f32, f32) -> f32 + Sync),
+    strength: f32,
+    faces: &[[f32; 4]],
+    consensus: Option<&(usize, usize, Vec<bool>)>,
+) -> Option<ImageF> {
+    let (w, h) = (img.w, img.h);
+    if w < 32 || h < 32 {
+        return None;
+    }
     let tile = (w.max(h) / 120).clamp(4, 30);
     // The minimum tile size should not let the search spill across a
     // thumbnail. Keep the taper stable in image coordinates.
@@ -73,6 +127,13 @@ pub(crate) fn refine_guarded(
             let location = near[(y / tile) * tw + x / tile];
             if location == 0 || x < margin || x + margin >= w {
                 continue;
+            }
+            if let Some((pw, ph, allowed)) = consensus {
+                let u = (2 * x + 1) * pw / (2 * w);
+                let v = (2 * y + 1) * ph / (2 * h);
+                if !allowed[v * pw + u] {
+                    continue;
+                }
             }
             let k = y * w + x;
             let nx = (x as f32 + 0.5) / w as f32;
@@ -251,6 +312,30 @@ mod tests {
         let zone = |x: f32, _: f32| if x > 42. { 1. } else { 0. };
         let result = refine_guarded(&im, &vec![0.; im.n()], &zone, 1., &[]);
         assert!(result.is_none_or(|a| a.data == im.data));
+    }
+    #[test]
+    fn full_resolution_gate_never_writes_outside_supported_pixels() {
+        let (w, h) = (224, 120);
+        let mut src = ImageF::from_vec(w, h, [0.56; 3].repeat(w * h));
+        let zone = |x: f32, _| if x > 88. { 1. } else { 0. };
+        let mut keep = vec![false; 112 * 60];
+        for j in 27..98 {
+            src.set(j * w + 75, [0.32; 3]);
+            if j < 60 {
+                keep[(j / 2) * 112 + 37] = true;
+            }
+        }
+        let out = refine_at_scale(
+            &src,
+            &vec![0.; src.n()],
+            &zone,
+            1.,
+            &[],
+            Some(&(112, 60, keep)),
+        )
+        .unwrap();
+        assert!(out.get(45 * w + 75)[0] > 0.38);
+        assert_eq!(out.get(75 * w + 75), src.get(75 * w + 75));
     }
     #[test]
     fn a_faint_strand_on_plain_backdrop_survives_direction_checks() {

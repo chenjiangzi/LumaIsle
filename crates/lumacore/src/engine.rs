@@ -167,9 +167,16 @@ fn apply_group_cached(
                     // With no explicit target the global slider must cover
                     // the group, even when the largest face is on the right.
                     let detector=crate::face::default_model().ok_or("额纹处理缺少人脸检测模型")?;
-                    for face in crate::face::detect_faces(img,&detector)?.iter()
-                        .filter(|f| f.score>=0.73 && f.bbox[2]*img.w as f32>=35. && f.bbox[3]*img.h as f32>=35.).take(12) {
+                    let detections=crate::face::detect_faces(img,&detector)?;
+                    let max_area=detections.iter().map(|f|f.bbox[2]*f.bbox[3]).fold(0.,f32::max);
+                    for face in detections.iter()
+                        .filter(|f| f.score>=0.73 && f.bbox[2]*img.w as f32>=35. && f.bbox[3]*img.h as f32>=35.
+                            && f.bbox[2]*f.bbox[3]>=0.32*max_area).take(12) {
                         let lm=crate::facemesh::landmarks(img,face.bbox,mesh)?;
+                        // Distant spectators should not acquire an edit merely
+                        // because the original has more pixels than its preview.
+                        if detections.len()>1 && crate::texture::Frame::new(img,&lm)
+                            .is_none_or(|f|f.span<0.019*img.w.max(img.h) as f32){continue;}
                         crate::texture::soften_forehead(cur.get_or_insert_with(||img.clone()),&lm,forehead);
                     }
                 }
