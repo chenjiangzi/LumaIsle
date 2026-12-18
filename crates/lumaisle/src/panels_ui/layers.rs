@@ -61,6 +61,11 @@ impl App {
         ui.ctx().data_mut(|d|d.insert_temp(id,index));
         let mut next=layers[index].clone();
         let target=(photo.id,index);
+        if ui.add_enabled(next.enabled && next.opacity>0. && !self.ai_running() && self.ai_pending.is_none(),
+            egui::Button::new("AI 只精调此图层…")).on_hover_text("不会改动底图，不自动发送图片").clicked(){
+            self.open_layer_assistant(index+1);
+            return;
+        }
         if prior!=index {self.moving_layer=None;}
         let moving=self.moving_layer==Some(target);
         if ui.add_enabled(next.enabled,egui::Button::new(if moving {"完成移动"} else {"在画布移动图层"}).selected(moving)).clicked() {
@@ -111,6 +116,22 @@ impl App {
                 ("y","垂直位置",&mut next.y,0.,100.,50.),
             ]{
                 let s=widgets::precision_slider(ui,key,label,None,None,field,min,max,default,TrackStyle::Standard);
+                start|=s.drag_started;stop|=s.drag_stopped;changed|=s.changed;discrete|=s.discrete_change;
+            }
+        });
+        egui::CollapsingHeader::new("图层精调").id_salt(id.with(("grade",index))).default_open(true).show(ui,|ui|{
+            ui.horizontal_wrapped(|ui|{
+                ui.small("仅影响当前图层的可见像素");
+                if ui.add_enabled(!next.grade.neutral(),egui::Button::new("复位精调").small()).clicked(){
+                    next.grade=Default::default();changed=true;discrete=true;
+                }
+            });
+            let g=&mut next.grade;
+            for (key,label,field)in [
+                ("grade_exposure","曝光",&mut g.exposure),("grade_contrast","对比度",&mut g.contrast),
+                ("grade_warmth","色温",&mut g.temperature),("grade_tint","色调",&mut g.tint),
+                ("grade_saturation","饱和度",&mut g.saturation)] {
+                let s=widgets::precision_slider(ui,key,label,None,None,field,-100.,100.,0.,TrackStyle::Standard);
                 start|=s.drag_started;stop|=s.drag_stopped;changed|=s.changed;discrete|=s.discrete_change;
             }
         });

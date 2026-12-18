@@ -7,9 +7,17 @@
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
+## 1.8 的三条修图路径
+
+- **先看人像效果**　在「AI 修图 → 本机人像」选自然、明透或质感，点「分析并试修」。可逐人放大，勾选「盲选」后先比较两档力度，再看调整依据。全程离线，应用前保留原图。
+- **处理额纹、肤质与碎发**　在「人像 → 分人精修」开启遮挡保护，分别微调保纹匀肤、额纹与眼部细节。全局额纹工具也能处理合照。碎发清理会避开检测到的人脸、衣物及复杂背景。
+- **继续生成并回贴**　在「应用试修并继续生成」中选择换装、补发、修遮挡或换背景。核对附件后自行确认提交。成片可以回贴为独立图层，使用「图层精调」或「AI 只精调此图层」继续处理。
+
+[查看 1.8 的用法、实测与限制](docs/portrait-18.md)　·　[逐项数据](docs/checks-18.json)
+
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.7.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.8.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
@@ -24,7 +32,7 @@
 
 可以试试「只降低天空饱和度，地面不变」「把第一张已选人脸提亮 12，其他人保持不动」「保留当前曲线，把蓝色明度再提高 10」。人像和场景分割依赖本地模型，复杂遮挡与小脸请放大核对。
 
-[工具清单及限制](docs/engineering.md)涵盖 199 个独立数值控件、32 种选区、29 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
+[工具清单及限制](docs/engineering.md)涵盖 199 个独立数值控件、32 种选区、31 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
 
 ## 订阅修图
 
@@ -68,8 +76,12 @@ cargo test --locked --workspace --release
 python tools/verify_assistant.py target/release/LumaIsle.exe
 ```
 
-模型和运行库未提交进 Git。可以把新编译的程序放入便携包根目录运行，或把包中的 `models`、`runtime`、`yunet.onnx` 和未配对的 `LumaIsleChrome` 放到程序旁。离线验证脚本只用 Python 标准库，自建回环服务，运行时无需真实账号。
+模型和运行库未提交进 Git。可以把新编译的程序放入便携包根目录运行，或把包中的 `models`、`runtime`、`yunet.onnx` 和未配对的 `LumaIsleChrome` 放到程序旁。助手的离线验证脚本只用 Python 标准库，自建回环服务，运行时无需真实账号。人像与图层检查另需 Python 3.11+、Pillow 和 NumPy。把可执行文件路径换成自己的便携版位置，末尾可加本地照片。
+
+```powershell
+python tools/verify_portrait.py .\LumaIsle.exe
+```
 
 ## 验证范围
 
-[测试记录](docs/validation.md)列出通过项与失败项，可逐一查看 [199 个控件的像素结果](docs/control-checks.json) 与 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
+[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。

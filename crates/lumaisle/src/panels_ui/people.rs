@@ -14,7 +14,7 @@ struct BlinkSource {
 
 impl App {
     pub(super) fn individual_faces(&mut self, ui:&mut egui::Ui, query:&str) {
-        if !query.is_empty() && !["分人精修","单人","多人","生成式人像修复","发缝补全","磨皮","提亮","油光",
+        if !query.is_empty() && !["分人精修","单人","多人","生成式人像修复","发缝补全","保纹匀肤","额纹减淡","遮挡保护","磨皮","提亮","油光",
             "头发反重力","发顶蓬松","两侧蓬松","发际线填补","发量","补刘海","补缺发","hair_lift","hair_sides","hairline_fill",
             "闭眼修复","参考睁眼","眼睛开合","自然微笑","牙齿齐整","牙齿细节","双下巴","下颌褶痕",
             "blink_repair","eye_open","smile","teeth_even","teeth_detail","chin_crease",
@@ -203,7 +203,14 @@ impl App {
                 ui.weak("沿用原有发丝纹理。小脸、遮挡或无可用发丝时可能无变化。");
             } else { ui.weak("缺少 selfie_multiclass.onnx"); }
             widgets::sub_label(ui,"肤质与光影",None);
+            if ui.add_enabled(lumacore::local::segmentation_model().is_some()||edit.protect_occlusion,
+                egui::Checkbox::new(&mut edit.protect_occlusion,"遮挡保护 · 手部与头发"))
+                .on_hover_text("使用人脸局部语义蒙版保护遮挡物。若发际线、眼镜附近的效果偏弱，可取消并放大复核。").changed(){
+                changed=true;discrete=true;action="遮挡保护";
+            }
             slider!(smooth,"柔和磨皮",0.);
+            slider!(pore_balance,"保纹匀肤",0.);
+            slider!(forehead_lines,"额纹减淡",0.);
             slider!(brighten,"肤色提亮",0.);
             slider!(shadow,"淡化阴影",0.);
             slider!(shine,"抑制油光",0.);

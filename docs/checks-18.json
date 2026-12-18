@@ -1,0 +1,870 @@
+{
+  "version": "1.8.0",
+  "measurement": "local-only, long side 1600 unless noted",
+  "sourceCount": 23,
+  "cnByCaption": 20,
+  "cases": [
+    {
+      "id": "n05",
+      "captionCN": true,
+      "dimensions": [
+        5464,
+        7285
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei-9522.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Harald Krichel",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 60986,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 141714,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 39942,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "p02",
+      "captionCN": true,
+      "dimensions": [
+        4812,
+        3609
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi-63339.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Harald Krichel",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 22359,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 48379,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 18001,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "p01",
+      "captionCN": true,
+      "dimensions": [
+        4000,
+        6000
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_2026_Busan_International_Film_Festival.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Arielaortizb",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 50496,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 51678,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 47347,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "n07",
+      "captionCN": true,
+      "dimensions": [
+        2471,
+        3294
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi-63357.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Harald Krichel",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 32489,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 88462,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 1721,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "n01",
+      "captionCN": true,
+      "dimensions": [
+        2159,
+        3238
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_WTTC2016_2.jpg",
+      "license": "CC BY-SA 2.5",
+      "author": "Xiaoyu Tang",
+      "status": "held",
+      "reason": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+    },
+    {
+      "id": "n13",
+      "captionCN": true,
+      "dimensions": [
+        2235,
+        3353
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_WTTC2016_3.jpg",
+      "license": "CC BY-SA 2.5",
+      "author": "Xiaoyu Tang",
+      "status": "held",
+      "reason": "未检测到人脸，保留原有编辑"
+    },
+    {
+      "id": "c01",
+      "captionCN": true,
+      "dimensions": [
+        3648,
+        5472
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Peng%2C_Jin_-_2018_GPF.jpg",
+      "license": "CC BY-SA 3.0",
+      "author": "David W. Carmichael",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 2,
+          "intensity": 36,
+          "changed": 20510,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 2,
+          "intensity": 65,
+          "changed": 44492,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 2,
+          "intensity": 36,
+          "changed": 19858,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "c03",
+      "captionCN": true,
+      "dimensions": [
+        5392,
+        3592
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "YantsImages",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 2348,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 3462,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 1158,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "c04",
+      "captionCN": true,
+      "dimensions": [
+        1730,
+        2590
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:2012_WFSC_02d_270_Sui_Wenjing_Han_Cong.JPG",
+      "license": "CC BY-SA 3.0",
+      "author": "Luu",
+      "status": "held",
+      "reason": "未找到可安全调整的目标。检测框 1 · 可见皮肤不足 · 检测框 2 · 脸部太小"
+    },
+    {
+      "id": "c06",
+      "captionCN": true,
+      "dimensions": [
+        4716,
+        3116
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Chinese_Team.jpg",
+      "license": "CC BY-SA 2.0",
+      "author": "Vinqui",
+      "status": "held",
+      "reason": "未找到可安全调整的目标。检测框 1 · 脸部太小 · 检测框 2 · 脸部太小"
+    },
+    {
+      "id": "p11",
+      "captionCN": true,
+      "dimensions": [
+        4672,
+        7008
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_the_2026_Toronto_International_Film_Festival.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Kacy Bao",
+      "status": "held",
+      "reason": "未找到可安全调整的目标。检测框 1 · 曝光或遮挡需人工判断"
+    },
+    {
+      "id": "p17",
+      "captionCN": false,
+      "dimensions": [
+        7563,
+        5044
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Jackie_Chan_at_the_2025_Locarno_Film_Festival_10.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Walid Farouk",
+      "status": "held",
+      "reason": "未检测到人脸，保留原有编辑"
+    },
+    {
+      "id": "p06",
+      "captionCN": true,
+      "dimensions": [
+        7285,
+        5464
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing-3206.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Harald Krichel",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 39522,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 123892,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 27262,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "n04",
+      "captionCN": true,
+      "dimensions": [
+        8256,
+        5504
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ruiyang_ZHANG_of_China_at_the_2026_Winter_Olympics_by_YantsImages_06.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "YantsImages",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 5047,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 5478,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 4541,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "p38",
+      "captionCN": true,
+      "dimensions": [
+        6048,
+        4032
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_WTTC2014_2.jpg",
+      "license": "CC BY-SA 2.5",
+      "author": "Xiaoyu Tang",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 8870,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 19746,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 7169,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "p31",
+      "captionCN": true,
+      "dimensions": [
+        2412,
+        2933
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Chen_Yao_at_Berlinale_2025.jpg",
+      "license": "CC BY-SA 3.0",
+      "author": "Elena Ternovaja",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 68941,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 143260,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 48254,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "p39",
+      "captionCN": true,
+      "dimensions": [
+        4000,
+        4998
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_2026_Busan_International_Film_Festival_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "Arielaortizb",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 70872,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 73259,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 66388,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "n14",
+      "captionCN": true,
+      "dimensions": [
+        8256,
+        5504
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ruiyang_ZHANG_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "YantsImages",
+      "status": "held",
+      "reason": "未找到可安全调整的目标。检测框 1 · 眼间距太小"
+    },
+    {
+      "id": "n08",
+      "captionCN": true,
+      "dimensions": [
+        4184,
+        2810
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_WTTC2016_1.jpg",
+      "license": "CC BY-SA 2.5",
+      "author": "Xiaoyu Tang",
+      "status": "held",
+      "reason": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+    },
+    {
+      "id": "g01",
+      "captionCN": false,
+      "dimensions": [
+        4096,
+        2731
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Barack_Obama_family_portrait_2011.jpg",
+      "license": "美国公有领域",
+      "author": "Pete Souza（白宫摄影）",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 4,
+          "intensity": 65,
+          "changed": 63521,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 4,
+          "intensity": 65,
+          "changed": 80381,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 4,
+          "intensity": 36,
+          "changed": 36082,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "g07",
+      "captionCN": false,
+      "dimensions": [
+        8256,
+        5504
+      ],
+      "source": "https://images.nasa.gov/details/iss075e0085733",
+      "license": "NASA 媒体使用指南",
+      "author": "NASA",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 2,
+          "intensity": 65,
+          "changed": 12625,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 2,
+          "intensity": 65,
+          "changed": 19890,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 2,
+          "intensity": 65,
+          "changed": 9907,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "p09",
+      "captionCN": true,
+      "dimensions": [
+        2976,
+        3436
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing%2C_2023.jpg",
+      "license": "CC BY-SA 3.0",
+      "author": "Elena Ternovaja",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 54851,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 102998,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 44296,
+          "outside": 0,
+          "match": true
+        }
+      }
+    },
+    {
+      "id": "n06",
+      "captionCN": true,
+      "dimensions": [
+        3571,
+        5356
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-5.jpg",
+      "license": "CC BY-SA 4.0",
+      "author": "LucaFazPhoto",
+      "status": "preview",
+      "reopen": true,
+      "variants": {
+        "natural": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 4140,
+          "outside": 0,
+          "match": true
+        },
+        "airy": {
+          "faces": 1,
+          "intensity": 65,
+          "changed": 21890,
+          "outside": 0,
+          "match": true
+        },
+        "editorial": {
+          "faces": 1,
+          "intensity": 36,
+          "changed": 239,
+          "outside": 0,
+          "match": true
+        }
+      }
+    }
+  ],
+  "native": [
+    {
+      "key": "n07",
+      "w": 2471,
+      "h": 3294,
+      "changed": 136580,
+      "other": 0,
+      "faces": [
+        136580
+      ]
+    },
+    {
+      "key": "c01",
+      "w": 3648,
+      "h": 5472,
+      "changed": 316250,
+      "other": 0,
+      "faces": [
+        73241,
+        243009
+      ]
+    },
+    {
+      "key": "c03",
+      "w": 5392,
+      "h": 3592,
+      "changed": 27294,
+      "other": 0,
+      "faces": [
+        27294
+      ]
+    },
+    {
+      "key": "p31",
+      "w": 2412,
+      "h": 2933,
+      "changed": 235241,
+      "other": 0,
+      "faces": [
+        235241
+      ]
+    },
+    {
+      "key": "p09",
+      "w": 2976,
+      "h": 3436,
+      "changed": 253286,
+      "other": 0,
+      "faces": [
+        253286
+      ]
+    },
+    {
+      "key": "n06",
+      "w": 3571,
+      "h": 5356,
+      "changed": 47182,
+      "other": 0,
+      "faces": [
+        47182
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "id": "n05",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 56.65
+    },
+    {
+      "id": "p01",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 56.41
+    },
+    {
+      "id": "p06",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 53.75
+    },
+    {
+      "id": "p09",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 54.37
+    },
+    {
+      "id": "p31",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 45.26
+    },
+    {
+      "id": "p39",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 57.38
+    },
+    {
+      "id": "g01",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 58.54
+    },
+    {
+      "id": "g07",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 51.97
+    },
+    {
+      "id": "n04",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 43.51
+    },
+    {
+      "id": "n06",
+      "case": "forehead",
+      "old": 0.0,
+      "new": 53.74
+    },
+    {
+      "id": "p01",
+      "case": "hair",
+      "old": 73.86,
+      "new": 66.65
+    },
+    {
+      "id": "p39",
+      "case": "hair",
+      "old": 66.59,
+      "new": 67.65
+    },
+    {
+      "id": "p31",
+      "case": "hair",
+      "old": 75.11,
+      "new": 78.44
+    },
+    {
+      "id": "p09",
+      "case": "hair",
+      "old": 75.63,
+      "new": 80.23
+    },
+    {
+      "id": "n05",
+      "case": "hair",
+      "old": 37.35,
+      "new": 60.23
+    },
+    {
+      "id": "c01",
+      "case": "hair",
+      "skip": "no smooth margin"
+    },
+    {
+      "id": "c04",
+      "case": "hair",
+      "skip": "no smooth margin"
+    },
+    {
+      "id": "n06",
+      "case": "hair",
+      "old": 0.52,
+      "new": 80.31
+    }
+  ],
+  "scopeProbes": [
+    {
+      "case": "grade",
+      "requests": 1,
+      "status": "passed"
+    },
+    {
+      "case": "review",
+      "requests": 2,
+      "status": "passed"
+    },
+    {
+      "case": "warm",
+      "requests": 2,
+      "status": "passed"
+    },
+    {
+      "case": "json",
+      "requests": 1,
+      "status": "passed"
+    },
+    {
+      "case": "conflict",
+      "requests": 1,
+      "status": "skipped by scope"
+    }
+  ],
+  "layerMock": {
+    "before": {
+      "outside": 0,
+      "mae": 12.333333333333334,
+      "area": 148672
+    },
+    "after": {
+      "outside": 0,
+      "mae": 0.0,
+      "area": 148672
+    },
+    "psd_error": 0,
+    "layer_only": true,
+    "declined_global": true,
+    "identical_reopen": true
+  },
+  "controlRender": {
+    "checked": 199,
+    "changed": 199
+  }
+}

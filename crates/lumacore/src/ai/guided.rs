@@ -11,6 +11,8 @@ use std::sync::{
     Arc,
 };
 
+pub mod portrait;
+
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Settings {
     pub review: bool,
@@ -162,6 +164,7 @@ struct Variant {
     model: String,
     image: Option<ImageF>,
     second: Option<Turn>,
+    portrait: Option<portrait::Assessment>,
 }
 
 pub struct Outcome {
@@ -175,11 +178,25 @@ pub struct Outcome {
     pub turns: Vec<Turn>,
     other: Option<Variant>,
     pub warning: String,
+    pub portrait: Option<portrait::Assessment>,
 }
 
 impl Outcome {
     pub fn can_compare_passes(&self) -> bool {
         self.other.is_some()
+    }
+
+    /// The order never depends on which variant the meter recommends.
+    pub fn portrait_pair(&self) -> Option<(&ImageF, &ImageF)> {
+        let a = self.after.as_ref()?;
+        let b = self.other.as_ref()?.image.as_ref()?;
+        let report = self.portrait.as_ref()?;
+        let other = self.other.as_ref()?.portrait.as_ref()?;
+        if report.recipe.intensity < other.recipe.intensity {
+            Some((a, b))
+        } else {
+            Some((b, a))
+        }
     }
 
     /// Switch the active snapshot, including the parameters saved to the
@@ -201,11 +218,15 @@ impl Outcome {
         std::mem::swap(&mut self.summary, &mut other.summary);
         std::mem::swap(&mut self.changes, &mut other.changes);
         std::mem::swap(&mut self.model, &mut other.model);
+        std::mem::swap(&mut self.portrait, &mut other.portrait);
+        if let Some(ref a) = self.portrait {
+            self.warning = a.warning();
+        }
         true
     }
 
     pub fn report(&self) -> Value {
-        json!({"model":self.model,"before":self.original,"turns":self.turns,"summary":self.summary,"warning":self.warning,
+        json!({"model":self.model,"before":self.original,"turns":self.turns,"summary":self.summary,"warning":self.warning,"portrait":self.portrait,
             "changes":self.changes.iter().map(|v|json!({"key":v.name,"from":v.before,"to":v.after})).collect::<Vec<_>>()})
     }
 
@@ -226,6 +247,7 @@ impl Outcome {
             }
         }
         let review = match self.turns.get(1) {
+            _ if self.portrait.is_some() => "本机测光",
             Some(t) if t.actions[0].name == "finish_review" => "回看保留",
             Some(_) => "回看微调",
             None if self.other.is_some() => "首轮",
@@ -252,6 +274,39 @@ impl Outcome {
 
 /// A review may legitimately broaden a patch. Keep both candidates and put
 /// the smaller one first when the scope has changed substantially.
+/// A relative instruction applied twice produces an exact arithmetic
+/// progression. Prefer the first pass, keeping the alternative selectable.
+pub(super) fn repeated_layer_step(
+    initial: &BatchOptions,
+    first: &BatchOptions,
+    second: &BatchOptions,
+) -> bool {
+    let values = |layer: &crate::layers::ImageLayer| {
+        let g = layer.grade;
+        [
+            layer.opacity,
+            g.exposure,
+            g.contrast,
+            g.temperature,
+            g.tint,
+            g.saturation,
+        ]
+    };
+    initial
+        .params
+        .image_layers
+        .iter()
+        .zip(&first.params.image_layers)
+        .zip(&second.params.image_layers)
+        .any(|((a, b), c)| {
+            values(a)
+                .into_iter()
+                .zip(values(b))
+                .zip(values(c))
+                .any(|((a, b), c)| (b - a).abs() >= 1. && ((c - b) - (b - a)).abs() < 0.001)
+        })
+}
+
 fn review_risk(turns: &[Turn]) -> String {
     let [a, b] = turns else {
         return String::new();
@@ -263,7 +318,7 @@ fn review_risk(turns: &[Turn]) -> String {
         t.actions.iter().all(|c| {
             matches!(
                 c.name.as_str(),
-                "grade_region" | "retouch_face" | "retouch_spot"
+                "grade_region" | "retouch_face" | "retouch_spot" | "mix_layer"
             )
         })
     };
@@ -294,6 +349,7 @@ pub struct Session<'a> {
     initial: BatchOptions,
     catalog: &'a Catalog,
     pub context: Context,
+    only_layer: Option<usize>,
 }
 
 impl<'a> Session<'a> {
@@ -346,7 +402,39 @@ impl<'a> Session<'a> {
             initial: o,
             catalog,
             context,
+            only_layer: None,
         })
+    }
+
+    /// Bind a request to one visible layer. This field is set by the local
+    /// editor and cannot be widened by model output.
+    pub fn restrict_layer(mut self, index: usize) -> Result<Self, String> {
+        let l = self
+            .initial
+            .params
+            .image_layers
+            .get(index.checked_sub(1).ok_or("图层编号从 1 开始")?)
+            .ok_or("目标图片图层已失效")?;
+        if !l.enabled || l.opacity <= 0. {
+            return Err("目标图层未显示".into());
+        }
+        self.only_layer = Some(index);
+        Ok(self)
+    }
+    fn scope_check(&self, actions: &[Call]) -> Result<(), String> {
+        if let Some(target) = self.only_layer {
+            for action in actions {
+                if !matches!(action.name.as_str(), "skip_edit" | "finish_review")
+                    && (action.name != "mix_layer"
+                        || action.arguments["index"].as_u64() != Some(target as u64))
+                {
+                    return Err(format!(
+                        "仅允许精调第 {target} 个图层，已拒绝对底图或其他图层的改动"
+                    ));
+                }
+            }
+        }
+        Ok(())
     }
 
     fn render(&self, o: &BatchOptions) -> Result<Option<ImageF>, String> {
@@ -375,7 +463,50 @@ impl<'a> Session<'a> {
         Ok(Some(img))
     }
 
+    /// Advertise only the pinned layer. Never include asset names, local
+    /// paths, or unrelated document state in a scoped model request.
+    fn layer_prompt(
+        &self,
+        o: &BatchOptions,
+        index: usize,
+        review: bool,
+        json_only: bool,
+    ) -> (String, Value) {
+        let state = |opts: &BatchOptions| {
+            let layer = &opts.params.image_layers[index - 1];
+            json!({"index":index,"blend":layer.blend,"opacity":layer.opacity,"grade":layer.grade})
+        };
+        let fields = state(o);
+        let mut definitions = tools::definitions(o, review, false);
+        definitions.as_array_mut().unwrap().retain_mut(|tool| {
+            match tool.pointer("/function/name").and_then(Value::as_str) {
+                Some("mix_layer") => {
+                    tool["function"]["parameters"]["properties"]["index"] =
+                        json!({"type":"integer","enum":[index]});
+                    true
+                }
+                Some("skip_edit" | "finish_review") => true,
+                _ => false,
+            }
+        });
+        let mut prompt = format!("你只负责图片图层 {index} 的局部融合。只可用 mix_layer 调整这一层，index 必须为 {index}。grade 各项为绝对值，范围 −100 到 100，opacity 是 0 到 100 的不透明度。保留未提及的参数。禁止修改底图及其他图层。保持人物身份、图层形状和真实质感。当前可调参数为 {fields}。");
+        if review {
+            prompt.push_str(&format!("本次请求开始前的初始值为 {}。上述当前值已经包含首轮调整。用户说的增加、减少都以初始值为基准，只执行一次。数值已满足必须用 finish_review 选择 keep，禁止再次叠加。无法完成则选择 discard。",state(&self.initial)));
+        } else {
+            prompt.push_str("无需修改、只要求修改其他图层或请求超出权限时用 skip_edit 说明原因。");
+        }
+        if json_only {
+            prompt.push_str(&format!("只回复 JSON 对象，内含 actions 数组，每个元素由 name 和 arguments 组成。{definitions}"));
+        }
+        (prompt, definitions)
+    }
+
     pub fn dry_run(&self, skill: &Skill, settings: Settings) -> String {
+        if let Some(index) = self.only_layer {
+            return self
+                .layer_prompt(&self.initial, index, false, settings.json_only)
+                .0;
+        }
         system(
             skill,
             &self.context,
@@ -396,6 +527,14 @@ impl<'a> Session<'a> {
             &std::fs::read_to_string(path).map_err(|e| format!("读取工具记录失败。{e}"))?,
         )
         .map_err(|e| format!("工具记录格式不正确。{e}"))?;
+        if let Some(recipe) = value.pointer("/portrait/recipe") {
+            if self.only_layer.is_some() {
+                return Err("限定图片图层时不能重放人像配方".into());
+            }
+            let recipe = serde_json::from_value::<portrait::Recipe>(recipe.clone())
+                .map_err(|_| "人像试修设置无效")?;
+            return self.portrait_exact(recipe, &AtomicBool::new(false));
+        }
         let msgs: Vec<_> = if let Some(turns) = value["turns"].as_array() {
             turns
                 .iter()
@@ -429,14 +568,19 @@ impl<'a> Session<'a> {
         cancel: &AtomicBool,
     ) -> Result<Outcome, String> {
         if instruction.trim().is_empty()
-            && (guide.is_none() || (!link && !client.config().with_image))
+            && (guide.is_none()
+                || ((!link || self.only_layer.is_some()) && !client.config().with_image))
         {
             return Err("请填写修图指令，或启用参考图".into());
         }
         if settings.review && self.base.is_none() {
             return Err("回看需要当前图片".into());
         }
-        let reference = if link { guide.cloned() } else { None };
+        let reference = if link && self.only_layer.is_none() {
+            guide.cloned()
+        } else {
+            None
+        };
         let rounds = if settings.review { 2 } else { 1 };
         self.drive(reference,Some(cancel),rounds,|pass,current,original,candidate,previous,original_stats|{
             let review=pass==1;
@@ -446,11 +590,16 @@ impl<'a> Session<'a> {
                 if review {if let Some(img)=candidate {images.push(super::data_url(img)?);}}
                 if let Some(img)=guide {images.push(super::data_url(img)?);}
             }
-            let mut system=system(skill,&self.context,current,self.catalog,review,settings.json_only);
-            if review{
-                let n=self.initial.params.local_layers.len();
-                system.push_str(&format!("\n原有选区数量 {n}。仅编号大于 {n} 的选区由你新建，回看可用 index 配合同类型的边界字段修正，保留未指定的参数。请按图核实区域，避免越界。"));
-            }
+            let (system,defs)=if let Some(index)=self.only_layer {
+                self.layer_prompt(current,index,review,settings.json_only)
+            } else {
+                let mut system=system(skill,&self.context,current,self.catalog,review,settings.json_only);
+                if review{
+                    let n=self.initial.params.local_layers.len();
+                    system.push_str(&format!("\n原有选区数量 {n}。仅编号大于 {n} 的选区由你新建，回看可用 index 配合同类型的边界字段修正，保留未指定的参数。请按图核实区域，避免越界。"));
+                }
+                (system,tools::definitions(current,review,false))
+            };
             let mut user=if instruction.trim().is_empty(){
                 "使当前图接近参考图的色调与明暗，保留原有内容。".to_string()
             }else{instruction.trim().to_string()};
@@ -458,9 +607,12 @@ impl<'a> Session<'a> {
             else if review {user.push_str("\n图 1 为本轮调整前，图 2 为程序实际渲染后。");}
             else if original.is_some(){user.push_str("\n图 1 为当前成片预览。");}
             if guide.is_some() && client.cfg.with_image {user.push_str("最后一张为风格参考图。");}
+            if client.cfg.with_image && self.only_layer.is_none(){
+                if let Some(hint)=original.and_then(|im|self.portrait_hint(im,candidate)){user.push_str(&format!("\n{hint}"));}
+            }
             if let Some(stats)=original_stats {user.push_str(&format!("\n本轮调整前统计 {}",json!(stats)));}
             if let Some(prev)=previous {
-                user.push_str(&format!("\n首轮动作 {}。实际渲染后统计 {}，变化像素 {}。请回看后决定保留、微调或放弃。",
+                user.push_str(&format!("\n首轮动作已实际执行 {}。渲染后统计 {}，变化像素 {}。请核对原始要求，已经执行的加减量无需重复。决定保留、微调或放弃。",
                     json!(prev.actions),json!(prev.stats),prev.changed_pixels.unwrap_or(0)));
                 if let Some(bounds)=prev.changed_bounds_pct{
                     user.push_str(&format!("\n实际有改动的最小矩形，依次为左、上、右、下边界百分比 {bounds:?}。"));
@@ -479,7 +631,7 @@ impl<'a> Session<'a> {
                 }
             }
             let urls:Vec<&str>=images.iter().map(String::as_str).collect();
-            let defs=(!settings.json_only).then(||tools::definitions(current,review,false));
+            let defs=(!settings.json_only).then_some(defs);
             if cancel.load(Ordering::Acquire){return Err("已停止修图".into());}
             let (msg,model)=client.complete(&system,&user,&urls,defs)?;
             if settings.json_only && msg.get("tool_calls").is_some(){
@@ -533,6 +685,7 @@ impl<'a> Session<'a> {
                 return Err("已停止修图".into());
             }
             let (mut actions, mut transport) = tools::decode(&msg)?;
+            self.scope_check(&actions)?;
             if model == "离线回放" {
                 transport = "offline";
             }
@@ -573,6 +726,7 @@ impl<'a> Session<'a> {
                         model: previous.model.clone(),
                         image: after.take(),
                         second: None,
+                        portrait: None,
                     });
                 }
                 after = self.render(&next)?;
@@ -618,11 +772,18 @@ impl<'a> Session<'a> {
         let model = last.model.clone();
         let warning = if last.changed_pixels == Some(0) && other.is_some() {
             "回看版没有可见变化，已选择首轮。请核对选区范围。".into()
+        } else if last.transport != "offline"
+            && other
+                .as_ref()
+                .is_some_and(|first| repeated_layer_step(&self.initial, &first.edits, &current))
+        {
+            "回看可能重复增减了同一图层参数，已优先选择首轮。可手动比较两版。".into()
         } else {
             review_risk(&turns)
         };
         let mut outcome = Outcome {
             warning,
+            portrait: None,
             edits: current,
             changes,
             summary,
@@ -690,6 +851,9 @@ pub fn system(
     s.push_str(
         "\n选区调整必须在同一调用中提供 params，局部提亮用 exposure，局部调饱和度用 saturation，局部字段不要加全局后缀 _c。仅创建空蒙版不会生效。\n",
     );
+    if !o.params.image_layers.is_empty() {
+        s.push_str("用户要求精调生成结果或单个图片图层时，优先用 mix_layer 的 grade 对应编号。底图不变，不能以全局调色代替。\n");
+    }
     s.push_str(&tools::inventory(skill, o, catalog));
     if json_only {
         s.push_str("\n仅回复包含 actions 的 JSON 文本；任何外部工具调用都无效。");

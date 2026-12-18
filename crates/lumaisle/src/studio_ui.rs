@@ -1,6 +1,6 @@
 //! One-shot creative edits run outside the preview queue. The user explicitly
 //! saves a new PNG, which is imported as a new photograph on completion.
-use std::{path::PathBuf, sync::{Arc,mpsc,atomic::{AtomicBool,Ordering}},time::{Duration,Instant}};
+use std::{sync::{Arc,mpsc,atomic::{AtomicBool,Ordering}},time::{Duration,Instant}};
 use eframe::egui;
 use lumacore::studio::{Request,Target};
 use crate::{gui::{App,RailTab},theme};
@@ -26,7 +26,8 @@ fn hair_region([x,y,w,h]:[f32;4],bangs:bool)->LocalLayer {
 
 struct Pending {
     cancel: Arc<AtomicBool>,
-    result: mpsc::Receiver<Result<PathBuf,String>>,
+    result: mpsc::Receiver<Result<lumacore::studio::Generation,String>>,
+    target:Option<crate::subscription::Stamp>,
     started: Instant,
     thread: std::thread::JoinHandle<()>,
 }
@@ -36,6 +37,8 @@ pub(crate) struct Studio {
     seed: u32,
     steps: u8,
     fast: bool,
+    legacy_noise:bool,
+    as_layer:bool,
     open: bool,
     margins: [u8;4],
     pending: Option<Pending>,
@@ -43,7 +46,7 @@ pub(crate) struct Studio {
 
 impl Default for Studio {
     fn default() -> Self {
-        Self { prompt:String::new(), seed:42, steps:16, fast:false, open:false, margins:[15,0,15,0], pending:None }
+        Self { prompt:String::new(), seed:42, steps:16, fast:false, legacy_noise:false, as_layer:false, open:false, margins:[15,0,15,0], pending:None }
     }
 }
 
@@ -79,9 +82,29 @@ impl App {
     pub(crate) fn poll_studio(&mut self, ctx:&egui::Context) {
         let Some(job)=&self.studio.pending else {return};
         match job.result.try_recv() {
-            Ok(Ok(path))=>{
-                self.note(format!("生成结果已另存为 {}",path.display()));
-                self.loader.submit(vec![path]);
+            Ok(Ok(output))=>{
+                let target=job.target;
+                if let Some(warning)=output.warning {
+                    self.note(format!("{warning} 未自动回贴。{}",output.merged.display()));
+                    self.loader.submit(vec![output.merged]);
+                }else if let (Some(stamp),Some(layer))=(target,output.layer){
+                    if crate::subscription::attach_layer(self,stamp,layer) {
+                        self.clear_local_canvas(ctx);
+                        self.set_rail_tab(RailTab::Color);
+                        self.panel_query.clear();
+                        self.focus_group=Some(23);
+                        self.focus_frames=6;
+                        self.show_original=false;
+                        self.split_ab=false;
+                        if let Some(p)=self.photo(){
+                            ctx.data_mut(|d|d.insert_temp(egui::Id::new(("picture-layers",p.id.0)),p.params.image_layers.len()-1));
+                        }
+                        self.note(format!("本机生成已回贴。请保留图层及成片 {}",output.merged.display()));
+                    }else{self.note(format!("原照片已变化，未自动回贴。成片在 {}",output.merged.display()));}
+                }else{
+                    self.note(format!("生成结果已另存为 {}",output.merged.display()));
+                    self.loader.submit(vec![output.merged]);
+                }
             },
             Ok(Err(e))=>self.note(e),
             Err(mpsc::TryRecvError::Disconnected)=>self.note("生成线程意外退出".into()),
@@ -155,22 +178,31 @@ impl App {
                 ui.add(egui::DragValue::new(&mut self.studio.seed).range(0..=9999999));
                 if ui.small_button("换一组").clicked() {self.studio.seed=(self.studio.seed+1)%10000000;}
             });
+            ui.checkbox(&mut self.studio.legacy_noise,"沿用旧版噪声序列")
+                .on_hover_text("同一种子可尝试两种初始噪声。两种模式均能使用 CPU，不会下载模型。");
             ui.weak("CPU 生成可能需要几分钟。结果另存为 PNG，不带导出水印。");
+            let can_layer=index.is_some_and(|i|self.photo().and_then(|p|p.params.local_layers.get(i))
+                .is_some_and(|l|l.action==lumacore::local::Action::Grade));
+            if can_layer{
+                ui.checkbox(&mut self.studio.as_layer,"保留当前调色，另存并回贴为独立图层");
+            }
+            let layer=can_layer && self.studio.as_layer;
             let ready=!self.studio.prompt.trim().is_empty() && (index.is_some() || self.studio.margins!=[0;4]);
-            let button=egui::Button::new("生成并另存新图…").min_size(egui::vec2(ui.available_width(),theme::CONTROL_H));
+            let button=egui::Button::new(if layer{"生成并回贴图层…"}else{"生成并另存新图…"}).min_size(egui::vec2(ui.available_width(),theme::CONTROL_H));
             if !ui.add_enabled(ready,button).clicked() {return;}
             let Some(photo)=self.photo() else {return};
+            let stamp=layer.then(||crate::subscription::Stamp::new(photo,self.working_px,None));
             let stem=photo.path.file_stem().unwrap_or_default().to_string_lossy();
             let Some(path)=rfd::FileDialog::new().set_file_name(format!("{stem}-创意.png")).add_filter("PNG",&["png"]).save_file() else {return};
             let Some(job)=self.export_job(self.current,path) else {return};
-            let spec=Request{target,prompt:self.studio.prompt.clone(),steps:self.studio.steps,seed:self.studio.seed,fast:self.studio.fast};
+            let spec=Request{target,prompt:self.studio.prompt.clone(),steps:self.studio.steps,seed:self.studio.seed,fast:self.studio.fast,legacy_noise:self.studio.legacy_noise};
             let (tx,result)=mpsc::channel();
             let cancel=Arc::new(AtomicBool::new(false));
             let flag=cancel.clone();
             let thread=std::thread::spawn(move|| {
-                let _=tx.send(lumacore::studio::generate(&job.source_path,&job.output_path,&job.options,&spec,&flag));
+                let _=tx.send(lumacore::studio::generate_result(&job.source_path,&job.output_path,&job.options,&spec,layer,&flag));
             });
-            self.studio.pending=Some(Pending{cancel,result,started:Instant::now(),thread});
+            self.studio.pending=Some(Pending{cancel,result,started:Instant::now(),thread,target:stamp});
             self.status="正在本机生成，完成后自动导入结果".into();
             ui.ctx().request_repaint();
         });

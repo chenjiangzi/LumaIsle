@@ -488,3 +488,76 @@ fn global_names_in_a_local_call_are_normalized_without_touching_global_sliders()
        "shape":"full","params":{"unknown_c":3}}}).to_string()});
     assert!(run(&tools::decode(&unknown).unwrap().0).is_err());
 }
+
+#[test]
+fn generated_layer_scope_preserves_document_and_rejects_mixed_plans() {
+    let catalog = Catalog::default();
+    let mut o = BatchOptions::default();
+    o.params.exposure_c = 7.;
+    o.params.image_layers = vec![ImageLayer::default(), ImageLayer::default()];
+    o.params.image_layers[0].grade.exposure = 37.;
+    o.params.image_layers[1].path = "private-file.png".into();
+    let selected = guided::Session::prepare(o.clone(), None, &catalog)
+        .unwrap()
+        .restrict_layer(2)
+        .unwrap();
+    let text = selected.dry_run(
+        super::default_skill(),
+        guided::Settings {
+            json_only: true,
+            review: false,
+        },
+    );
+    for hidden in [
+        "private-file",
+        "37.0",
+        "adjust_photo",
+        "grade_region",
+        "exposure_c",
+        "retouch_face",
+    ] {
+        assert!(
+            !text.contains(hidden),
+            "unexpected {hidden} in scoped prompt"
+        );
+    }
+    assert!(text.contains("mix_layer") && text.contains(r#""enum":[2]"#));
+    let mut first = o.clone();
+    first.params.image_layers[1].grade.exposure = 8.;
+    let mut second = first.clone();
+    second.params.image_layers[1].grade.exposure = 16.;
+    assert!(guided::repeated_layer_step(&o, &first, &second));
+    second.params.image_layers[1].grade.exposure = 6.;
+    assert!(!guided::repeated_layer_step(&o, &first, &second));
+    let a = call(
+        "mix_layer",
+        json!({"index":2,"grade":{"temperature":15,"saturation":-11}}),
+    );
+    let b = call("mix_layer", json!({"index":2,"grade":{"exposure":6}}));
+    let good = selected
+        .replay(&[message(&[a.clone()]), message(&[b])])
+        .unwrap();
+    let layers = &good.edits.params.image_layers;
+    assert_eq!(good.edits.params.exposure_c, 7.);
+    assert_eq!(layers[0], o.params.image_layers[0]);
+    assert_eq!(layers[1].grade.temperature, 15.);
+    assert_eq!(layers[1].grade.saturation, -11.);
+    assert_eq!(layers[1].grade.exposure, 6.);
+    for bad in [
+        call("mix_layer", json!({"index":1,"grade":{"tint":7}})),
+        call("adjust_photo", json!({"params":{"exposure_c":88}})),
+        call("mix_layer", json!({"index":2,"grade":{"exposure":500}})),
+        call(
+            "mix_layer",
+            json!({"index":2,"grade":{"path":"unsafe.png"}}),
+        ),
+    ] {
+        assert!(selected
+            .replay(&[message(&[a.clone()]), message(&[bad])])
+            .is_err());
+    }
+    assert!(guided::Session::prepare(o, None, &catalog)
+        .unwrap()
+        .restrict_layer(0)
+        .is_err());
+}

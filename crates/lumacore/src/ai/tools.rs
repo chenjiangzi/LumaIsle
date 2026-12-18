@@ -63,6 +63,8 @@ const GEOMETRY: &[(&str, i16, i16)] = &[
 ];
 const FACES: &[(&str, i16, i16)] = &[
     ("smooth", 0, 100),
+    ("pore_balance", 0, 100),
+    ("forehead_lines", 0, 100),
     ("brighten", 0, 100),
     ("shadow", 0, 100),
     ("shine", 0, 100),
@@ -212,9 +214,10 @@ pub fn definitions(o: &BatchOptions, review: bool, inventory: bool) -> Value {
         }), &["index","params"])));
     }
     if inventory || visible_layers(&o.params) {
-        tools.push(function("mix_layer","微调已显示的图片图层。index 从 1 开始。",object(json!({
+        tools.push(function("mix_layer","只调整已显示图片图层，含订阅生成图层。index 从 1 开始。独立调色用 grade，不影响底图。",object(json!({
             "index":{"type":"integer","minimum":1},
             "opacity":numeric(0,100),
+            "grade":object(ranged(&[("exposure",-100,100),("temperature",-100,100),("tint",-100,100),("contrast",-100,100),("saturation",-100,100)]),&[]),
             "blend":{"type":"string","enum":crate::layers::Blend::ALL}, "summary":{"type":"string"}
         }),&["index"])));
     }
@@ -359,10 +362,11 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
     {
         let _ = write!(
             text,
-            "\n可见图层 #{} {:?} 不透明度{}",
+            "\n可见图层 #{} {:?} 不透明度{} 图层独立调色 grade={}",
             i + 1,
             layer.blend,
-            layer.opacity
+            layer.opacity,
+            json!(layer.grade)
         );
     }
     for (i, f) in o
@@ -875,7 +879,12 @@ pub(super) fn execute_pass(
                     .get_mut(index)
                     .filter(|l| l.enabled && l.opacity > 0.)
                     .ok_or("找不到可见图片图层")?;
-                if a.get("opacity").is_none() && a.get("blend").is_none() {
+                if let Some(g) = a.get("grade") {
+                    if g.as_object().is_none_or(|m| m.is_empty()) {
+                        return Err("请提供图层精调参数".into());
+                    }
+                    replace_fields(&mut l.grade, g)?;
+                } else if a.get("opacity").is_none() && a.get("blend").is_none() {
                     return Err("图层缺少混合模式或不透明度".into());
                 }
                 if let Some(v) = a["opacity"].as_f64() {

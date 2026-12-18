@@ -318,9 +318,17 @@ pub(crate) struct AiPending {
     target: AiTarget,
     pub(crate) plan: lumacore::ai::guided::Outcome,
     pub(crate) thumbs: Option<[egui::TextureHandle; 2]>,
+    pub(crate) zoom_face:Option<usize>,
+    /// Some(left_is_light) while the two recommendations are unlabeled.
+    pub(crate) blind:Option<bool>,
+    pub(crate) loupe:egui::Pos2,
 }
 
 impl AiPending {
+    pub(crate) fn shuffle()->bool {
+        use std::hash::{BuildHasher,Hasher};
+        std::collections::hash_map::RandomState::new().build_hasher().finish() & 1 != 0
+    }
     pub(crate) fn belongs_to(&self, id: PhotoId) -> bool {self.target.photo_id==id}
 }
 
@@ -1126,10 +1134,13 @@ pub(crate) struct App {
     pub(crate) catalog: lumacore::pack::Catalog,
     ai_undo: Option<(PhotoId, u64, crate::history::EditSnapshot)>,
     pub(crate) ai_review: bool,
+    pub(crate) portrait_recipe:lumacore::ai::guided::portrait::Recipe,
+    pub(crate) blind_portrait:bool,
     pub(crate) ai_preview_first: bool,
     pub(crate) ai_send_preview: bool,
     pub(crate) ai_json_only: bool,
     pub(crate) ai_pending: Option<AiPending>,
+    pub(crate) layer_scope:Option<(PhotoId,u64,usize)>,
     ai_task: Option<AiTask>,
 }
 
@@ -1340,10 +1351,13 @@ impl App {
             catalog,
             ai_undo: None,
             ai_review: false,
+            portrait_recipe:Default::default(),
+            blind_portrait:args.panel.as_deref()==Some("人像盲选"),
             ai_preview_first: true,
             ai_send_preview: ai_cfg.with_image,
             ai_json_only: false,
             ai_pending: None,
+            layer_scope:None,
             ai_task: None,
         };
         if !app.catalog.problems.is_empty() || !app.catalog.conflicts.is_empty() {
@@ -1390,6 +1404,7 @@ impl App {
             app.portrait_edit(kind,None);
         }
         if let Some(path)=&args.review_plan {app.start_offline_trial(path.clone());}
+        if matches!(args.panel.as_deref(),Some("本机人像"|"人像盲选")){app.local_trial(None);}
         if let Some(dir)=&args.edit_task { app.subscription.restore(dir); }
         if let Some(dir)=&args.queue_dir { app.subscription.restore_queue(dir); }
         if args.panel.as_deref() == Some("点选路人") { app.repair.enable_pedestrian(); }
@@ -2228,7 +2243,10 @@ impl App {
         !self.ai_running()
             && self.ai_pending.is_none()
             && self.photo().is_some()
-            && (!self.ai_prompt.trim().is_empty() || self.ai_ref_image.is_some() && (self.ai_send_preview || self.ai_ref_sync_color_match))
+            && self.layer_scope.is_none_or(|(id,g,n)|self.photo().is_some_and(|p|
+                p.id==id && p.recipe_gen==g && n>0 && p.params.image_layers.get(n-1).is_some_and(|l|l.enabled&&l.opacity>0.)))
+            && (!self.ai_prompt.trim().is_empty() || self.ai_ref_image.is_some() &&
+                (self.ai_send_preview || self.ai_ref_sync_color_match && self.layer_scope.is_none()))
     }
 
     pub(crate) fn set_ai_model(&mut self, model: String) {
@@ -2336,22 +2354,73 @@ impl App {
         self.status = "已清除 AI 仿修参考图".into();
     }
 
+    pub(crate) fn open_layer_assistant(&mut self,index:usize){
+        if self.ai_running() || self.ai_pending.is_some(){return;}
+        let Some(photo)=self.photo()else{return};
+        let Some(l)=index.checked_sub(1).and_then(|i|photo.params.image_layers.get(i))else{return};
+        if !l.enabled || l.opacity<=0.{return;}
+        self.layer_scope=Some((photo.id,photo.recipe_gen,index));
+        self.show_ai_controls=true;
+        self.clear_ai_reference();
+        self.ai_preview_first=true;
+        self.ai_prompt=format!("只精调第 {index} 个图片图层的光线和色调，让合成更自然。保留原有材质和轮廓，底图和其余图层不变。");
+    }
+
+    pub(crate) fn apply_trial_and_generate(&mut self,kind:Option<crate::subscription::Portrait>){
+        let Some(pending)=&self.ai_pending else{return};
+        if pending.blind.is_some(){self.note("先选定 A 或 B，再继续生成".into());return;}
+        if !self.target_current(&pending.target) || self.photo().is_none_or(|p|p.id!=pending.target.photo_id){
+            self.note("试修对象已变化，未准备生成任务".into());
+            return;
+        }
+        if !self.subscription.available_for_trial(){
+            self.note("请先完成或返回现有订阅任务".into());return;
+        }
+        let Some(photo)=self.photo()else{return};
+        let id=photo.id;
+        let zoom=pending.zoom_face.and_then(|n|pending.plan.edits.liquify.faces.get(n.checked_sub(1)?)).map(|f|f.bbox);
+        let selection=pending.plan.edits.params.local_layers.iter().rposition(|l|l.enabled && l.action==lumacore::local::Action::Grade);
+        if kind.is_none() && selection.is_none(){self.note("没有可复用的局部调色蒙版".into());return;}
+        self.approve_ai(true);
+        if !self.can_undo_ai(){return;}
+        self.show_ai_controls=false;
+        self.layer_scope=None;
+        if let Some(kind)=kind{
+            self.portrait_edit(kind,zoom);
+        }else if let Some(i)=selection{
+            self.subscription.begin(lumacore::studio::Target::Selection(i),"只修复选区内的杂物，匹配现有颜色与光线，保持人物和未选区域。".into(),id);
+        }
+        self.note("试修已应用。请核对生成选区和附件，尚未发送".into());
+    }
+
     pub(crate) fn start_offline_trial(&mut self,path:PathBuf){
+        self.local_trial(Some(path));
+    }
+
+    pub(crate) fn local_trial(&mut self,path:Option<PathBuf>){
+        if self.layer_scope.is_some(){self.note("请先退出仅精调图层模式".into());return;}
+        let recipe=self.portrait_recipe;
+        let label=if path.is_some(){"离线试修".to_string()}else{format!("本机人像 · {}",recipe.style.label())};
         if self.ai_running() || self.ai_pending.is_some(){return;}
         let Some(photo)=self.photo() else{self.note("请先打开照片".into());return};
         let target=AiTarget{photo_id:photo.id,recipe_gen:photo.recipe_gen,
             source_rev:photo.source_rev,crop_rev:photo.crop_rev,working_px:self.working_px,
-            prompt:"离线试修".into(),model:"离线回放".into(),ref_name:String::new(),sync_reference:false,preview_first:true};
+            prompt:label.clone(),model:label.clone(),ref_name:String::new(),sync_reference:false,preview_first:true};
         let options=self.assistant_options_snapshot(photo);
         let base=Arc::clone(&photo.base);
         let catalog=self.catalog.clone();
         let repaint=Arc::clone(&self.repaint_ctx);
         let (sender,receiver)=std::sync::mpsc::channel();
-        self.ai_task=Some(AiTask{target,receiver,cancel:Arc::new(std::sync::atomic::AtomicBool::new(false))});
+        let cancel=Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.ai_task=Some(AiTask{target,receiver,cancel:cancel.clone()});
+        self.note(format!("{label} · 正在分析当前画面…"));
         self.show_ai_controls=true;
         std::thread::spawn(move ||{
             let result=lumacore::ai::guided::Session::prepare(options,Some(&base),&catalog)
-                .and_then(|session|session.replay_file(&path));
+                .and_then(|session|match path{
+                    Some(path)=>session.replay_file(&path),
+                    None=>session.portrait(recipe,&cancel),
+                });
             let _=sender.send(result);
             if let Some(ctx)=repaint.get(){ctx.request_repaint();}
         });
@@ -2372,13 +2441,18 @@ impl App {
         let Some(photo)=self.photo() else{return};
         let instruction=self.ai_prompt.trim().to_string();
         let guide=self.ai_ref_image.clone();
-        let link=self.ai_ref_sync_color_match && guide.is_some();
+        let only=match self.layer_scope{
+            Some((id,revision,index)) if photo.id==id && photo.recipe_gen==revision =>Some(index),
+            Some(_)=>{self.note("图片或图层已变动，重新选择精调目标后再试".into());return;},
+            None=>None
+        };
+        let link=self.ai_ref_sync_color_match && guide.is_some() && only.is_none();
         let target=AiTarget{
             photo_id:photo.id, recipe_gen:photo.recipe_gen, source_rev:photo.source_rev,
             crop_rev:photo.crop_rev, working_px:self.working_px,
             prompt:if instruction.is_empty() {"参考图仿修".into()} else {instruction.clone()},
             model:self.ai_model.clone(), ref_name:self.ai_ref_name.clone(),
-            sync_reference:link, preview_first:self.ai_preview_first,
+            sync_reference:link, preview_first:self.ai_preview_first || only.is_some(),
         };
         let options=self.assistant_options_snapshot(photo);
         let base=Arc::clone(&photo.base);
@@ -2396,6 +2470,7 @@ impl App {
             let client=lumacore::ai::Client::new(cfg);
             let started=std::time::Instant::now();
             let result=lumacore::ai::guided::Session::prepare(options,Some(&base),&catalog)
+                .and_then(|s|if let Some(index)=only{s.restrict_layer(index)}else{Ok(s)})
                 .and_then(|s|s.run(&client,&skill,&instruction,guide.as_ref(),link,settings,&cancel));
             if let Some(path)=lumacore::ai::log_path() {
                 let config=client.config();
@@ -2447,7 +2522,9 @@ impl App {
         if (task.target.preview_first || result.as_ref().is_ok_and(|r|!r.warning.is_empty()))
             && self.target_current(&task.target){
             if let Ok(plan)=result {
-                self.ai_pending=Some(AiPending{target:task.target,plan,thumbs:None});
+                let zoom_face=plan.portrait.as_ref().and_then(|report|report.faces.first().map(|face|face.index));
+                let blind=(self.blind_portrait && plan.portrait_pair().is_some()).then(AiPending::shuffle);
+                self.ai_pending=Some(AiPending{target:task.target,plan,thumbs:None,zoom_face,blind,loupe:egui::pos2(0.50,0.47)});
                 self.show_ai_controls=true;
                 self.note("试修已完成，确认前保留现有照片".into());
                 return;
@@ -2457,6 +2534,9 @@ impl App {
     }
 
     pub(crate) fn approve_ai(&mut self,apply:bool){
+        if apply && self.ai_pending.as_ref().is_some_and(|p|p.blind.is_some()) {
+            self.note("请先完成盲选或返回普通对照".into());return;
+        }
         if apply && self.ai_pending.as_ref().is_some_and(|p|self.photo().is_none_or(|f|f.id!=p.target.photo_id)){
             self.note("请先切回提交试修的照片".into());
             return;
@@ -2490,6 +2570,9 @@ impl App {
                     was_absent:is_other_param(&v.name)&&!snapshot.params.other.contains_key(&v.name)
                 }).collect();
                 photo.mark_recipe_dirty();
+                if let Some((id,revision,_))=&mut self.layer_scope{
+                    if *id==target.photo_id{*revision=photo.recipe_gen;}
+                }
                 self.ai_undo=Some((target.photo_id,photo.recipe_gen,snapshot.clone()));
                 photo.history.push(snapshot);
                 self.autosave_dirty_at=Some(std::time::Instant::now());

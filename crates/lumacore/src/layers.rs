@@ -36,11 +36,49 @@ impl Blend {
     }
 }
 
+/// Non-destructive correction of a single linked image or generated result.
+/// The opacity mask is unchanged. PSD uses the same corrected sample as the canvas.
+#[derive(Debug,Clone,Copy,Default,PartialEq,Serialize,Deserialize)]
+#[serde(default)]
+pub struct LayerGrade{
+    pub exposure:f32,
+    pub contrast:f32,
+    pub temperature:f32,
+    pub tint:f32,
+    pub saturation:f32,
+}
+impl LayerGrade{
+    pub fn neutral(&self)->bool{*self==Self::default()}
+    fn prepare(self)->Option<LayerTransform>{
+        if self.neutral(){return None;}
+        let unit=|v:f32|v.clamp(-100.,100.)*0.01;
+        let gain=(unit(self.exposure)*0.92).exp2();
+        let (t,m)=(unit(self.temperature),unit(self.tint));
+        let rgb=[1.+0.22*t+0.08*m,1.-0.13*m,1.-0.22*t+0.08*m].map(|k|gain*k);
+        Some(LayerTransform{rgb,contrast:1.+unit(self.contrast)*0.8,saturation:1.+unit(self.saturation)})
+    }
+}
+#[derive(Clone,Copy)]
+struct LayerTransform{rgb:[f32;3],contrast:f32,saturation:f32}
+impl LayerTransform{
+    fn apply(&self,mut px:[u8;4])->[u8;4]{
+        if px[3]==0{return px;}
+        let c:[f32;3]=std::array::from_fn(|i|px[i] as f32/255.*self.rgb[i]);
+        let y=crate::skin::luma(c);
+        for i in 0..3{
+            px[i]=crate::image::clamp255(0.5+(y+(c[i]-y)*self.saturation-0.5)*self.contrast) as u8;
+        }
+        px
+    }
+}
+
 #[derive(Debug,Clone,PartialEq,Serialize,Deserialize)]
 #[serde(default)]
 pub struct ImageLayer {
     pub path: PathBuf,
     pub original: bool,
+    #[serde(skip_serializing_if="LayerGrade::neutral")]
+    pub grade:LayerGrade,
     pub enabled: bool,
     pub blend: Blend,
     pub opacity: f32,
@@ -49,12 +87,12 @@ pub struct ImageLayer {
     pub y: f32,
 }
 impl Default for ImageLayer {
-    fn default()->Self {Self{path:PathBuf::new(),original:false,enabled:true,blend:Blend::Normal,opacity:100.,scale:60.,x:50.,y:50.}}
+    fn default()->Self {Self{path:PathBuf::new(),original:false,grade:Default::default(),enabled:true,blend:Blend::Normal,opacity:100.,scale:60.,x:50.,y:50.}}
 }
 
 pub(crate) struct Raster {
     pub x:i32,pub y:i32,pub width:usize,pub height:usize,
-    origin:[i32;2],size:[f32;2],src:Arc<RgbaImage>,
+    origin:[i32;2],size:[f32;2],src:Arc<RgbaImage>,transform:Option<LayerTransform>,
 }
 
 impl ImageLayer {
@@ -94,7 +132,7 @@ impl ImageLayer {
         let (x0,y0)=(x.max(0),y.max(0));
         let w=(x+dw as i32).min(width as i32).saturating_sub(x0).max(0) as usize;
         let h=(y+dh as i32).min(height as i32).saturating_sub(y0).max(0) as usize;
-        Ok(Raster{x:x0,y:y0,width:w,height:h,origin:[x,y],size:[dw,dh],src})
+        Ok(Raster{x:x0,y:y0,width:w,height:h,origin:[x,y],size:[dw,dh],src,transform:self.grade.prepare()})
     }
 }
 
@@ -132,7 +170,7 @@ impl Raster {
             for i in 0..w {
                 let r=(((x0-x) as f32+i as f32+0.5)*sw/dw-0.5).clamp(0.,sw-1.);
                 let pixel = sample_rgba(src, r, t);
-                write(j*w+i,pixel);
+                write(j*w+i,self.transform.map_or(pixel,|t|t.apply(pixel)));
             }
         }
     }
@@ -161,6 +199,22 @@ pub(crate) fn apply(img:&mut Cow<'_,ImageF>,layers:&[ImageLayer])->Result<(),Str
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn grade_preserves_alpha_and_old_projects(){
+        let old:ImageLayer=serde_json::from_str(r#"{"path":"a.png","opacity":70}"#).unwrap();
+        assert!(old.grade.neutral());
+        assert!(!serde_json::to_value(&old).unwrap().as_object().unwrap().contains_key("grade"));
+        let g=LayerGrade{exposure:21.,saturation:-100.,..Default::default()};
+        let t=g.prepare().unwrap();
+        assert_eq!(t.apply([32,64,96,0]),[32,64,96,0]);
+        let before=[75,110,162,127];
+        let after=t.apply(before);
+        assert_eq!(after[3],before[3]);
+        assert!(after[0]>before[0] && after[0]==after[1] && after[1]==after[2]);
+        let layer=ImageLayer{grade:g,..old};
+        let result:ImageLayer=serde_json::from_value(serde_json::to_value(&layer).unwrap()).unwrap();
+        assert_eq!(result,layer);
+    }
     #[test]
     fn mode_identity_and_alpha_edges_are_preserved() {
         for m in Blend::ALL {

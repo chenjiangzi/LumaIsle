@@ -156,17 +156,31 @@ fn apply_group_cached(
                 }
             }
 
-            // 三项 reduce_*：区域由 dlib-68 语义点给出，强度由区域内 content 决定。
-            // 原版这几项的改动本来就很小（mean 0.002–0.019、px≥3 24–6308），
-            // 所以这里的增益按 5 张语料的 native 实测标定，并且干净区域强度≈0。
+            // Directional forehead repair requires an actual mesh, not a
+            // fallback face box in a landscape. Keep other wrinkle paths independent.
+            if let Some(mesh)=facemesh_model.filter(|_|forehead>0.) {
+                if let Some(anchor)=anchors {
+                    if let Some(lm)=crate::portrait::detect(img,Some(mesh),Some(anchor.nose))? {
+                        crate::texture::soften_forehead(cur.get_or_insert_with(||img.clone()),&lm,forehead);
+                    }
+                } else {
+                    // With no explicit target the global slider must cover
+                    // the group, even when the largest face is on the right.
+                    let detector=crate::face::default_model().ok_or("额纹处理缺少人脸检测模型")?;
+                    for face in crate::face::detect_faces(img,&detector)?.iter()
+                        .filter(|f| f.score>=0.73 && f.bbox[2]*img.w as f32>=35. && f.bbox[3]*img.h as f32>=35.).take(12) {
+                        let lm=crate::facemesh::landmarks(img,face.bbox,mesh)?;
+                        crate::texture::soften_forehead(cur.get_or_insert_with(||img.clone()),&lm,forehead);
+                    }
+                }
+            }
             let dark = num(params, &["reduce_dark_circles"]) / 100.0;
-            if dark > 0.0 || forehead > 0.0 || folds > 0.0 {
+            if dark > 0.0 || folds > 0.0 {
                 let face = cached_face_box(img, anchors, &mut features);
                 if let Some(lm) = cached_mesh_landmarks(img, face, facemesh_model, &mut features) {
                     if let Some(f68) = reduce::Frame68::from_facemesh(&lm, img.w, img.h) {
                         for (item, amount) in [
                             (reduce::Item::DarkCircles, dark),
-                            (reduce::Item::ForeheadWrinkles, forehead),
                             (reduce::Item::NasolabialFolds, folds),
                         ] {
                             if amount <= 0.0 {
@@ -197,6 +211,22 @@ fn apply_group_cached(
                 / 100.0;
             if strength <= 0.0 {
                 return Ok(cur);
+            }
+            if crate::local::segmentation_model().is_some() && bg_model.is_some(){
+                let base=cur.as_ref().unwrap_or(img);
+                let parts=crate::local::hair_and_background(base)?;
+                let zone=|x,y|parts(x,y)[0];
+                let mut matte=crate::bg::person_mask(base,bg_model.unwrap())?;
+                for (i,weight) in matte.iter_mut().enumerate(){
+                    if *weight<0.84{
+                        let clothing=parts((i%base.w)as f32+0.5,(i/base.w)as f32+0.5)[1];
+                        *weight=weight.max(crate::color::smoothstep(0.07,0.45,clothing));
+                    }
+                }
+                let faces=if let Some(path)=crate::face::default_model(){
+                    crate::face::detect_faces(&base.fit_within(1100),&path)?.into_iter().map(|d|d.bbox).collect::<Vec<_>>()
+                }else{Vec::new()};
+                return Ok(crate::flyaway::refine_guarded(base,&matte,&zone,strength,&faces).or(cur));
             }
             let Some(model) = hair_model else {
                 let base=cur.as_ref().unwrap_or(img);

@@ -353,7 +353,7 @@ type Regions<'a> = &'a (dyn Fn(usize, usize) -> [f32; 2] + Sync);
 pub(crate) fn apply_frame(input: std::borrow::Cow<'_, ImageF>, s: &Skin,
                           residual: Option<&[f32]>) -> Result<ImageF, String> {
     if s.is_identity() { return Ok(input.into_owned()); }
-    let regional = s.high_low_face != 0. || s.high_low_body != 0. || s.guided_face != 0.
+    let regional = s.texture_smooth != 0. || s.detail != 0. || s.high_low_face != 0. || s.high_low_body != 0. || s.guided_face != 0.
         || s.guided_body != 0. || s.surface != 0. || s.unify_face != 0. || s.unify_body != 0.;
     if regional && crate::local::segmentation_model().is_some() {
         let regions = crate::local::skin_regions(&input)?;
@@ -491,6 +491,14 @@ fn apply_cow(input: std::borrow::Cow<'_, ImageF>, s: &Skin, residual: Option<&[f
                     continue;
                 }
                 let [face, body] = regions.map_or([1., 1.], |parts| parts(x, y));
+                let coverage=clamp01(face+body);
+                // Attenuate on steep edges so a nose contour or eyelid never
+                // becomes a low-frequency blemish.
+                let structure=if let Some(near)=&smooth{
+                    let j=x*3;
+                    let diff=(o[0]-near[j]).abs().max((o[1]-near[j+1]).abs()).max((o[2]-near[j+2]).abs());
+                    1.-smoothstep(0.027,0.10,diff)
+                }else{1.};
                 let mut c = [o[0], o[1], o[2]];
                 if let Some((near, far)) = &shading {
                     let tone = ((-0.55 * s.neutral_flat + 0.45 * s.neutral_volume) / 100.0 - 0.6 * tone_unify * body) * (near[i] - far[i]) * m;
@@ -500,16 +508,18 @@ fn apply_cow(input: std::borrow::Cow<'_, ImageF>, s: &Skin, residual: Option<&[f
                 }
                 if let Some(smooth) = &smooth {
                     let sm = &smooth[x * 3..x * 3 + 3];
-                    let high_amount = clamp01(fine_face * face + fine_body * body + 0.6 * texture_smooth / 100.);
-                    let k = high_amount * keep * m;
+                    let high_amount = clamp01(fine_face * face + fine_body * body + 0.43 * texture_smooth / 100. * coverage);
+                    let k = high_amount * keep * m * structure;
                     c[0] += (sm[0] - c[0]) * k;
                     c[1] += (sm[1] - c[1]) * k;
                     c[2] += (sm[2] - c[2]) * k;
                 }
                 if let Some(blur) = &soft_blur {
                     let b = &blur[x * 3..x * 3 + 3];
-                    let low_amount = clamp01(soft_face * face + soft_body * body + 0.35 * texture_smooth / 100.);
-                    let k = low_amount * m;
+                    let low_amount = clamp01(soft_face * face + soft_body * body + 0.43 * texture_smooth / 100. * coverage);
+                    let base_l=0.299*o[0]+0.587*o[1]+0.114*o[2];
+                    let low_l=0.299*b[0]+0.587*b[1]+0.114*b[2];
+                    let k = low_amount * m * structure*(1.-smoothstep(0.04,0.15,(base_l-low_l).abs()));
                     c[0] += (b[0] - c[0]) * k;
                     c[1] += (b[1] - c[1]) * k;
                     c[2] += (b[2] - c[2]) * k;
@@ -526,7 +536,7 @@ fn apply_cow(input: std::borrow::Cow<'_, ImageF>, s: &Skin, residual: Option<&[f
                 }
                 if t_soft.is_some() || t_micro.is_some() {
                     let gloss = 0.6 * s.gloss / 100.0 * m;
-                    let detail = 0.5 * s.detail / 100.0 * m;
+                    let detail = 0.5 * s.detail / 100.0 * m * coverage;
                     let base = c;
                     if let Some(sv_row) = &t_soft {
                         let sv = &sv_row[x * 3..x * 3 + 3];
@@ -542,7 +552,7 @@ fn apply_cow(input: std::borrow::Cow<'_, ImageF>, s: &Skin, residual: Option<&[f
                     }
                 }
                 if let Some(res) = residual {
-                    let a = res[i] * m;
+                    let a = res[i] * m * coverage * structure;
                     let d = ((a.abs() - texture_gate).max(0.0) * if a < 0.0 { -texture_gain } else { texture_gain })
                         .clamp(-texture_limit, texture_limit);
                     if d != 0.0 {

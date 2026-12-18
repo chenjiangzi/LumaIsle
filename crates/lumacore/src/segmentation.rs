@@ -70,6 +70,22 @@ fn segment(img: &ImageF) -> Result<Vec<[u8; CHANNELS]>, String> {
     Ok(logits.chunks_exact(CHANNELS).map(classify).collect())
 }
 
+/// Run on a face-centred crop, so a hand over a small face in a group
+/// still has enough pixels to be separated from the face class. Protect
+/// hair, body skin, clothing and scene objects. The eye/lip holes used for
+/// colour grading are intentionally not punched into this matte.
+pub(crate) fn visible_face(img:&ImageF)->Result<impl Fn(usize,usize)->f32+Sync,String>{
+    let classes=segment(img)?;
+    let data=classes.iter().map(|p|{
+        let obstruction=p[2].max(p[1]).max(p[4]).max(p[5]);
+        let keep=smoothstep(0.17,0.82,p[3] as f32/255.)*
+            (1.-smoothstep(0.08,0.48,obstruction as f32/255.));
+        (keep*255.).round()as u8
+    }).collect();
+    let plane=Plane::new(data,SIDE,SIDE,img);
+    Ok(move|x,y|plane.at(x as f32+0.5,y as f32+0.5))
+}
+
 // MODNet uses RGB [-1,1]. Keep continuous hair alpha instead of thresholding
 // the image like a semantic classification.
 fn matte(work: &ImageF, target: &ImageF) -> Result<Arc<Plane>,String> {

@@ -13,7 +13,7 @@ mod segmentation;
 #[path = "person_selection.rs"]
 mod person_selection;
 pub use segmentation::{pet_model, segmentation_model, scene_model};
-pub(crate) use segmentation::portrait_alpha;
+pub(crate) use segmentation::{portrait_alpha,visible_face};
 pub(crate) use segmentation::pedestrian;
 #[path = "selection.rs"]
 mod selection;
@@ -239,6 +239,22 @@ pub(crate) fn paint_rows(strokes: &[BrushStroke], w: usize, h: usize) -> Vec<Vec
 }
 
 /// Share the cached clothing plane with group 1 without upscaling a full-size mask.
+pub(crate) fn hair_and_background(img:&ImageF)->Result<impl Fn(f32,f32)->[f32;2]+Sync,String>{
+    let mut parts=[Shape::Hair,Shape::Clothes].map(|shape|Prepared::new(&LocalLayer{shape,..Default::default()},img.w,img.h));
+    segmentation::prepare(img,&mut parts)?;
+    let [a,b]=parts;
+    let hair=a.part.ok_or("没有得到头发分区")?;
+    let cloth=b.part.ok_or("没有得到衣物分区")?;
+    Ok(move|x,y|[hair.at(x,y),cloth.at(x,y)])
+}
+
+pub(crate) fn hair_zone(img:&ImageF)->Result<impl Fn(f32,f32)->f32+Sync,String>{
+    let mut part=Prepared::new(&LocalLayer{shape:Shape::Hair,..Default::default()},img.w,img.h);
+    segmentation::prepare(img,std::slice::from_mut(&mut part))?;
+    let plane=part.part.ok_or("未得到头发分区")?;
+    Ok(move|x,y|plane.at(x,y))
+}
+
 pub(crate) fn clothing_mask(img: &ImageF) -> Result<impl Fn(f32, f32) -> f32 + Sync, String> {
     let layer = LocalLayer { shape: Shape::Clothes, ..Default::default() };
     let mut part = Prepared::new(&layer, img.w, img.h);

@@ -47,6 +47,9 @@ enum Command {
         output: PathBuf,
         #[arg(long, conflicts_with_all=["extend","full"],required_unless_present_any=["extend","full"])]
         selection: Option<std::num::NonZeroUsize>,
+        /// 把选中蒙版上的调色保留在底稿里，回贴结果时保留原调色
+        #[arg(long,requires="selection")]
+        preserve_grade:bool,
         /// 限制选区范围，按裁后画面左、上、右、下输入 0..1 小数
         #[arg(long,requires="selection",value_delimiter=',',num_args=1..=4)]
         clip: Option<Vec<f32>>,
@@ -73,6 +76,9 @@ enum Command {
         /// 仅在本地重新融合轮廓，强度 0–100
         #[arg(long,default_value_t=0,value_parser=clap::value_parser!(u8).range(0..=100))]
         blend_edge: u8,
+        /// 使用选区外的原图和回图估算亮度与颜色偏移，限局部任务
+        #[arg(long,default_value_t=0,value_parser=clap::value_parser!(u8).range(0..=100))]
+        match_light:u8,
         /// 局部补边及保护笔触 JSON 数组，画布坐标和半径为百分比
         #[arg(long)]
         edge_strokes: Option<PathBuf>,
@@ -147,6 +153,12 @@ enum Command {
         /// 采用 LCM 低秩权重进行小尺寸预览，建议 4–6 步
         #[arg(long)]
         fast: bool,
+        /// 使用 1.7 版本的随机噪声序列
+        #[arg(long)]
+        legacy_noise:bool,
+        /// 另存带透明度的独立生成图层并保留原调色，限局部任务
+        #[arg(long,requires="selection")]
+        layer:bool,
     },
     /// 提取支持的 PSD 或 PSB 普通像素图层到一个尚不存在的目录
     ExtractPsd {
@@ -603,6 +615,15 @@ struct AiArgs {
     /// 修图指令，例如「皮肤白一点，眼睛大一点」
     #[arg(long, default_value = "")]
     prompt: String,
+    /// 离线人像试修，按当前照片生成两档候选，自动选择并输出
+    #[arg(long,requires="input",conflicts_with_all=["review","replay","dry_run","diagnose_portrait"])]
+    portrait_style:Option<String>,
+    /// 人像试修力度上限 1–100
+    #[arg(long,requires="portrait_style",value_parser=clap::value_parser!(u8).range(1..=100))]
+    portrait_amount:Option<u8>,
+    /// 仅测量本机人像并以 JSON 输出，不请求模型
+    #[arg(long,requires="input",conflicts_with_all=["review","replay","dry_run"])]
+    diagnose_portrait:bool,
     /// 首轮本地试修后，允许同一模型回看一次（共两次请求）
     #[arg(long, conflicts_with = "replay")]
     review: bool,
@@ -636,6 +657,9 @@ struct AiArgs {
     /// 模型名，默认 LUMAISLE_AI_MODEL 或 auto/deepseek-v4.1-flash
     #[arg(long)]
     ai_model: Option<String>,
+    /// 只允许调整这个可见图片图层，编号从 1 开始
+    #[arg(long,conflicts_with_all=["portrait_style","diagnose_portrait"])]
+    only_layer:Option<std::num::NonZeroUsize>,
     /// 内置技能 id（见 --list-skills）
     #[arg(long)]
     skill: Option<String>,
@@ -1470,18 +1494,23 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
             .ok_or_else(|| "没有可用技能".to_string())?,
     };
 
-    if a.prompt.trim().is_empty() && a.replay.is_none() && a.common.reference.is_none() && !a.dry_run {
+    if !a.diagnose_portrait && a.portrait_style.is_none() && a.prompt.trim().is_empty() && a.replay.is_none() && a.common.reference.is_none() && !a.dry_run {
         return Err("请用 --prompt 填写修图指令，或提供 --reference / --replay".into());
     }
     cfg.with_image &= !a.no_image;
     let settings = lumacore::ai::guided::Settings { review:a.review, json_only:a.json_only };
     let session = lumacore::ai::guided::Session::prepare(options.clone(),source.as_ref().map(|s|&s.img),&catalog)?;
+    let session=if let Some(i)=a.only_layer{session.restrict_layer(i.get())?}else{session};
     if a.dry_run {
         let send=if cfg.with_image && (source.is_some() || options.reference.is_some()){"附带预览"}else{"仅文字与统计"};
         return Ok(format!("== {} · {send} · 最多 {} 次 ==\n{}\n{}",cfg.model,1+u8::from(a.review),session.dry_run(skill,settings),a.prompt));
     }
     let started=std::time::Instant::now();
-    let result=if let Some(path)=&a.replay {
+    if a.diagnose_portrait{return serde_json::to_string_pretty(&session.diagnosis()?).map_err(|e|e.to_string());}
+    let result=if let Some(name)=&a.portrait_style {
+        use lumacore::ai::guided::portrait::{Style,Recipe};
+        session.portrait(Recipe{style:Style::parse(name)?,intensity:a.portrait_amount.unwrap_or(65)},&std::sync::atomic::AtomicBool::new(false))
+    }else if let Some(path)=&a.replay {
         session.replay_file(path)
     }else{
         let client=lumacore::ai::Client::new(cfg.clone());
@@ -1489,7 +1518,7 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
     };
     let ms=started.elapsed().as_millis() as u64;
     let image=cfg.with_image && (source.is_some()||options.reference.is_some());
-    if a.replay.is_none(){
+    if a.replay.is_none() && a.portrait_style.is_none(){
         log_ai_call(&cfg,&a.prompt,skill,image,ms,result.as_ref().map(|p|(p,p.changes.len())).map_err(String::as_str));
     }
     let plan=result?;
@@ -1504,7 +1533,7 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
     let used_model=&plan.model;
     let mut text = format!("模型：{}（{}）
 技能：{}（{}）
-", used_model, if a.replay.is_some(){"本机"}else{&cfg.base_url}, skill.title, skill.id);
+", used_model, if a.replay.is_some()||a.portrait_style.is_some(){"本机"}else{&cfg.base_url}, skill.title, skill.id);
     text.push_str(&format!("{note}\n"));
     if changes.is_empty() {
         text.push_str("结构化修改已应用到选区、图层、曲线、点修或分人记录\n");
@@ -1637,7 +1666,7 @@ pub fn run() -> ExitCode {
         Some(Command::Gui(args)) => return launch(&args),
         Some(Command::Process(args)) => finish(process(args)),
         Some(Command::Batch(args)) => finish(batch_cmd(args)),
-        Some(Command::PrepareEdit{common,input,output,selection,clip,style_image,style_kind,extend,full,prompt}) => finish((|| {
+        Some(Command::PrepareEdit{common,input,output,selection,preserve_grade,clip,style_image,style_kind,extend,full,prompt}) => finish((|| {
             use lumacore::studio::{exchange,Target};
             if common.engine!="rust" {return Err("请使用内置引擎准备订阅任务".into());}
             let mut options=prepare(&common,Some(Format::Png))?;
@@ -1653,6 +1682,7 @@ pub fn run() -> ExitCode {
                     }else{Target::Selection(n.get()-1)}
                 }
                     else {Target::Extend(extend.unwrap_or_default().try_into().map_err(|_|"扩图需要左、上、右、下四个百分数")?)};
+                let target=if preserve_grade {lumacore::studio::preserve_grade(&mut options,target)?}else{target};
                 if let Some(path)=style_image{
                     let kind=match style_kind.as_deref(){
                         Some("outfit")=>exchange::ReferenceKind::Outfit,
@@ -1667,13 +1697,13 @@ pub fn run() -> ExitCode {
             };
             serde_json::to_string(&task).map_err(|e|e.to_string())
         })()),
-        Some(Command::FinishEdit{task,input,center_crop,blend_edge,edge_strokes}) => finish((|| {
+        Some(Command::FinishEdit{task,input,center_crop,blend_edge,match_light,edge_strokes}) => finish((|| {
             use lumacore::studio::exchange;
             let spec=exchange::load(&task)?;
             let strokes=if let Some(file)=edge_strokes{
                 serde_json::from_slice(&std::fs::read(file).map_err(|e|e.to_string())?).map_err(|e|format!("补边笔触无效，{e}"))?
             }else{Vec::new()};
-            let settings=exchange::Refine{center_crop,amount:blend_edge,strokes};
+            let settings=exchange::Refine{center_crop,amount:blend_edge,match_light,strokes};
             let output=exchange::finish_refined(&spec,&input,&settings,&std::sync::atomic::AtomicBool::new(false))?;
             serde_json::to_string(&output).map_err(|e|e.to_string())
         })()),
@@ -1722,7 +1752,7 @@ pub fn run() -> ExitCode {
             let output=exchange::finish(&spec,&input,&flag)?;
             serde_json::to_string(&output).map_err(|e|e.to_string())
         })()),
-        Some(Command::Generate{common,input,output,selection,extend,prompt,steps,seed,fast}) => finish((|| {
+        Some(Command::Generate{common,input,output,selection,extend,prompt,steps,seed,fast,legacy_noise,layer}) => finish((|| {
             use lumacore::studio::{Request,Target};
             if common.engine!="rust" { return Err("本地生成需要内置引擎".into()); }
             let mut options=prepare(&common,Some(Format::Png))?;
@@ -1730,8 +1760,10 @@ pub fn run() -> ExitCode {
             for f in &mut options.liquify.faces { f.check_frame(options.crop); }
             let target=if let Some(n)=selection {Target::Selection(n.get()-1)}
                 else {Target::Extend(extend.unwrap_or_default().try_into().map_err(|_|"扩图需要左、上、右、下四个百分数")?)};
-            lumacore::studio::generate(&input,&output,&options,&Request{target,prompt,steps,seed,fast},
-                &std::sync::atomic::AtomicBool::new(false)).map(|p|p.display().to_string())
+            let generated=lumacore::studio::generate_result(&input,&output,&options,&Request{target,prompt,steps,seed,fast,legacy_noise},layer,
+                &std::sync::atomic::AtomicBool::new(false))?;
+            if let Some(warning)=generated.warning{eprintln!("提示 · {warning}");}
+            if layer{serde_json::to_string(&generated).map_err(|e|e.to_string())}else{Ok(generated.merged.display().to_string())}
         })()),
         Some(Command::ExtractPsd{input,output}) => finish(lumacore::psd_import::extract_project(&input,&output).map(|p|p.display().to_string())),
         Some(Command::FaceMatches{project,person,photos}) => finish(face_matches(&project,person,&photos)),

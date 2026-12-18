@@ -68,7 +68,7 @@ def check(exe, root, server):
     manifest = json.loads(invoke("ai-tools"))
     controls = {s["key"] for s in manifest["controls"]}
     assert len(controls) == 199 and len(manifest["aliases"]) == 10
-    assert len(manifest["regions"]) == 32 and manifest["face_controls"] == 29
+    assert len(manifest["regions"]) == 32 and manifest["face_controls"] == 31
     for skill in ["portrait", "retouch", "color", "makeup", "idphoto", "body"]:
         dry = edit("--dry-run", "--skill", skill)
         assert all(name in dry for name in controls)
@@ -116,6 +116,44 @@ def check(exe, root, server):
     edit("--json-only")
     assert "tools" not in server.requests[-1] and server.requests[-1]["response_format"]["type"] == "json_object" and server.requests[-1]["tool_choice"] == "none"
     print("PASS     explicit JSON-only compatibility")
+
+    # A second pass must not apply a relative delta twice. The model can
+    # only see the pinned layer, even if it tries to change the base instead.
+    layer_path = root / "private-layer.png"
+    chart(layer_path, [(72, 121, 23), (92, 88, 33), (174, 36, 52)] * 2)
+    layers = [{"path": str(layer_path), "scale": 37, "grade": {"tint": 37}},
+              {"path": str(layer_path), "scale": 61, "grade": {"exposure": 3}}]
+    (root / "layer.json").write_text(json.dumps({"params": {
+        "image_layers": layers, "exposure_c": 8}}), encoding="utf8")
+    lock = ["--only-layer", "2", "--project", "layer.json"]
+    count = len(server.requests)
+    dry = edit(*lock, "--dry-run", "--json-only")
+    assert "mix_layer" in dry and "adjust_photo" not in dry
+    assert len(server.requests) == count
+    server.responses[:] = [
+        {"tool_calls": [tool("mix_layer", index=2, grade={"exposure": 11})]},
+        {"tool_calls": [tool("mix_layer", index=2, grade={"exposure": 19})]},
+    ]
+    edit(*lock, "--review", "--out-project", "layer-result.json", "--trace", "layer-trace.json")
+    saved = load("layer-result.json")["params"]
+    assert saved["exposure_c"] == 8 and saved["image_layers"][0]["grade"]["tint"] == 37
+    assert saved["image_layers"][1]["grade"]["exposure"] == 11
+    assert "重复" in load("layer-trace.json")["warning"]
+    for req in server.requests[count:]:
+        functions = {f["function"]["name"]: f["function"] for f in req["tools"]}
+        assert set(functions) <= {"mix_layer", "skip_edit", "finish_review"}
+        assert functions["mix_layer"]["parameters"]["properties"]["index"]["enum"] == [2]
+        assert layer_path.name not in str(req) and str(root) not in str(req)
+        assert "exposure_c" not in str(req["messages"][0])
+    for foreign in [tool("mix_layer", index=1, opacity=95),
+                    tool("adjust_photo", params={"exposure_c": 18})]:
+        server.responses[:] = [
+            {"tool_calls": [tool("mix_layer", index=2, grade={"temperature": 5})]},
+            {"tool_calls": [foreign]},
+        ]
+        edit(*lock, "--review", "--out-project", "wrong.json", success=False)
+        assert not (root / "wrong.json").exists()
+    print("PASS     scoped layer schema, review bounds, repeated relative changes and privacy")
 
     bad = [{"tool_calls": [tool("adjust_photo", params={"exposure_c": 10, "missing": 3})]},
            {"tool_calls": [tool("adjust_photo", params={"exposure_c": 120})]},

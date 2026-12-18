@@ -376,7 +376,7 @@ pub fn extract_project(path: &Path, new_directory: &Path) -> Result<PathBuf,Stri
             if i != base {
                 let scale = 100. * (layer.w as f32 / w as f32).max(layer.h as f32 / h as f32);
                 project.params.image_layers.push(ImageLayer {
-                    original:i==0 && base==1,
+                    original:i==0 && base==1,grade:Default::default(),
                     path:name.into(),enabled:layer.enabled,blend:layer.blend,
                     opacity:layer.opacity as f32 / 2.55,scale,
                     x:100.*(layer.x as f32+layer.w as f32*0.5)/w as f32,

@@ -50,6 +50,8 @@ pub mod reduce;
 pub mod repair;
 pub mod reshape;
 pub mod skin;
+mod texture;
+mod flyaway;
 pub mod studio;
 pub mod spec;
 pub mod watermark;

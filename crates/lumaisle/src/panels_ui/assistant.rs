@@ -2,11 +2,77 @@
 use crate::{gui::App, preview::PreviewFrame, theme, widgets};
 use eframe::egui::{self, Color32, RichText, Vec2};
 
+/// Keep both loupe windows within the source and sample the very same
+/// normalized rectangle, including when hovering at a photo edge.
+fn paired_uv(frame: Vec2, dest: Vec2, at: egui::Pos2) -> egui::Rect {
+    let scale = (dest.x / frame.x).max(dest.y / frame.y) * 2.3;
+    let span = Vec2::new(dest.x / (frame.x * scale), dest.y / (frame.y * scale));
+    let left = (at.x - span.x * 0.5).clamp(0., 1. - span.x);
+    let top = (at.y - span.y * 0.5).clamp(0., 1. - span.y);
+    egui::Rect::from_min_size(egui::pos2(left, top), span)
+}
+
 impl App {
     pub(super) fn assistant_options(&mut self, ui: &mut egui::Ui) {
         let pal = theme::current(ui.ctx());
         let busy = self.ai_running();
         let mut replay = false;
+        let mut local = false;
+        let has_photo = self.photo().is_some();
+        if let Some((id, version, layer)) = self.layer_scope {
+            let valid = self
+                .photo()
+                .is_some_and(|p| p.id == id && p.recipe_gen == version);
+            widgets::darkbox_frame(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(
+                        if valid { pal.accent } else { pal.status_warn },
+                        if valid {
+                            format!("仅精调图层 #{} · 底图锁定", layer)
+                        } else {
+                            "图层已变动，请重新选择".into()
+                        },
+                    );
+                    if ui
+                        .add_enabled(!busy, egui::Button::new("退出限定"))
+                        .clicked()
+                    {
+                        self.layer_scope = None;
+                        self.ai_prompt.clear();
+                    }
+                });
+                ui.small(
+                    "发送预览会包含完整合成图。只允许改动此图层的色彩、亮度、透明度和混合方式。",
+                );
+            });
+        } else {
+            widgets::darkbox_frame(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("本机人像").strong().color(pal.text_primary));
+                    for style in lumacore::ai::guided::portrait::Style::ALL {
+                        ui.selectable_value(&mut self.portrait_recipe.style, style, style.label());
+                    }
+                    ui.small("离线");
+                    ui.checkbox(&mut self.blind_portrait,"盲选").on_hover_text("试修出两档时，先隐去力度与推荐标记，自己看图选一版。不会记录偏好或发出请求。");
+                });
+                ui.horizontal_wrapped(|ui|{
+                ui.add(egui::Slider::new(&mut self.portrait_recipe.intensity,1..=100).text("力度"));
+                local=ui.add_enabled(has_photo&&!busy,egui::Button::new("分析并试修")).on_hover_text("无需输入指令。按每张脸的明暗、油光与纹理试算两种力度，手动调整过的非零参数保留。").clicked();
+            });
+                let chosen = self.photo().is_some_and(|p| !p.liquify.faces.is_empty());
+                ui.small(if chosen {
+                    "按已启用的人物分别调整，跳过失效与不匹配的目标。"
+                } else {
+                    "按人脸分别试修，先看效果再决定是否应用。"
+                });
+            });
+        }
+        if local {
+            self.local_trial(None);
+        }
+        ui.add_space(5.);
+
         widgets::darkbox_frame(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.add_enabled_ui(!busy, |ui| {
@@ -18,7 +84,10 @@ impl App {
                     ui.checkbox(&mut self.ai_review, "回看一次").on_hover_text(
                         "会再请求一次同一模型，由它检查本机试修结果并决定微调、保留或放弃。",
                     );
-                    ui.checkbox(&mut self.ai_preview_first, "应用前确认");
+                    ui.add_enabled(
+                        self.layer_scope.is_none(),
+                        egui::Checkbox::new(&mut self.ai_preview_first, "应用前确认"),
+                    );
                 });
                 ui.horizontal_wrapped(|ui| {
                     let calls = 1 + u8::from(self.ai_review);
@@ -100,33 +169,103 @@ impl App {
     pub(super) fn assistant_trial(&mut self, ui: &mut egui::Ui) {
         let pal = theme::current(ui.ctx());
         let selected = self.photo().map(|p| p.id);
+        let free = self.subscription.available_for_trial();
+        let mut follow: Option<Option<crate::subscription::Portrait>> = None;
         let Some(pending) = self.ai_pending.as_mut() else {
             return;
         };
         let here = selected.is_some_and(|id| pending.belongs_to(id));
-        if !pending.plan.warning.is_empty() {
+        if pending.blind.is_none() && !pending.plan.warning.is_empty() {
             ui.colored_label(pal.status_warn, &pending.plan.warning);
         }
-        if pending.plan.can_compare_passes() {
+        let portrait = pending.plan.portrait.is_some();
+        if pending.blind.is_some() {
+            ui.label(
+                RichText::new("A / B 盲选")
+                    .size(15.)
+                    .strong()
+                    .color(pal.text_primary),
+            );
+            ui.small("两种力度已随机排放。选中后再对照原图，不会直接应用。");
+        } else if pending.plan.can_compare_passes() {
             let mut first = pending.plan.turns.len() == 1;
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut first, true, "首轮试修");
-                ui.selectable_value(&mut first, false, "回看微调");
-                ui.small("切换不消耗额度");
+                ui.selectable_value(&mut first, true, if portrait { "轻修" } else { "首轮试修" });
+                ui.selectable_value(
+                    &mut first,
+                    false,
+                    if portrait { "标准" } else { "回看微调" },
+                );
+                if portrait {
+                    if ui.button("隐藏推荐 · 盲选").clicked() {
+                        pending.blind = Some(crate::gui::AiPending::shuffle());
+                        pending.thumbs = None;
+                    }
+                } else {
+                    ui.small("切换不消耗额度");
+                }
             });
             if pending.plan.select_pass(first) {
                 pending.thumbs = None;
             }
         }
+        if let Some(meter) = pending.plan.portrait.as_ref() {
+            let last = pending.zoom_face;
+            if !meter.faces.iter().any(|f| Some(f.index) == last) {
+                pending.zoom_face = None;
+            }
+            ui.horizontal_wrapped(|ui| {
+                ui.selectable_value(&mut pending.zoom_face, None, "全图");
+                for f in &meter.faces {
+                    ui.selectable_value(
+                        &mut pending.zoom_face,
+                        Some(f.index),
+                        format!("人物 {}", f.index),
+                    );
+                }
+                ui.weak("局部放大对照");
+            });
+            if pending.zoom_face != last {
+                pending.loupe = egui::pos2(0.50, 0.47);
+                pending.thumbs = None;
+            }
+        }
         if pending.thumbs.is_none() {
-            if let Some((a, b)) = pending
-                .plan
-                .before
-                .as_ref()
-                .zip(pending.plan.after.as_ref())
-            {
+            let pair = if let Some(left_light) = pending.blind {
+                pending.plan.portrait_pair().map(|(light, standard)| {
+                    if left_light {
+                        (light, standard)
+                    } else {
+                        (standard, light)
+                    }
+                })
+            } else {
+                pending
+                    .plan
+                    .before
+                    .as_ref()
+                    .zip(pending.plan.after.as_ref())
+            };
+            if let Some((a, b)) = pair {
                 let make = |name: &str, img: &lumacore::image::ImageF| {
-                    let frame = PreviewFrame::from_image_f(&img.fit_within(640));
+                    let zoom = pending
+                        .zoom_face
+                        .and_then(|n| pending.plan.edits.liquify.faces.get(n.checked_sub(1)?));
+                    let crop = zoom.map(|f| {
+                        let [x, y, w, h] = f.bbox;
+                        let side =
+                            ((w * img.w as f32).max(h * img.h as f32) * 1.38).ceil() as usize;
+                        let side = side.min(img.w.min(img.h)).max(1);
+                        let left = (((x + w * 0.5) * img.w as f32 - side as f32 * 0.5).max(0.)
+                            as usize)
+                            .min(img.w - side);
+                        let top = (((y + h * 0.44) * img.h as f32 - side as f32 * 0.5).max(0.)
+                            as usize)
+                            .min(img.h - side);
+                        img.crop(left, top, side, side)
+                    });
+                    let frame =
+                        PreviewFrame::from_image_f(&crop.as_ref().unwrap_or(img).fit_within(640));
                     ui.ctx().load_texture(
                         name,
                         frame.into_color_image(),
@@ -150,26 +289,109 @@ impl App {
         ui.add_space(4.);
         if let Some([a, b]) = &pending.thumbs {
             let w = ((ui.available_width() - ui.spacing().item_spacing.x) * 0.5).max(80.);
-            let h = (w * a.size_vec2().y / a.size_vec2().x).min(280.);
+            let limit = if portrait {
+                (ui.ctx().screen_rect().height() * 0.27).clamp(135., 236.)
+            } else {
+                260.
+            };
+            let h = (w * a.size_vec2().y / a.size_vec2().x).min(limit);
+            let mut rects = Vec::with_capacity(2);
+            let mut pointer = None;
             ui.horizontal(|ui| {
-                for (tex, title) in [(a, "调整前"), (b, "试修效果")] {
+                let sides = if pending.blind.is_some() {
+                    [(a, "A"), (b, "B")]
+                } else {
+                    [(a, "调整前"), (b, "试修效果")]
+                };
+                for (tex, title) in sides {
                     ui.allocate_ui_with_layout(
                         Vec2::new(w, h + 21.),
                         egui::Layout::top_down(egui::Align::Center),
                         |ui| {
                             ui.label(RichText::new(title).size(11.5).color(pal.text_secondary));
-                            ui.add(
+                            let shown = ui.add(
                                 egui::Image::new(tex)
                                     .fit_to_exact_size(Vec2::new(w, h))
                                     .maintain_aspect_ratio(true)
                                     .corner_radius(6),
                             );
+                            if pending.blind.is_some() && shown.hovered() {
+                                pointer = shown.hover_pos().map(|pos| {
+                                    let t = pos - shown.rect.min;
+                                    egui::pos2(t.x / shown.rect.width(), t.y / shown.rect.height())
+                                });
+                            }
+                            rects.push(shown.rect);
                         },
                     );
                 }
             });
+            if pending.blind.is_some() {
+                if let Some(center) = pointer {
+                    pending.loupe = center;
+                }
+                let at = pending.loupe;
+                let size = Vec2::new(
+                    w,
+                    (ui.ctx().screen_rect().height() * 0.135).clamp(70., 122.),
+                );
+                let uv = paired_uv(a.size_vec2(), size, at);
+                for rect in rects {
+                    let r = egui::Rect::from_min_max(
+                        rect.lerp_inside(uv.min.to_vec2()),
+                        rect.lerp_inside(uv.max.to_vec2()),
+                    );
+                    ui.painter().rect_stroke(
+                        r,
+                        3.,
+                        egui::Stroke::new(1_f32, Color32::from_white_alpha(195)),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+                ui.add_space(3.);
+                ui.small("同步放大 · 在任意一张图上移动鼠标，检查同一区域");
+                ui.horizontal(|ui| {
+                    for tex in [a, b] {
+                        ui.add(
+                            egui::Image::new(tex)
+                                .uv(uv)
+                                .fit_to_exact_size(size)
+                                .maintain_aspect_ratio(false)
+                                .corner_radius(6),
+                        );
+                    }
+                });
+            }
         }
         ui.add_space(6.);
+        if let Some(left_light) = pending.blind {
+            let mut choice = None;
+            let mut reveal = false;
+            let mut discard = false;
+            ui.horizontal_wrapped(|ui| {
+                for (label, light) in [("我选 A", left_light), ("我选 B", !left_light)] {
+                    if ui
+                        .add(egui::Button::new(label).min_size(Vec2::new(99., 32.)))
+                        .clicked()
+                    {
+                        choice = Some(light);
+                    }
+                }
+                reveal = ui.button("看推荐").clicked();
+                discard = ui.button("都不用").clicked();
+            });
+            if choice.is_some() || reveal {
+                if let Some(light) = choice {
+                    pending.plan.select_pass(light);
+                }
+                pending.thumbs = None;
+                pending.blind = None;
+            }
+            if discard {
+                self.approve_ai(false);
+            }
+            return;
+        }
         widgets::darkbox_frame(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.label(
@@ -178,7 +400,31 @@ impl App {
                     .color(pal.text_primary)
                     .strong(),
             );
-            if !pending.plan.summary.is_empty() {
+            if let Some(s) = pending.plan.portrait.as_ref() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(
+                        pal.accent,
+                        format!(
+                            "{} · 力度 {}{}",
+                            s.recipe.style.label(),
+                            s.recipe.intensity,
+                            if s.suggested { " · 推荐" } else { "" }
+                        ),
+                    );
+                    ui.small(format!("检测 {} 人，调整 {} 人", s.detected, s.faces.len()));
+                });
+                egui::ScrollArea::vertical().max_height(137.).id_salt("portrait-diagnosis").show(ui,|ui|{
+                    for f in s.faces.iter().filter(|f|pending.zoom_face.is_none_or(|id|f.index==id)) {
+                        let (a,b)=(&f.before,&f.after);
+                        ui.label(format!("#{}   面颊亮度 {:.0} → {:.0}   高光 {:.0} → {:.0}",f.index,a.median,b.median,a.highlight,b.highlight));
+                        ui.small(format!("明暗差 {:.1} → {:.1}   细纹理 {:.1} → {:.1}   眼部细节 {:.1} → {:.1}",a.cheek_gap,b.cheek_gap,a.micro,b.micro,a.eye_detail,b.eye_detail));
+                        let names=[("brighten","提亮"),("shine","抑制油光"),("shadow","淡化阴影"),("eyes","眼部清晰"),("pore_balance","保纹匀肤"),("forehead_lines","额纹"),("redness","消红")];
+                        let vals=names.iter().filter_map(|(k,name)|f.changes.get(k)?.as_f64().map(|v|format!("{name} {v:.0}"))).collect::<Vec<_>>();
+                        ui.small(vals.join(" · "));
+                    }
+                    if pending.zoom_face.is_none(){for why in &s.skipped{ui.colored_label(pal.status_warn,why);}}
+                });
+            } else if !pending.plan.summary.is_empty() {
                 ui.collapsing("查看模型说明", |ui| {
                     ui.label(&pending.plan.summary);
                     ui.small("建议中的预估值仅供参考，以本机实测为准。");
@@ -209,7 +455,7 @@ impl App {
                     );
                 }
             }
-            for (n, t) in pending.plan.turns.iter().enumerate() {
+            for (n, t) in pending.plan.turns.iter().enumerate().filter(|_| !portrait) {
                 if t.adjusted_selection {
                     for op in t.actions.iter().filter(|op| op.name == "grade_region") {
                         let args = &op.arguments;
@@ -282,7 +528,14 @@ impl App {
                 take = Some(false);
             }
             if ui
-                .add(egui::Button::new("保存工具记录…").min_size(Vec2::new(102., 30.)))
+                .add(
+                    egui::Button::new(if portrait {
+                        "保存自适应配方…"
+                    } else {
+                        "保存工具记录…"
+                    })
+                    .min_size(Vec2::new(102., 30.)),
+                )
                 .on_hover_text("保存操作与说明，不包含原图或照片路径。分人编号仅对应当前工程。")
                 .clicked()
             {
@@ -301,8 +554,71 @@ impl App {
                 }
             }
         });
+        if here && self.layer_scope.is_none() {
+            ui.add_space(5.);
+            ui.collapsing("应用试修并继续生成…", |ui| {
+                ui.weak(if free {
+                    "将应用本次编辑并打开订阅面板，核对照片与选区后再发送。"
+                } else {
+                    "请先处理订阅面板中未完成的任务。"
+                });
+                ui.add_enabled_ui(free, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        use crate::subscription::Portrait;
+                        for (label, kind) in [
+                            ("换装", Portrait::Outfit),
+                            ("补发", Portrait::Hair),
+                            ("修遮挡", Portrait::Occlusion),
+                            ("换背景", Portrait::Background),
+                        ] {
+                            if ui.button(label).clicked() {
+                                follow = Some(Some(kind));
+                            }
+                        }
+                        if pending
+                            .plan
+                            .edits
+                            .params
+                            .local_layers
+                            .iter()
+                            .any(|l| l.enabled && l.action == lumacore::local::Action::Grade)
+                            && ui.button("沿用最上方调色蒙版").clicked()
+                        {
+                            follow = Some(None);
+                        }
+                    })
+                });
+            });
+        }
+        if let Some(kind) = follow {
+            self.apply_trial_and_generate(kind);
+            return;
+        }
         if let Some(apply) = take {
             self.approve_ai(apply);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn loupe_preserves_aspect_at_corners() {
+        for frame in [
+            Vec2::new(640., 420.),
+            Vec2::new(345., 620.),
+            Vec2::splat(230.),
+        ] {
+            let dest = Vec2::new(215., 92.);
+            for p in [egui::pos2(0., 0.), egui::pos2(0.6, 0.5), egui::pos2(1., 1.)] {
+                let u = paired_uv(frame, dest, p);
+                assert!(u.min.x >= 0. && u.min.y >= 0. && u.max.x <= 1. && u.max.y <= 1.);
+                assert!(
+                    (u.width() * frame.x / (u.height() * frame.y) - dest.x / dest.y).abs()
+                        < 0.00001
+                );
+            }
         }
     }
 }

@@ -213,6 +213,12 @@ impl EdgeEditor{
     pub fn draw(&mut self,ui:&mut egui::Ui,preview:&mut Preview,task:&Task,h:f32)->bool{
         let mut apply=false;
         ui.horizontal_wrapped(|ui|{
+            ui.label("回图匹配");
+            ui.add(egui::Slider::new(&mut self.current.match_light,0..=100).suffix("%"))
+                .on_hover_text("在未选中的背景取样，只校正回图里的整体色偏和亮度偏移，不改变保护区。");
+            if ui.small_button("自动匹配").clicked(){self.current.match_light=85;}
+        });
+        ui.horizontal_wrapped(|ui|{
             ui.label("边缘融合");
             ui.add(egui::Slider::new(&mut self.current.amount,0..=100).suffix("%"));
             if ui.small_button("复位").clicked(){self.current=Default::default();self.path.clear();}

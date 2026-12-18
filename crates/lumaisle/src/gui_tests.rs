@@ -2361,6 +2361,35 @@
     }
 
     #[test]
+    fn trial_handoff_applies_first_but_never_sends_or_loses_undo(){
+        let mut app=app_with_two_photos();
+        queue_ai_edits(&mut app);
+        app.ai_task.as_mut().unwrap().target.preview_first=true;
+        app.ai_poll();
+        assert!(app.ai_pending.is_some());
+        app.apply_trial_and_generate(Some(crate::subscription::Portrait::Outfit));
+        assert!(app.subscription.open && !app.subscription.busy() && app.ai_pending.is_none());
+        assert_eq!(app.photos[0].params.exposure_c,25.);
+        assert!(app.can_undo_ai());
+        app.undo_ai();
+        assert_eq!(app.photos[0].params,Params::default());
+        app.shutdown();
+    }
+
+    #[test]
+    fn stale_handoff_cannot_overwrite_or_open_a_send_dialog(){
+        let mut app=app_with_two_photos();
+        queue_ai_edits(&mut app);
+        app.ai_task.as_mut().unwrap().target.preview_first=true;
+        app.ai_poll();
+        app.photos[0].crop_rev+=1;
+        app.apply_trial_and_generate(Some(crate::subscription::Portrait::Outfit));
+        assert!(!app.subscription.open && !app.subscription.busy());
+        assert!(app.photos[0].history.is_empty());
+        app.shutdown();
+    }
+
+    #[test]
     fn ai_response_and_reverts_belong_to_the_requested_photo() {
         let mut app = app_with_two_photos();
         app.photos[1].params.exposure_c = 25.0;

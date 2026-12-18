@@ -154,7 +154,7 @@ fn new_dir(parent: &Path) -> Result<PathBuf, String> {
     Err("无法分配独立的生成任务目录".into())
 }
 
-fn png(bytes: &[u8], w: usize, h: usize, color: ColorType) -> Result<Vec<u8>, String> {
+pub(super) fn png(bytes: &[u8], w: usize, h: usize, color: ColorType) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     PngEncoder::new_with_quality(&mut out, CompressionType::Fast, FilterType::Sub)
         .write_image(bytes, w as u32, h as u32, color.into())
@@ -480,6 +480,7 @@ pub fn finish_center_crop(task: &Task, returned: &Path, cancel: &AtomicBool) -> 
 pub struct Refine {
     pub center_crop:bool,
     pub amount:u8,
+    pub match_light:u8,
     pub strokes:Vec<crate::local::BrushStroke>,
 }
 
@@ -513,7 +514,7 @@ pub fn finish_refined(task:&Task,returned:&Path,settings:&Refine,cancel:&AtomicB
     let manifest = checked_manifest(task)?;
     let keep = manifest.keep;
     let full = manifest.full;
-    if (full || keep.is_some()) && (settings.amount!=0 || !settings.strokes.is_empty()){
+    if (full || keep.is_some()) && (settings.amount!=0 || settings.match_light!=0 || !settings.strokes.is_empty()){
         return Err("补边仅适用于局部选区任务".into());
     }
     plain(returned, false)?;
@@ -539,7 +540,7 @@ pub fn finish_refined(task:&Task,returned:&Path,settings:&Refine,cancel:&AtomicB
         return Err(format!("返回图 {rw}×{rh} 与图1（{tw}×{th}）宽高比不符，请保持原构图并返回完整图1"));
     }
     check_cancel(cancel)?;
-    let generated = ImageF::from_u8(rw, rh, image.into_rgb8().as_raw());
+    let mut generated = ImageF::from_u8(rw, rh, image.into_rgb8().as_raw());
     let (width, height) = (task.width, task.height);
     let mut alpha = read_image(&dir.join(ALPHA), Some((width, height, ColorType::L8)))?.into_luma8().into_raw();
     if let Some([left, top, cw, ch]) = keep {
@@ -562,6 +563,7 @@ pub fn finish_refined(task:&Task,returned:&Path,settings:&Refine,cancel:&AtomicB
     check_cancel(cancel)?;
     let mut canvas = ImageF::from_u8(width, height, base.as_raw());
     drop(base);
+    super::harmonize::correct(&canvas,&mut generated,&alpha,task.rect,settings.match_light,cancel)?;
     super::seam::harmonize(&canvas,&generated,&mut alpha,task.rect,settings.amount as f32,cancel)?;
     correct(&mut alpha,task,manifest.bounds,&settings.strokes)?;
     let mut rgba = keep.is_none().then(|| vec![0; width * height * 4]);

@@ -18,7 +18,7 @@ pub(crate) use portrait::Portrait;
 use portrait::Guide;
 
 #[derive(Clone,Copy,PartialEq,Debug)]
-struct Stamp {
+pub(crate) struct Stamp {
     photo:PhotoId,
     revisions:[u64;3],
     working:u32,
@@ -26,7 +26,7 @@ struct Stamp {
 }
 
 impl Stamp {
-    fn new(photo:&Photo,working:u32,index:Option<usize>)->Self {
+    pub(crate) fn new(photo:&Photo,working:u32,index:Option<usize>)->Self {
         Self{photo:photo.id,revisions:[photo.source_rev,photo.crop_rev,photo.recipe_gen],working,index}
     }
 
@@ -143,6 +143,7 @@ pub(crate) struct Desk {
     work_dir:Option<PathBuf>,
     photo:Option<PhotoId>,
     scope:usize,
+    preserve_grade:bool,
     index:usize,
     sides:[u8;4],
     prompt:String,
@@ -156,7 +157,7 @@ pub(crate) struct Desk {
 
 impl Default for Desk {
     fn default()->Self {
-        Self{open:false,provider:Provider::default(),guide:None,style:None,work_dir:None,photo:None,scope:0,index:0,sides:[15,0,15,0],
+        Self{open:false,provider:Provider::default(),guide:None,style:None,work_dir:None,photo:None,scope:0,preserve_grade:true,index:0,sides:[15,0,15,0],
             queue:Default::default(),page:0,wardrobe:Default::default(),library_kind:0,poses:Default::default(),
             pose_prompt:"按图3统一西装、衬衣、纽扣和材质。按图1姿态调整袖口与褶皱，保持原人物的面部、发型、手势和背景。".into(),library_return:0,
             prompt:String::new(),job:None,review:None,window:None,error:None,info:String::new(),confirm:false}
@@ -240,6 +241,7 @@ impl Desk {
         self.open=true;
         if self.busy(){return;}
         self.page=0;
+        self.preserve_grade=true;
         self.review=None;
         self.error=None;
         self.info.clear();
@@ -349,7 +351,11 @@ impl Desk {
     fn prepare(&mut self,app:&mut App,dir:PathBuf) {
         let Some(photo)=app.photo() else{return};
         let index=(self.scope==1 && self.guide.is_none()).then_some(self.index);
-        let stamp=Stamp::new(photo,app.working_px,index);
+        // Reuse a grading mask without removing its visible adjustments from
+        // the source or disabling that grade when the result is attached.
+        let keep=index.is_some_and(|i|self.preserve_grade && photo.params.local_layers.get(i)
+            .is_some_and(|l|l.enabled && l.action==lumacore::local::Action::Grade));
+        let stamp=Stamp::new(photo,app.working_px,index.filter(|_|!keep));
         let Some(mut job)=app.export_job(app.current,dir.join("merged.png")) else{return};
         let Some(photo)=app.photo() else{return};
         let target=if let Some(guide)=&self.guide {
@@ -357,7 +363,13 @@ impl Desk {
                 Ok(t)=>Some(t),
                 Err(reason)=>{self.error=Some(reason.into());return;}
             }
-        }else if self.scope==2 {Some(Target::Extend(self.sides))} else {index.map(Target::Selection)};
+        }else if self.scope==2 {Some(Target::Extend(self.sides))}
+        else if let Some(i)=index.filter(|_|keep){
+            match lumacore::studio::preserve_grade(&mut job.options,Target::Selection(i)) {
+                Ok(target)=>Some(target),
+                Err(reason)=>{self.error=Some(reason);return;}
+            }
+        }else {index.map(Target::Selection)};
         let prompt=self.prompt.clone();
         let style=self.series_kind().and_then(|k|self.style.as_ref().filter(|s|s.image.kind==k))
             .map(|s|Arc::clone(&s.image));
@@ -449,7 +461,10 @@ impl Desk {
                     .selected_text(name(self.index)).show_ui(ui,|ui|{
                         for i in 0..layers.len(){ui.selectable_value(&mut self.index,i,name(i));}
                     });
-                ui.weak("目标蒙版只限定范围。回图时用原始羽化边缘保护选区外像素。");
+                if layers[self.index].action==lumacore::local::Action::Grade && layers[self.index].enabled {
+                    ui.checkbox(&mut self.preserve_grade,"保留当前局部调色，用同一蒙版生成");
+                }
+                ui.weak("回图时用原始羽化边缘保护选区外像素。");
             }
             2=>{
                 ui.horizontal_wrapped(|ui|{
@@ -502,6 +517,10 @@ impl Desk {
 
     pub(crate) fn busy(&self)->bool { self.job.is_some() || self.queue.active() }
 
+    pub(crate) fn available_for_trial(&self)->bool{
+        !self.busy() && self.review.as_ref().is_none_or(|r|r.output.is_some()&&!r.refine.dirty())
+    }
+
     fn review_controls(&mut self,ui:&mut egui::Ui,app:&mut App) {
         let kind=self.series_kind();
         let Some(r)=self.review.as_mut() else{return};
@@ -538,6 +557,12 @@ impl Desk {
                 ui.weak("来源或编辑状态已改变。为防止贴错照片，请打开合成图。");
             }
             let mut attach=false;
+            let mut grade=false;
+            if output.layer.is_some(){
+                grade=ui.add_enabled(can_attach && !app.ai_running() && app.ai_pending.is_none(),
+                    egui::Button::new("添加图层并转到 AI 精调…").min_size(Vec2::new(ui.available_width(),theme::CONTROL_H)))
+                    .on_hover_text("仅把结果作为可编辑图层添加并打开助手。不会自动上传或请求模型。").clicked();
+            }
             let mut show=false;
             ui.horizontal(|ui|{
                 let width=(ui.available_width()-theme::GAP)*0.5;
@@ -546,7 +571,7 @@ impl Desk {
                     .min_size(Vec2::new(width,theme::CONTROL_H))).clicked();
                 show=ui.add_sized([width,theme::CONTROL_H],egui::Button::new("打开合成图")).clicked();
             });
-            if attach {
+            if attach || grade {
                 if let (Some(stamp),Some(path))=(r.stamp,&output.layer) {
                     if attach_layer(app,stamp,path.clone()) {
                         r.stamp=None;
@@ -562,6 +587,10 @@ impl Desk {
                             ui.ctx().data_mut(|d| d.insert_temp(id,p.params.image_layers.len()-1));
                         }
                         self.open=false;
+                        if grade{
+                            let n=app.photo().unwrap().params.image_layers.len();
+                            app.open_layer_assistant(n);
+                        }
                         app.note("已添加独立图层，可撤销。请保留任务目录中的图层文件。".into());
                         return;
                     }
@@ -820,9 +849,9 @@ impl Desk {
     }
 }
 
-fn attach_layer(app:&mut App,stamp:Stamp,path:PathBuf)->bool {
+pub(crate) fn attach_layer(app:&mut App,stamp:Stamp,path:PathBuf)->bool {
     if !stamp.matches(app) || !path.is_file(){return false;}
-    app.edit_current("订阅修图结果",false,|p|{
+    app.edit_current("添加生成图层",false,|p|{
         if let Some(i)=stamp.index {
             // The saved base excludes the target layer's temporary edit.
             p.params.local_layers[i].enabled=false;

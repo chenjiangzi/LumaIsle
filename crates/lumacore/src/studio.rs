@@ -5,6 +5,7 @@ use std::{borrow::Cow, fs, path::{Path,PathBuf}, process::{Command,Stdio},
 use crate::{batch::{self,BatchOptions}, engine, image::ImageF, io, local};
 
 pub mod exchange;
+mod harmonize;
 pub mod quality;
 mod seam;
 
@@ -22,6 +23,8 @@ pub struct Request {
     pub seed: u32,
     pub steps: u8,
     pub fast: bool,
+    /// Stable-diffusion.cpp's RNG family, independent of the execution device.
+    pub legacy_noise:bool,
 }
 
 pub fn location() -> Option<PathBuf> {
@@ -173,7 +176,40 @@ fn binary_mask(stride:usize,alpha:&[u8],[left,top,w,h]:[usize;4],tw:usize,th:usi
     Ok(mask)
 }
 
-fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, cancel:&AtomicBool) -> Result<ImageF,String> {
+/// A uniform colour offset in a smooth area can change every pixel without
+/// adding an object. Compare local contrast on *both* images so a successful
+/// removal into a flat background is not misclassified as an empty result.
+fn lacks_structure(before:&ImageF,after:&ImageF,mask:&[u8])->bool {
+    let (w,h)=(before.w,before.h);
+    if (w,h)!=(after.w,after.h) || mask.len()!=before.n() || w<16 || h<16 {return false;}
+    let d=(w.max(h)/150).clamp(2,6);
+    let mut valid=0usize;
+    let mut details=0;
+    for y in d..h-d {
+        for x in d..w-d {
+            let k=y*w+x;
+            let neighbours=[k-d,k+d,k-d*w,k+d*w];
+            if mask[k]<160 || neighbours.iter().any(|&i|mask[i]<160){continue;}
+            valid+=1;
+            if neighbours.iter().any(|&i| {
+                let a=before.get(i); let b=after.get(i);
+                let p=before.get(k); let q=after.get(k);
+                (0..3).any(|c|(a[c]-p[c]).abs().max((b[c]-q[c]).abs())>0.032)
+            }) {details+=1;}
+        }
+    }
+    valid>=1536 && details*500<valid
+}
+
+#[derive(Debug,serde::Serialize)]
+pub struct Generation {
+    pub merged: PathBuf,
+    pub layer: Option<PathBuf>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub warning:Option<&'static str>,
+}
+
+fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, cancel:&AtomicBool) -> Result<(ImageF,bool),String> {
     let dir=location().ok_or("未找到本地生成组件，请保留 studio 目录中的程序和模型")?;
     let temp=Scratch::new()?;
     let [left,top,w,h]=rect;
@@ -203,7 +239,7 @@ fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, cancel:&Atomic
             "-W",&tw.to_string(),"-H",&th.to_string(),"--steps",&spec.steps.to_string(),
             "--sampling-method",if spec.fast {"lcm"} else {"euler_a"},"--strength","1",
             "--cfg-scale",if spec.fast {"1"} else {"7"},"--seed",&spec.seed.to_string(),
-            "-t","6","--rng","cpu","-p",&prompt,"-n","drawing, painting, text, watermark, deformed, blurry, low quality"])
+            "-t","6","--rng",if spec.legacy_noise{"cpu"}else{"cuda"},"-p",&prompt,"-n","drawing, painting, text, watermark, deformed, blurry, low quality"])
         .stdin(Stdio::null()).stdout(Stdio::from(log.try_clone().map_err(|e|e.to_string())?))
         .stderr(Stdio::from(log)).spawn().map_err(|e|format!("无法启动本地生成引擎，{e}"))?;
     let start=Instant::now();
@@ -229,7 +265,8 @@ fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, cancel:&Atomic
     }
     let result=io::load(&temp.0.join("result.png"))?.img;
     if (result.w,result.h)!=(tw,th) {return Err("生成结果分辨率异常".into());}
-    Ok(result)
+    let flat=lacks_structure(&small,&result,&mask);
+    Ok((result,flat))
 }
 
 struct Prepared {
@@ -331,7 +368,34 @@ mod bounded_tests {
     }
 }
 
+/// Use a copy of the selected mask for a generation job. The renderer
+/// consumes this copy and still renders the original adjustment exactly once.
+pub fn preserve_grade(opts:&mut BatchOptions, target:Target)->Result<Target,String>{
+    let i=match target{
+        Target::Selection(i)|Target::Bounded(i,_)=>i,
+        Target::Extend(_)=>return Err("扩图没有可保留的调色选区".into()),
+    };
+    let layers=&mut opts.params.local_layers;
+    let selected=layers.get(i).ok_or("没有对应的生成选区")?;
+    if !selected.enabled || selected.action!=local::Action::Grade {
+        return Err("请先启用一个局部调色选区，再用此蒙版生成".into());
+    }
+    let copy=layers.len();
+    layers.push(selected.clone());
+    Ok(match target{
+        Target::Bounded(_,bounds)=>Target::Bounded(copy,bounds),
+        _=>Target::Selection(copy),
+    })
+}
+
 pub fn generate(source:&Path, output:&Path, opts:&BatchOptions, spec:&Request, cancel:&AtomicBool) -> Result<PathBuf,String> {
+    generate_result(source,output,opts,spec,false,cancel).map(|o|o.merged)
+}
+
+/// The layer carries straight alpha and uses the existing working-frame axes.
+/// The optional local grade stays in the document, so it is never baked twice.
+pub fn generate_result(source:&Path,output:&Path,opts:&BatchOptions,spec:&Request,layer:bool,cancel:&AtomicBool)->Result<Generation,String>{
+    if layer && matches!(spec.target,Target::Extend(_)){return Err("扩图改变画布大小，请另存新图".into());}
     if io::Format::from_path(output)!=Some(io::Format::Png) {return Err("创意结果请另存为 PNG".into());}
     if spec.prompt.trim().is_empty() || spec.prompt.len()>1200 || !(2..=40).contains(&spec.steps) {
         return Err("请输入简短提示词，并将采样步数设为 2–40".into());
@@ -339,18 +403,70 @@ pub fn generate(source:&Path, output:&Path, opts:&BatchOptions, spec:&Request, c
     if spec.prompt.contains(['<','>','\0']) || spec.prompt.trim_start().starts_with('-') {
         return Err("提示词请使用普通文字，不能包含模型指令或命令行选项".into());
     }
-    let Prepared{mut canvas,mask,rect,keep}=prepare_frame(source,opts,Some(spec.target),cancel)?;
-    let generated=infer(&canvas,&mask,rect,spec,cancel)?;
-    blend(&mut canvas,&mask,&generated,rect,None,cancel)?;
+    let mut owned;
+    let (opts,target)=if layer{
+        owned=opts.clone();
+        let next=preserve_grade(&mut owned,spec.target)?;
+        (&owned,next)
+    }else{(opts,spec.target)};
+    let Prepared{mut canvas,mask,rect,keep}=prepare_frame(source,opts,Some(target),cancel)?;
+    let (generated,flat)=infer(&canvas,&mask,rect,spec,cancel)?;
+    let warning=(flat && keep.is_none()).then_some("选区内仅检测到平滑色块，可能未生成目标。请检查另存的成片，尝试扩大取景或调整提示词。");
+    let mut rgba=layer.then(||vec![0u8;canvas.n()*4]);
+    blend(&mut canvas,&mask,&generated,rect,rgba.as_deref_mut(),cancel)?;
+    drop(generated);
     if let Some(keep)=keep { match_borders(&mut canvas,keep); }
     let bytes=io::encode(&canvas,&io::ExportSettings{format:io::Format::Png,keep_exif:false,..Default::default()},None)?;
     if cancel.load(Ordering::Relaxed) {return Err("已取消生成".into());}
-    batch::write_new_output(output,&bytes)
+    let merged=batch::write_new_output(output,&bytes)?;
+    drop(bytes);
+    let layer=if let Some(pixels)=rgba {
+        let make=||->Result<PathBuf,String>{
+            check_cancel(cancel)?;
+            let data=exchange::png(&pixels,canvas.w,canvas.h,image::ColorType::Rgba8)?;
+            let mut name=merged.file_stem().ok_or("没有图层文件名")?.to_os_string();
+            name.push("-layer.png");
+            check_cancel(cancel)?;
+            batch::write_new_output(&merged.with_file_name(name),&data)
+        };
+        match make(){
+            Ok(path)=>Some(path),
+            Err(e)=>{let _=fs::remove_file(&merged);return Err(e);}
+        }
+    }else{None};
+    Ok(Generation{merged,layer,warning})
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn copying_a_grade_keeps_original_strength_and_bounds() {
+        let mut doc=BatchOptions::default();
+        let mut selected=local::LocalLayer::default();
+        selected.exposure=17.;
+        doc.params.local_layers.push(selected.clone());
+        let bounds=[0.2,0.2,0.8,0.8];
+        let target=preserve_grade(&mut doc,Target::Bounded(0,bounds)).unwrap();
+        assert!(matches!(target,Target::Bounded(1,b) if b==bounds));
+        assert_eq!(doc.params.local_layers.remove(1),selected);
+        assert_eq!(doc.params.local_layers[0],selected);
+        doc.params.local_layers[0].enabled=false;
+        assert!(preserve_grade(&mut doc,Target::Selection(0)).is_err());
+        assert!(preserve_grade(&mut doc,Target::Selection(1)).is_err());
+        assert_eq!(doc.params.local_layers.len(),1);
+    }
+    #[test]
+    fn smooth_cast_is_flagged_but_added_or_removed_structure_is_not() {
+        let smooth=ImageF::from_vec(120,120,vec![0.45;120*120*3]);
+        let mut other=ImageF::from_vec(120,120,vec![0.49;120*120*3]);
+        let mask=vec![255;120*120];
+        assert!(lacks_structure(&smooth,&other,&mask));
+        assert!(!lacks_structure(&smooth,&other,&vec![0;120*120]));
+        for y in 30..75 { for x in 33..83 { other.set(y*120+x,[0.2,0.1,0.1]); }}
+        assert!(!lacks_structure(&smooth,&other,&mask));
+        assert!(!lacks_structure(&other,&smooth,&mask));
+    }
     #[test]
     fn outpaint_keeps_all_original_pixels_and_changes_only_requested_sides() {
         let src=ImageF::from_vec(40,20,vec![0.75;40*20*3]);

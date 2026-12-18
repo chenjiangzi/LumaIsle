@@ -23,6 +23,7 @@ mod imp {
     /// 检测结果：四个锚点 + 人脸框（归一化 x, y, w, h）。
     #[derive(Clone, Copy, Debug, PartialEq)]
     pub struct FaceDetection {
+        pub score:f32,
         pub anchors: FaceAnchors,
         /// Normalized YuNet landmark positions in image order for crop alignment.
         pub landmarks: [[f32; 2]; 5],
@@ -235,7 +236,7 @@ mod imp {
                 let mut landmarks = det.kps.map(|xy| xy.map(|v| (v / INPUT as f32).clamp(0., 1.)));
                 if landmarks[0][0] > landmarks[1][0] { landmarks.swap(0,1); }
                 if landmarks[3][0] > landmarks[4][0] { landmarks.swap(3,4); }
-                FaceDetection { anchors: to_anchors(&det, img), bbox, landmarks }
+                FaceDetection { anchors: to_anchors(&det, img), bbox, landmarks,score:det.score }
             })
             .collect())
     }

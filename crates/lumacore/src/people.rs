@@ -24,6 +24,10 @@ pub struct FaceEdit {
     pub hair_sides: f32,
     pub hairline_fill: f32,
     pub smooth: f32,
+    pub pore_balance:f32,
+    pub forehead_lines:f32,
+    #[serde(default)]
+    pub protect_occlusion:bool,
     pub brighten: f32,
     pub shadow: f32,
     pub shine: f32,
@@ -64,7 +68,7 @@ impl Default for FaceEdit {
     fn default() -> Self {
         Self { bbox: [0.;4], frame: Crop::FULL, enabled:true, paused:false, restore:0., hair_fill:0.,
             hair_lift:0., hair_sides:0., hairline_fill:0.,
-            smooth:0., brighten:0., shadow:0., shine:0., teeth:0., eyes:0., jaw:0.,
+            smooth:0., pore_balance:0., forehead_lines:0., protect_occlusion:false, brighten:0., shadow:0., shine:0., teeth:0., eyes:0., jaw:0.,
             slim:0., eye_size:0., lips:0., blush:0., brows:0.,
             smile:0., teeth_even:0., teeth_detail:0., chin_crease:0.,
             blink_repair:0., blink_side:0, eye_open:0., eye_reference:None,
@@ -78,7 +82,7 @@ impl FaceEdit {
     pub fn active(&self) -> bool {
         self.enabled && !self.paused && *self != Self {
             bbox:self.bbox, frame:self.frame, eye_reference:self.eye_reference.clone(),
-            blink_side:self.blink_side, ..Self::default()
+            blink_side:self.blink_side, protect_occlusion:self.protect_occlusion, ..Self::default()
         }
     }
     pub fn check_frame(&mut self, frame: Crop) {
@@ -134,6 +138,61 @@ fn detail_guard(bbox:[f32;4], boxes:&[[f32;4]], current:usize, x:f32, y:f32) -> 
     crate::color::smoothstep(0.,0.055,signed_edge(bbox,x,y))*neighbour_guard(boxes,current,x,y)
 }
 
+/// Metering and rendering must give the occlusion model the same context.
+pub(crate) fn face_roi(image: &ImageF, [x,y,w,h]: [f32;4]) -> Option<[usize;4]> {
+    let x0=((x-0.50*w)*image.w as f32).max(0.) as usize;
+    let y0=((y-0.62*h)*image.h as f32).max(0.) as usize;
+    let x1=(((x+1.50*w)*image.w as f32).ceil() as usize).min(image.w);
+    let y1=(((y+1.46*h)*image.h as f32).ceil() as usize).min(image.h);
+    if x1<=x0.saturating_add(7) || y1<=y0.saturating_add(7) {return None;}
+    Some([x0,y0,x1-x0,y1-y0])
+}
+
+/// A tight crop sometimes classifies an occluded cheek as background.
+/// Retry only near-empty masks with more shoulder and head context. The
+/// fallback always stays behind the original face outline and neighbour guards.
+pub(crate) fn visible_subject(image:&ImageF,roi:&ImageF,origin:[usize;2],face:[f32;4])
+    ->Result<impl Fn(usize,usize)->f32+Sync,String>{
+    let [ox,oy]=origin;
+    let primary=crate::local::visible_face(roi)?;
+    let [x,y,w,h]=face;
+    let [left,top,width,height]=[x*image.w as f32,y*image.h as f32,w*image.w as f32,h*image.h as f32];
+    let coverage=|at:&dyn Fn(usize,usize)->f32| {
+        let mut hits=0;
+        for j in 0..16{for i in 0..16{
+            let a=(left+width*(i as f32+0.5)/16.) as usize;
+            let b=(top+height*(j as f32+0.5)/16.) as usize;
+            if at(a.saturating_sub(ox),b.saturating_sub(oy))>0.55 {hits+=1;}
+        }}
+        hits
+    };
+    let mut fallback=None;
+    if coverage(&primary)<16 {
+        let ax=(left-width*1.25).floor().max(0.);
+        let ay=(top-height*1.355).floor().max(0.);
+        let bw=(left+width*2.25).min(image.w as f32).floor()-ax;
+        let bh=(top+height*2.355).min(image.h as f32).floor()-ay;
+        if bw>=16. && bh>=16.{
+            // Bound scratch space on full-resolution photographs.
+            let (tw,th)=(bw.min(768.)as usize,bh.min(768.)as usize);
+            let mut context=ImageF::new(tw,th);
+            let (sx,sy)=(bw/tw as f32,bh/th as f32);
+            for j in 0..th{ for i in 0..tw{
+                context.set(j*tw+i,crate::liquify::sample(image,
+                    ax+(i as f32+0.5)*sx-0.5,ay+(j as f32+0.5)*sy-0.5));
+            }}
+            let wide=crate::local::visible_face(&context)?;
+            let sample=move |i:usize,j:usize| {
+                let a=(((ox+i) as f32+0.5-ax)/sx)as usize;
+                let b=(((oy+j) as f32+0.5-ay)/sy)as usize;
+                crate::color::smoothstep(0.36,0.91,wide(a,b))
+            };
+            if (30..=222).contains(&coverage(&sample)){fallback=Some(sample);}
+        }
+    }
+    Ok(move|x,y| match &fallback{Some(wide)=>wide(x,y),None=>primary(x,y)})
+}
+
 pub(crate) fn apply(image:&ImageF, faces:&[FaceEdit]) -> Result<Option<ImageF>,String> {
     if !faces.iter().any(FaceEdit::active) { return Ok(None); }
     let model = crate::facemesh::default_model().ok_or("分人精修缺少 facemesh.onnx")?;
@@ -149,17 +208,12 @@ pub(crate) fn apply(image:&ImageF, faces:&[FaceEdit]) -> Result<Option<ImageF>,S
         if !edit.bbox.iter().all(|v| (0.0..=1.).contains(v)) || w<=0. || h<=0. {
             return Err("分人精修的人脸框无效，请重新选择人脸".into());
         }
-        let x0=((x-0.50*w)*image.w as f32).max(0.) as usize;
-        let y0=((y-0.62*h)*image.h as f32).max(0.) as usize;
-        let x1=(((x+1.50*w)*image.w as f32).ceil() as usize).min(image.w);
-        let y1=(((y+1.46*h)*image.h as f32).ceil() as usize).min(image.h);
-        if x1<=x0+7 || y1<=y0+7 { continue; }
-        let (rw,rh)=(x1-x0,y1-y0);
+        let Some([x0,y0,rw,rh])=face_roi(image, edit.bbox) else {continue;};
         let Some(id)=boxes.iter().position(|b|edit.matches(*b)) else {continue};
         let expression = edit.smile!=0. || edit.teeth_detail!=0. || edit.teeth_even>0.
             || edit.blink_repair>0. || edit.eye_open>0.;
         let protect_edges=edit.slim==0. && edit.jaw==0. && edit.eye_size==0. && edit.hair_fill==0.
-            && (edit.redness>0. || edit.teeth_yellow>0. || edit.lip_texture>0. || edit.catchlight>0.
+            && (edit.protect_occlusion || edit.forehead_lines>0. || edit.pore_balance>0. || edit.redness>0. || edit.teeth_yellow>0. || edit.lip_texture>0. || edit.catchlight>0.
                 || edit.sclera_clear>0. || edit.iris_light!=0. || edit.sclera_light!=0. || edit.eyes_unlinked);
         let protection=|i:usize| {
             let x=(x0 as f32+(i%rw) as f32+0.5)/image.w as f32;
@@ -171,6 +225,9 @@ pub(crate) fn apply(image:&ImageF, faces:&[FaceEdit]) -> Result<Option<ImageF>,S
         let bbox=[(x*image.w as f32-x0 as f32)/rw as f32,(y*image.h as f32-y0 as f32)/rh as f32,
             w*image.w as f32/rw as f32,h*image.h as f32/rh as f32];
         let lm=crate::facemesh::landmarks(&roi,bbox,&model)?;
+        let visible=if edit.protect_occlusion{
+            Some(visible_subject(image,&roi,[x0,y0],edit.bbox)?)
+        }else{None};
         let mut hull:Vec<_>=makeup::FACE_OVAL.iter().map(|&n| [lm[n][0]*rw as f32,lm[n][1]*rh as f32]).collect();
         let softness=(w*image.w as f32*0.027).max(0.7);
         let face_mask=makeup::polygon_mask(rw,rh,&hull,softness);
@@ -210,6 +267,9 @@ pub(crate) fn apply(image:&ImageF, faces:&[FaceEdit]) -> Result<Option<ImageF>,S
                 out.set(j,std::array::from_fn(|c| old[c]+weight*(donor[c]-old[c])));
             })?;
         }
+        let keep_eyes=(edit.protect_occlusion || edit.pore_balance>0.)
+            && [edit.pore_balance,edit.smooth,edit.redness,edit.brighten,edit.shadow,edit.shine].iter().any(|&v|v>0.);
+        let eyes=keep_eyes.then(||crate::texture::EyeGuard::capture(&roi,&lm));
         let mut params=Params::default();
         for (name,value) in [
             ("guided_filter_v",edit.smooth),("brightening_skin_tone_value",edit.brighten),
@@ -228,7 +288,29 @@ pub(crate) fn apply(image:&ImageF, faces:&[FaceEdit]) -> Result<Option<ImageF>,S
                 }
             }
         }
-        detail::apply(&mut roi, &lm, edit);
+        if edit.pore_balance>0.{
+            crate::texture::preserve_pores(&mut roi,&lm,&face_mask,positive(edit.pore_balance)*0.01);
+        }
+        if edit.forehead_lines>0.{
+            crate::texture::soften_forehead(&mut roi,&lm,positive(edit.forehead_lines)*0.01);
+        }
+        if let Some(eyes)=eyes {
+            if edit.redness>0. {
+                detail::apply(&mut roi,&lm,&FaceEdit{redness:edit.redness,..FaceEdit::default()});
+            }
+            if edit.shadow>0. || edit.shine>0. {
+                let mut light=Params::default();
+                light.set_f32("portrait_shadow",positive(edit.shadow));
+                light.set_f32("portrait_shine",positive(edit.shine));
+                if let Some(next)=crate::portrait::apply(&roi,&lm,&light){roi=next;}
+                params.set_f32("portrait_shadow",0.);
+                params.set_f32("portrait_shine",0.);
+            }
+            eyes.restore(&mut roi);
+            detail::apply(&mut roi,&lm,&FaceEdit{redness:0.,..edit.clone()});
+        }else{
+            detail::apply(&mut roi,&lm,edit);
+        }
         if let Some(next)=crate::portrait::apply(&roi,&lm,&params) {roi=next;}
         if edit.lips>0. {
             let mask=makeup::lips_mask_from(&lm,rw,rh);
@@ -275,7 +357,7 @@ pub(crate) fn apply(image:&ImageF, faces:&[FaceEdit]) -> Result<Option<ImageF>,S
             let old=image.get(j);
             let edited=roi.get(i);
             if old!=edited {
-                let weight=weight*protection(i);
+                let weight=weight*protection(i)*visible.as_ref().map_or(1.,|mask|mask(i%rw,i/rw));
                 if weight<=0. {continue;}
                 out.set(j,std::array::from_fn(|c| old[c]+weight*(edited[c]-old[c])));
             }

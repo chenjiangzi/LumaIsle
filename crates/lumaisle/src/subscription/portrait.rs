@@ -11,6 +11,22 @@ pub(crate) enum Portrait { Hair, Outfit, Passer, Occlusion, Background }
 impl Portrait {
     pub(super) const ALL:[Self;5]=[Self::Hair,Self::Outfit,Self::Passer,Self::Occlusion,Self::Background];
     pub(super) const LABELS:[&'static str;5]=["补发","换装","去路人","去遮挡","重建背景"];
+    pub(crate) fn hint(prompt:&str)->Option<(Self,&'static str)>{
+        let groups=[
+            (Self::Outfit,&["换装","换衣","换成西装","换件","换一套","穿上","更换服装","换套","换个衣服"][..]),
+            (Self::Background,&["换背景","换个背景","替换背景","背景换成","更换背景","重建背景","换景"][..]),
+            (Self::Passer,&["去路人","移除路人","消除路人","清除路人","去掉路人","消除杂物"][..]),
+            (Self::Occlusion,&["去遮挡","去反光","镜片反光","去掉遮挡","移除遮挡","挡脸的头发"][..]),
+            (Self::Hair,&["补发","补齐发","填补发","补刘海","换发型","加刘海","补头发"][..]),
+        ];
+        for (kind,words) in groups{
+            if words.iter().any(|w|prompt.match_indices(w).any(|(i,_)|{
+                !["不","别","无需","禁止","不要","不用","不必","不许"].iter().any(|prefix|prompt[..i].trim_end().ends_with(prefix))
+            })){return Some((kind,Self::LABELS[kind as usize]));}
+        }
+        None
+    }
+
     pub fn from_panel(panel:Option<&str>)->Option<Self>{
         let label=panel?.strip_prefix("人像修图-")?;
         Self::ALL.into_iter().find(|&i|Self::LABELS[i as usize]==label)
@@ -58,6 +74,17 @@ pub(super) struct Guide {
 }
 
 impl App {
+    pub(crate) fn prepare_portrait_prompt(&mut self,kind:Portrait){
+        if self.ai_running()||self.ai_pending.is_some()||self.layer_scope.is_some()||!self.subscription.available_for_trial(){return;}
+        let Some(p)=self.photo()else{return;};
+        let pose=p.active_face_idx.and_then(|n|p.detected_faces.get(n)).map(|f|f.bbox);
+        self.portrait_edit(kind,pose);
+        let desk=&mut self.subscription;
+        desk.prompt=self.ai_prompt.trim().to_string();
+        desk.info="已带入修图要求。请核对适用范围和附件，尚未发送。".into();
+        self.show_ai_controls=false;
+    }
+
     pub(crate) fn portrait_edit(&mut self,kind:Portrait,face:Option<[f32;4]>) {
         let mut desk=std::mem::take(&mut self.subscription);
         desk.open=true;
@@ -65,7 +92,13 @@ impl App {
             desk.page=0;
             desk.provider=Provider::GeminiApp;
             desk.review=None;
-            if let Some(p)=self.photo() {desk.choose_portrait(p,kind,face);}
+            if let Some(p)=self.photo() {
+                desk.choose_portrait(p,kind,face);
+                if kind==Portrait::Outfit && (p.detected_faces.len()>1 || p.liquify.faces.len()>1){
+                    if let Some(ref mut guide)=desk.guide{guide.set_single(true);}
+                    desk.info="合照请点选目标衣物并检查选区，尚未发送。".into();
+                }
+            }
             else {desk.photo=None;desk.guide=Some(Guide::empty(kind,(0,0)));}
         }
         self.subscription=desk;
@@ -395,4 +428,12 @@ mod tests{
         person.reset(true);
         assert!(!person.marked && !person.ready());
     }
+}
+
+#[test]
+fn generation_hint_is_advisory_and_does_not_invert_negative_requests(){
+    assert_eq!(Portrait::hint("请换装为深蓝正装").map(|v|v.0),Some(Portrait::Outfit));
+    assert_eq!(Portrait::hint("只想调亮，不要换背景"),None);
+    assert_eq!(Portrait::hint("别换装，去掉路人").map(|v|v.0),Some(Portrait::Passer));
+    assert_eq!(Portrait::hint("保留现有发型，减淡额纹"),None);
 }

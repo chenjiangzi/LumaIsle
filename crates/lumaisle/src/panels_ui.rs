@@ -3599,6 +3599,7 @@ impl App {
 
         let mut open = self.show_ai_controls;
         let mut do_submit = false;
+        let mut generation_hint=None;
         let mut do_undo_ai = false;
         let mut do_probe_models = false;
         let mut do_pick_ref = false;
@@ -3790,7 +3791,9 @@ impl App {
                                     do_clear_ref = true;
                                 }
                             });
-                            ui.checkbox(&mut self.ai_ref_sync_color_match, "同步挂载到第 3 组「AI 仿色」");
+                            if self.layer_scope.is_none(){
+                                ui.checkbox(&mut self.ai_ref_sync_color_match, "同步挂载到第 3 组「AI 仿色」");
+                            }else{ui.small("参考只用于比较，不改动底图仿色。");}
                         });
                     });
                 });
@@ -3846,7 +3849,17 @@ impl App {
                         }),
                 );
                 prompt_focused |= edit.has_focus();
-
+                if self.layer_scope.is_none() && !running && self.photo().is_some(){
+                    if let Some((kind,label))=crate::subscription::Portrait::hint(&self.ai_prompt){
+                        ui.horizontal_wrapped(|ui|{
+                            ui.small("涉及生成内容");
+                            if ui.add_enabled(self.subscription.available_for_trial(),
+                                egui::Button::new(format!("带入「{label}」选区…")))
+                                .on_hover_text("只带入文字要求。请在订阅面板中单独核对并确认附件。")
+                                .clicked(){generation_hint=Some(kind);}
+                        });
+                    }
+                }
                 ui.add_space(5.0);
                 ui.horizontal_wrapped(|ui| {
                     let can_send = self.can_submit_ai_request();
@@ -3973,7 +3986,7 @@ impl App {
             });
 
         self.ai_dialog_rect = win_resp.map(|r| r.response.rect);
-        self.show_ai_controls = open;
+        self.show_ai_controls = open && !self.subscription.open;
         self.ai_prompt_focused = prompt_focused;
 
         if compare_held_now && !self.ai_compare_held {
@@ -4002,7 +4015,9 @@ impl App {
         if do_clear_ref {
             self.clear_ai_reference();
         }
-        if do_submit {
+        if let Some(kind)=generation_hint{
+            self.prepare_portrait_prompt(kind);
+        }else if do_submit {
             self.ai_request();
         }
         if do_undo_ai {
