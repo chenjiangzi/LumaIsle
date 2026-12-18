@@ -22,6 +22,10 @@ pub(crate) fn refine_guarded(
         return None;
     }
     let tile = (w.max(h) / 120).clamp(4, 30);
+    // The minimum tile size should not let the search spill across a
+    // thumbnail. Keep the taper stable in image coordinates.
+    let reach = (w.max(h) / (13 * tile)).clamp(6, 9);
+    let reach_sq = (reach * reach) as f32;
     let (tw, th) = (w.div_ceil(tile), h.div_ceil(tile));
     let mut near = vec![0u8; tw * th];
     for ty in 0..th {
@@ -31,11 +35,11 @@ pub(crate) fn refine_guarded(
             if zone(x as f32 + 0.5, y as f32 + 0.5) < 0.36 {
                 continue;
             }
-            for j in ty.saturating_sub(5)..(ty + 6).min(th) {
-                for i in tx.saturating_sub(5)..(tx + 6).min(tw) {
+            for j in ty.saturating_sub(reach)..(ty + reach + 1).min(th) {
+                for i in tx.saturating_sub(reach)..(tx + reach + 1).min(tw) {
                     let d = (tx.abs_diff(i).pow(2) + ty.abs_diff(j).pow(2)) as f32;
-                    if d <= 25. {
-                        let val = ((1. - smoothstep(8., 32., d)) * 255.) as u8;
+                    if d <= reach_sq {
+                        let val = ((1. - smoothstep(23., reach_sq + 5., d)) * 255.) as u8;
                         near[j * tw + i] = near[j * tw + i].max(val);
                     }
                 }
@@ -45,8 +49,8 @@ pub(crate) fn refine_guarded(
     if near.iter().all(|a| *a == 0) {
         return None;
     }
-    let radius = (w.max(h) / 940 + 2).clamp(2, 8);
-    let margin = (radius * 2 + 5).max(10);
+    let radius = (w.max(h) / 810 + 3).clamp(3, 9);
+    let margin = (radius * 2 + 5).max(12);
     let mut out = img.clone();
     let directions = [
         (1isize, 0isize),
@@ -102,13 +106,13 @@ pub(crate) fn refine_guarded(
                     }
                     let (l, r) = (img.get(a), img.get(b));
                     let value = luma(l).min(luma(r)) - center;
-                    if value < 0.014 || diff(l, r) > 0.11 {
+                    if value < 0.008 || diff(l, r) > 0.11 {
                         continue;
                     }
                     let flank = diff(img.get((i - d - step) as usize), l)
                         .max(diff(img.get((i + d + step) as usize), r));
                     let regular = (1. - smoothstep(0.017, 0.11, flank.max(diff(l, r))))
-                        * smoothstep(0.014, 0.065, value);
+                        * smoothstep(0.008, 0.030, value);
                     if regular <= score {
                         continue;
                     }
@@ -118,7 +122,7 @@ pub(crate) fn refine_guarded(
                         let center = luma(img.get(j as usize));
                         let a = luma(img.get((j - d) as usize));
                         let b = luma(img.get((j + d) as usize));
-                        smoothstep(0.005, 0.028, a.min(b) - center)
+                        smoothstep(0.004, 0.019, a.min(b) - center)
                     };
                     let continuity =
                         (support(-1) + support(1) + 0.45 * (support(-2) + support(2))) / 2.9;
@@ -159,8 +163,18 @@ pub(crate) fn refine_guarded(
                     if neighbours < 5 {
                         continue;
                     }
+                    // Distant and faint strands need stronger support along
+                    // their tangent. A smooth flank alone is not evidence of hair.
+                    let faint = value < 0.065 || location < 200;
+                    let directional = if faint {
+                        let span = if unit == 1 { 4 } else { 3 };
+                        let extension = (support(-span) + support(span)) * 0.5;
+                        smoothstep(0.33, 0.78, 0.78 * continuity + 0.22 * extension)
+                    } else {
+                        smoothstep(0.24, 0.77, continuity)
+                    };
                     let confidence = regular
-                        * smoothstep(0.24, 0.77, continuity)
+                        * directional
                         * (1. - smoothstep(0.04, 0.22, busy))
                         * (1. - smoothstep(0.04, 0.165, flat));
                     if confidence > score {
@@ -175,18 +189,28 @@ pub(crate) fn refine_guarded(
             // White lettering on a dark sign can look like a fine valley
             // between two equal highlights. Check a second, wider ring.
             let light = luma(target);
-            if light > 0.80 && center > 0.50 {
-                let r = (radius * 4).min(margin);
-                let offsets = [0, r / 2, r, r + r / 2, 2 * r];
-                let mut dark = 0;
-                for dv in offsets {
-                    for du in offsets {
-                        if luma(img.get((y - r + dv) * w + x - r + du)) < light - 0.30 {
-                            dark += 1;
-                        }
+            if light > 0.78 || faces.is_empty() || light - center < 0.065 {
+                let stride = (margin.min(22) / 4).max(1);
+                let dark_limit = if light > 0.78 {
+                    light - 0.27
+                } else {
+                    light - 0.14
+                };
+                let mut darker = 0;
+                let mut brighter = 0;
+                for dy in 0..9 {
+                    for dx in 0..9 {
+                        let p = luma(img.get(
+                            (y + dy * stride - 4 * stride) * w + x + dx * stride - 4 * stride,
+                        ));
+                        darker += usize::from(p < dark_limit);
+                        brighter += usize::from(p > light + 0.14);
                     }
                 }
-                if dark >= 6 {
+                if (light > 0.78 && darker >= 14)
+                    || (faces.is_empty() && darker + brighter >= 10)
+                    || (light - center < 0.065 && brighter >= 2)
+                {
                     continue;
                 }
             }
@@ -198,7 +222,7 @@ pub(crate) fn refine_guarded(
             let confidence = score * protection * (location as f32 / 255.);
             let response = slider * (0.94 + 0.31 * smoothstep(0.60, 0.94, confidence));
             let mix = confidence * response.min(1.);
-            if mix < 0.015 {
+            if mix < 0.015 || (faces.is_empty() && confidence < 0.48) {
                 continue;
             }
             for c in 0..3 {
@@ -227,6 +251,24 @@ mod tests {
         let zone = |x: f32, _: f32| if x > 42. { 1. } else { 0. };
         let result = refine_guarded(&im, &vec![0.; im.n()], &zone, 1., &[]);
         assert!(result.is_none_or(|a| a.data == im.data));
+    }
+    #[test]
+    fn a_faint_strand_on_plain_backdrop_survives_direction_checks() {
+        let mut im = ImageF::from_vec(256, 128, [0.62; 3].repeat(256 * 128));
+        for y in 24..92 {
+            im.set(y * 256 + 89, [0.58; 3]);
+        }
+        im.set(70 * 256 + 94, [0.58; 3]);
+        let out = refine_guarded(
+            &im,
+            &vec![0.; im.n()],
+            &|x, _| if x > 104. { 1. } else { 0. },
+            0.72,
+            &[],
+        )
+        .unwrap();
+        assert!(out.get(43 * 256 + 89)[0] > 0.604);
+        assert_eq!(out.get(70 * 256 + 94), im.get(70 * 256 + 94));
     }
     #[test]
     fn protect_faint_printing_on_a_bright_stroke() {

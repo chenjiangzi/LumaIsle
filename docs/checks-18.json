@@ -777,31 +777,31 @@
       "id": "p01",
       "case": "hair",
       "old": 73.86,
-      "new": 66.65
+      "new": 76.79
     },
     {
       "id": "p39",
       "case": "hair",
       "old": 66.59,
-      "new": 67.65
+      "new": 73.22
     },
     {
       "id": "p31",
       "case": "hair",
       "old": 75.11,
-      "new": 78.44
+      "new": 85.82
     },
     {
       "id": "p09",
       "case": "hair",
       "old": 75.63,
-      "new": 80.23
+      "new": 87.07
     },
     {
       "id": "n05",
       "case": "hair",
       "old": 37.35,
-      "new": 60.23
+      "new": 77.57
     },
     {
       "id": "c01",
@@ -817,7 +817,7 @@
       "id": "n06",
       "case": "hair",
       "old": 0.52,
-      "new": 80.31
+      "new": 87.71
     }
   ],
   "scopeProbes": [
@@ -845,6 +845,128 @@
       "case": "conflict",
       "requests": 1,
       "status": "skipped by scope"
+    }
+  ],
+  "flyaways": [
+    {
+      "id": "n05",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 279
+    },
+    {
+      "id": "p02",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 87
+    },
+    {
+      "id": "p01",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 6244
+    },
+    {
+      "id": "n07",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 8
+    },
+    {
+      "id": "n01",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 106
+    },
+    {
+      "id": "n13",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 0
+    },
+    {
+      "id": "c01",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 800
+    },
+    {
+      "id": "c03",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 332
+    },
+    {
+      "id": "c04",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 521
+    },
+    {
+      "id": "c06",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 1043
+    },
+    {
+      "id": "p11",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 29,
+      "textChanges": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "p17",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 46
+    },
+    {
+      "id": "p06",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 322
+    },
+    {
+      "id": "n04",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 0
+    },
+    {
+      "id": "p38",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 261
+    },
+    {
+      "id": "p31",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 7530
+    },
+    {
+      "id": "p39",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 9141
+    },
+    {
+      "id": "n14",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 5
+    },
+    {
+      "id": "n08",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 50
+    },
+    {
+      "id": "g01",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 7354
+    },
+    {
+      "id": "g07",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 2359
+    },
+    {
+      "id": "p09",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 3123
+    },
+    {
+      "id": "n06",
+      "faceBoxChanges": 0,
+      "changesAboveTwo": 131
     }
   ],
   "layerMock": {
