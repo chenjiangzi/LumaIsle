@@ -6,6 +6,10 @@ use crate::{batch::{self,BatchOptions}, engine, image::ImageF, io, local};
 
 pub mod exchange;
 mod harmonize;
+mod insertion;
+mod fabric;
+pub use fabric::Fabric;
+pub(crate) use fabric::tone as fabric_tone;
 pub mod quality;
 mod seam;
 
@@ -17,12 +21,31 @@ pub enum Target {
     Extend([u8;4]), // left, top, right, bottom as percentages of the working frame
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum FillMode {
+    #[default]
+    Auto,
+    Object,
+    Original,
+}
+impl FillMode {
+    pub fn parse(name:&str)->Result<Self,String>{
+        match name {
+            "auto"=>Ok(Self::Auto),"object"=>Ok(Self::Object),"original"=>Ok(Self::Original),
+            _=>Err("本机填充模式应为 auto、object 或 original".into()),
+        }
+    }
+}
+
 pub struct Request {
     pub target: Target,
     pub prompt: String,
     pub seed: u32,
     pub steps: u8,
     pub fast: bool,
+    pub mode:FillMode,
+    pub retry_flat:bool,
+    pub fabric:Option<Fabric>,
     /// Stable-diffusion.cpp's RNG family, independent of the execution device.
     pub legacy_noise:bool,
 }
@@ -74,6 +97,10 @@ fn extend(img:&ImageF, margins:[u8;4]) -> Result<(ImageF,Vec<u8>),String> {
 }
 
 fn region(w:usize,h:usize,mask:&[u8])->Result<[usize;4],String> {
+    crop_context(w,h,mask,false)
+}
+
+fn crop_context(w:usize,h:usize,mask:&[u8],insert:bool)->Result<[usize;4],String> {
     let mut left=w;
     let mut top=h;
     let (mut right,mut bottom)=(0,0);
@@ -88,7 +115,12 @@ fn region(w:usize,h:usize,mask:&[u8])->Result<[usize;4],String> {
     }
     if left>=right || top>=bottom {return Err("请先画出需要生成的区域".into());}
     if known<16 {return Err("请保留选区以外的图像作为生成参考".into());}
-    let side=((right-left).max(bottom-top)*2).max(128);
+    // Reserve visual context on all sides. For adding objects the mask
+    // should occupy about 73% of the working crop's longest dimension.
+    let span=(right-left).max(bottom-top);
+    let side=if insert {
+        (span as f32/0.73).round() as usize
+    } else {span*2}.max(128);
     let frame=|a:usize,b:usize,n:usize| {
         let size=side.min(n);
         let start=((a+b)/2).saturating_sub(size/2).min(n-size);
@@ -207,9 +239,38 @@ pub struct Generation {
     pub layer: Option<PathBuf>,
     #[serde(skip_serializing_if="Option::is_none")]
     pub warning:Option<&'static str>,
+    pub attempts:u8,
+    pub seed_used:u32,
+    pub object_mode:bool,
 }
 
-fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, cancel:&AtomicBool) -> Result<(ImageF,bool),String> {
+/// Auto is deliberately conservative around removal and portrait requests.
+/// Avoid fabricating objects in a requested clean background.
+fn insertion(spec:&Request,canvas:&ImageF,mask:&[u8],rect:[usize;4])->bool{
+    if spec.legacy_noise || matches!(spec.target,Target::Extend(_)){return false;}
+    if spec.mode!=FillMode::Auto {return spec.mode==FillMode::Object;}
+    let text=spec.prompt.to_lowercase();
+    if ["remove","erase","restore","repair","background only","without","clean up","hair","skin","portrait","shirt","suit","衣","发","皮肤","移除","消除","去掉","清除","删除","补全","修复","抹去","不要添加"].iter().any(|s|text.contains(s)){
+        return false;
+    }
+    if ["add a ","place a ","insert ","放入","添加","增加","放一","加入"].iter().any(|s|text.contains(s)){return true;}
+    let [l,t,w,h]=rect;
+    let mut samples=0;let mut structure=0;
+    let step=w.max(h).div_ceil(110).max(1);
+    for y in (t..t+h).step_by(step){
+        for x in (l..l+w).step_by(step){
+            let i=y*canvas.w+x;
+            if mask[i]<140{continue;}
+            samples+=1;
+            let a=canvas.get(i);
+            let b=canvas.get((y+step).min(t+h-1)*canvas.w+(x+step).min(l+w-1));
+            if (0..3).any(|c|(a[c]-b[c]).abs()>0.045){structure+=1;}
+        }
+    }
+    samples>90 && structure*25<samples
+}
+
+fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, insert:bool, attempt:u8, cancel:&AtomicBool) -> Result<(ImageF,bool,u32),String> {
     let dir=location().ok_or("未找到本地生成组件，请保留 studio 目录中的程序和模型")?;
     let temp=Scratch::new()?;
     let [left,top,w,h]=rect;
@@ -229,17 +290,27 @@ fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, cancel:&Atomic
         cmd.creation_flags(0x08000000);
     }
     // Arguments are passed directly to the CLI, never evaluated as shell code.
+    let seed=if attempt==0{spec.seed}else if spec.seed==42{43}else{42};
+    let text=if attempt==0{spec.prompt.trim().to_owned()}else{
+        format!("({}:1.35), a single well defined subject centered in the masked area, detailed realistic product photograph",spec.prompt.trim())
+    };
     let prompt=if spec.fast {
         if !dir.join("lcm.safetensors").is_file() {return Err("快速生成缺少 LCM 权重".into());}
         cmd.arg("--lora-model-dir").arg(&dir);
-        format!("<lora:lcm:1> {}",spec.prompt.trim())
-    } else { spec.prompt.trim().to_string() };
+        let weight=if insert{"0.76"}else{"1"};
+        format!("<lora:lcm:{weight}> {text}")
+    } else {text};
+    let (sampler,cfg)=match (insert,spec.fast){
+        (true,true)=>("lcm","2.5"),(true,false)=>("euler","9"),
+        (false,true)=>("lcm","1"),(false,false)=>("euler_a","7"),
+    };
+    let avoid=if insert{"empty, blank, gradient, text, watermark, deformed, blurry, low quality"}else{"drawing, painting, text, watermark, deformed, blurry, low quality"};
     let mut child=cmd.current_dir(&temp.0).arg("-m").arg(dir.join("inpaint.gguf"))
         .args(["-i","input.png","--mask","mask.png","-o","result.png",
             "-W",&tw.to_string(),"-H",&th.to_string(),"--steps",&spec.steps.to_string(),
-            "--sampling-method",if spec.fast {"lcm"} else {"euler_a"},"--strength","1",
-            "--cfg-scale",if spec.fast {"1"} else {"7"},"--seed",&spec.seed.to_string(),
-            "-t","6","--rng",if spec.legacy_noise{"cpu"}else{"cuda"},"-p",&prompt,"-n","drawing, painting, text, watermark, deformed, blurry, low quality"])
+            "--sampling-method",sampler,"--strength","1",
+            "--cfg-scale",cfg,"--seed",&seed.to_string(),
+            "-t","6","--rng",if spec.legacy_noise{"cpu"}else{"cuda"},"-p",&prompt,"-n",avoid])
         .stdin(Stdio::null()).stdout(Stdio::from(log.try_clone().map_err(|e|e.to_string())?))
         .stderr(Stdio::from(log)).spawn().map_err(|e|format!("无法启动本地生成引擎，{e}"))?;
     let start=Instant::now();
@@ -266,7 +337,7 @@ fn infer(img:&ImageF, alpha:&[u8], rect:[usize;4], spec:&Request, cancel:&Atomic
     let result=io::load(&temp.0.join("result.png"))?.img;
     if (result.w,result.h)!=(tw,th) {return Err("生成结果分辨率异常".into());}
     let flat=lacks_structure(&small,&result,&mask);
-    Ok((result,flat))
+    Ok((result,flat,seed))
 }
 
 struct Prepared {
@@ -395,6 +466,7 @@ pub fn generate(source:&Path, output:&Path, opts:&BatchOptions, spec:&Request, c
 /// The layer carries straight alpha and uses the existing working-frame axes.
 /// The optional local grade stays in the document, so it is never baked twice.
 pub fn generate_result(source:&Path,output:&Path,opts:&BatchOptions,spec:&Request,layer:bool,cancel:&AtomicBool)->Result<Generation,String>{
+    if spec.fabric.is_some() && matches!(spec.target,Target::Extend(_)){return Err("统一衣色仅用于局部生成".into());}
     if layer && matches!(spec.target,Target::Extend(_)){return Err("扩图改变画布大小，请另存新图".into());}
     if io::Format::from_path(output)!=Some(io::Format::Png) {return Err("创意结果请另存为 PNG".into());}
     if spec.prompt.trim().is_empty() || spec.prompt.len()>1200 || !(2..=40).contains(&spec.steps) {
@@ -409,9 +481,25 @@ pub fn generate_result(source:&Path,output:&Path,opts:&BatchOptions,spec:&Reques
         let next=preserve_grade(&mut owned,spec.target)?;
         (&owned,next)
     }else{(opts,spec.target)};
-    let Prepared{mut canvas,mask,rect,keep}=prepare_frame(source,opts,Some(target),cancel)?;
-    let (generated,flat)=infer(&canvas,&mask,rect,spec,cancel)?;
-    let warning=(flat && keep.is_none()).then_some("选区内仅检测到平滑色块，可能未生成目标。请检查另存的成片，尝试扩大取景或调整提示词。");
+    let Prepared{mut canvas,mut mask,rect,keep}=prepare_frame(source,opts,Some(target),cancel)?;
+    let insert=insertion(spec,&canvas,&mask,rect);
+    let rect=if insert{crop_context(canvas.w,canvas.h,&mask,true)?}else{rect};
+    let (mut generated,mut flat,mut seed_used)=infer(&canvas,&mask,rect,spec,insert,0,cancel)?;
+    let mut attempts=1;
+    if insert && flat && spec.retry_flat {
+        check_cancel(cancel)?;
+        let (retry,empty,seed)=infer(&canvas,&mask,rect,spec,true,1,cancel)?;
+        attempts=2;
+        if !empty{generated=retry;flat=false;seed_used=seed;}
+    }
+    if insert && !flat {insertion::blend_edge(&canvas,&mut generated,&mut mask,rect,cancel)?;}
+    let mut warning=(flat && keep.is_none()).then_some("选区内仅检测到平滑色块，可能未生成目标。请检查另存的成片，尝试扩大取景或调整提示词。");
+    if let Some(fabric)=spec.fabric.filter(|_|!flat){
+        if fabric::match_garment(&canvas,&mut generated,&mask,rect,fabric,cancel).is_err(){
+            check_cancel(cancel)?;
+            warning=Some("无法可靠定位回图中的衣物，已保留未经统一衣色的结果。");
+        }
+    }
     let mut rgba=layer.then(||vec![0u8;canvas.n()*4]);
     blend(&mut canvas,&mask,&generated,rect,rgba.as_deref_mut(),cancel)?;
     drop(generated);
@@ -434,12 +522,30 @@ pub fn generate_result(source:&Path,output:&Path,opts:&BatchOptions,spec:&Reques
             Err(e)=>{let _=fs::remove_file(&merged);return Err(e);}
         }
     }else{None};
-    Ok(Generation{merged,layer,warning})
+    Ok(Generation{merged,layer,warning,attempts,seed_used,object_mode:insert})
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tight_context_encloses_selection_and_never_changes_repair_or_extension(){
+        let src=ImageF::new(640,480);
+        let mut alpha=vec![0;src.n()];
+        for y in 150..350{alpha[y*640+290..y*640+490].fill(255);}
+        let old=region(640,480,&alpha).unwrap();
+        let smaller=crop_context(640,480,&alpha,true).unwrap();
+        assert_eq!(old[2],400);
+        assert_eq!(smaller[2],274);
+        assert!(smaller[0]<=290 && smaller[0]+smaller[2]>=490);
+        let mut task=Request{target:Target::Selection(0),seed:42,prompt:"a vase".into(),fast:false,legacy_noise:false,steps:8,mode:FillMode::Auto,retry_flat:true,fabric:None};
+        assert!(insertion(&task,&src,&alpha,old));
+        task.prompt="remove the vase".into();
+        assert!(!insertion(&task,&src,&alpha,old));
+        task.mode=FillMode::Object;
+        task.target=Target::Extend([10;4]);
+        assert!(!insertion(&task,&src,&alpha,old));
+    }
     #[test]
     fn copying_a_grade_keeps_original_strength_and_bounds() {
         let mut doc=BatchOptions::default();

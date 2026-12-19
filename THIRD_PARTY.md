@@ -20,12 +20,16 @@
 | 人像分区 | [Google MediaPipe Selfie Multiclass](https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/tree/6db8421a7150ac20558f2c24675078eb3a1a04d0)，Apache-2.0 |
 | 场景及宠物分区 | [PP-MobileSeg](https://github.com/PaddlePaddle/PaddleSeg) 末端上采样移到 Rust，Google Coral DeepLabV3 的输入输出增加类型转换。权重未改动。具体来源和修改见发行包内 pp-mobileseg-base.LICENSE.txt 和 deeplab-pets.LICENSE.txt，Apache-2.0 |
 | 相对景深与超分 | [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small/tree/4472b7362082ad9968fee890ca0f1e5aca36b93d) 量化版及 [ONNX Model Zoo ESPCN](https://github.com/onnx/models/tree/main/validated/vision/super_resolution/sub_pixel_cnn_2016)，Apache-2.0 |
+| 美学与技术质量 | [idealo NIMA MobileNet](https://github.com/idealo/image-quality-assessment/tree/dceaf7c2d218bc6e80b21d6e147e3b56a21b7f31/models/MobileNet)，Apache-2.0。AVA 和 TID2013 两套权重经 [转换脚本](tools/convert_nima.py) 导出为 ONNX，保留分布输出。见 [许可](crates/lumacore/licenses/NIMA-Apache-2.0.txt) |
+| 手部保护 | OpenCV Zoo [手掌检测](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/palm_detection_mediapipe)与 [手部关键点](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/handpose_estimation_mediapipe)，[Apache-2.0](crates/lumacore/licenses/OpenCV-hands.txt)。模型沿用上游文件，Rust 改写锚点、定向裁切与坐标变换 |
+| 眼镜保护 | Mantas Birškus 的 [Glasses Detector v1.0.0](https://github.com/mantasu/glasses-detector/releases/tag/v1.0.0)，[MIT](crates/lumacore/licenses/Glasses-MIT.txt)。[转换脚本](tools/convert_glasses.py) 适配 TinySegNet 全镜分割网络并导出固定尺寸 ONNX。程序另加双侧置信度判断 |
 | 推理运行时 | [Microsoft ONNX Runtime 1.25.1](https://pypi.org/project/onnxruntime/1.25.1/)，Windows x64 CPU 库，MIT。包含原始 LICENSE 与 ThirdPartyNotices.txt |
 
 Windows 构建依赖的版本和许可见发行包内 `licenses/Rust-components.txt`。字体遵循对应字体许可。与程序一起分发的 [rawler 0.8.0](https://crates.io/crates/rawler/0.8.0) 与 [option-ext 0.2.0](https://crates.io/crates/option-ext/0.2.0) 保持上游代码，原始源码包见 `licenses/Library-sources.zip`。对应的应用源码可在本次发布标签下载。如需替换这些库，可以解压对应的 .crate 文件，在工作区 Cargo.toml 的 `[patch.crates-io]` 中指定本地源码路径，执行 `cargo build --release --workspace` 重新链接。
 
 ## 可选功能
 
+- 可选的 [SegFormer B0 Clothes 转换模型](https://huggingface.co/Xenova/segformer_b0_clothes/tree/a2489ea8e7ec1ee912190546bad31a4906ccca76) 通过 clothes 组单独安装。[原模型卡](https://huggingface.co/mattmdjaga/segformer_b0_clothes) 标注 MIT，使用前请核对转换文件和数据集条款。公开包不附这份权重。
 - [LaMa](https://huggingface.co/Carve/LaMa-ONNX/tree/c3c0c9e468934d62e79c329e35d82dd09ff8c444) 用于涂抹消除，Apache-2.0。见发行目录的 LaMa-LICENSE.txt。
 - [GFPGAN](https://github.com/TencentARC/GFPGAN) 及其 [ONNX 文件](https://huggingface.co/facefusion/models-3.0.0/tree/728b9659bd9691bf32cbf7f61af478d94b7ba81e) 用于面部修复。许可及例外见 GFPGAN-LICENSE.txt，请在单独下载前核对上游使用条件。
 - 本地填充与扩图可以单独下载 [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1243-999f489) Windows CPU 组件、SD 1.5 Inpainting Q8_0 与 [LCM-LoRA](https://huggingface.co/latent-consistency/lcm-lora-sdv1-5/tree/cf2fced511dbe7e26c8d1d397e728fbab875db4b)。先查看 OpenRAIL-M.txt、lcm-license.txt 和相应模型页面的用途限制。

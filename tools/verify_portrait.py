@@ -109,13 +109,24 @@ def portrait(app, source, folder, index):
     if not diagnosis["faces"]:
         print("SKIP ", index, "no reliable target")
     else:
-        for style in ("natural", "airy", "editorial"):
+        for style in ("auto", "natural", "airy", "editorial"):
             trace, project = folder / f"{style}-trial.json", folder / f"{style}.json"
             out, replay = folder / f"{style}.png", folder / f"{style}-replay.png"
             app("ai", "-i", src, "--portrait-style", style, "--trace", trace,
                 "--out-project", project, "-o", out)
             plan = json.loads(trace.read_text("utf8"))["portrait"]
-            assert plan["suggested"] and plan["recipe"]["style"] == style
+            assert plan["suggested"] and plan["recipe"]["style"] in ("natural", "airy", "editorial")
+            if style != "auto":
+                assert plan["recipe"]["style"] == style
+            comparison = plan["comparison"]
+            assert comparison["automatic"] == (style == "auto")
+            assert 1 <= comparison["candidates"] <= (6 if style == "auto" else 2)
+            for snapshot in ("before", "after"):
+                if comparison[snapshot]:
+                    assert all(1 <= v <= 10 for v in comparison[snapshot].values())
+                else:
+                    assert comparison["notice"]
+            assert plan["preview_edge"] == 1600
             app("ai", "-i", src, "--replay", trace, "-o", replay)
             assert digest(out) == digest(replay)
             edits = json.loads(project.read_text("utf8"))["liquify"]["faces"]
@@ -127,6 +138,17 @@ def portrait(app, source, folder, index):
             delta = (rgb(out) != image).any(2)
             assert not delta[~area].any()
             print("PASS ", index, style, "| people", len(plan["faces"]), "| changed", int(delta.sum()))
+            if style == "auto":
+                ballots = save(folder / "comparison.json", [
+                    {"A": "明透", "B": "自然", "choice": "B"},
+                    {"A": "质感", "B": "自然", "choice": "都可以"},
+                ])
+                saved = folder / "preferred.json"
+                app("ai", "-i", src, "--portrait-style", "auto", "--portrait-preferences",
+                    ballots, "--trace", saved)
+                prefs = json.loads(saved.read_text("utf8"))["portrait"]["comparison"]
+                assert prefs["local_preference"]
+                assert "weights" not in saved.read_text("utf8")
     assert digest(source) == original
 
 

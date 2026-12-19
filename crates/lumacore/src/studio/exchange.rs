@@ -481,6 +481,7 @@ pub struct Refine {
     pub center_crop:bool,
     pub amount:u8,
     pub match_light:u8,
+    pub fabric:Option<super::Fabric>,
     pub strokes:Vec<crate::local::BrushStroke>,
 }
 
@@ -514,7 +515,7 @@ pub fn finish_refined(task:&Task,returned:&Path,settings:&Refine,cancel:&AtomicB
     let manifest = checked_manifest(task)?;
     let keep = manifest.keep;
     let full = manifest.full;
-    if (full || keep.is_some()) && (settings.amount!=0 || settings.match_light!=0 || !settings.strokes.is_empty()){
+    if (full || keep.is_some()) && (settings.amount!=0 || settings.match_light!=0 || settings.fabric.is_some() || !settings.strokes.is_empty()){
         return Err("补边仅适用于局部选区任务".into());
     }
     plain(returned, false)?;
@@ -566,6 +567,9 @@ pub fn finish_refined(task:&Task,returned:&Path,settings:&Refine,cancel:&AtomicB
     super::harmonize::correct(&canvas,&mut generated,&alpha,task.rect,settings.match_light,cancel)?;
     super::seam::harmonize(&canvas,&generated,&mut alpha,task.rect,settings.amount as f32,cancel)?;
     correct(&mut alpha,task,manifest.bounds,&settings.strokes)?;
+    if let Some(tone)=settings.fabric{
+        super::fabric::match_garment(&canvas,&mut generated,&alpha,task.rect,tone,cancel)?;
+    }
     let mut rgba = keep.is_none().then(|| vec![0; width * height * 4]);
     blend(&mut canvas, &alpha, &generated, task.rect, rgba.as_deref_mut(), cancel)?;
     drop(generated);

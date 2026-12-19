@@ -13,6 +13,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod rank;
+pub use rank::{Comparison, Preferences, Quality};
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Style {
@@ -82,6 +85,10 @@ pub struct Assessment {
     pub skipped: Vec<String>,
     pub faces: Vec<Reading>,
     pub suggested: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comparison: Option<Comparison>,
+    /// Maximum working edge for a reproducible recipe, including replays.
+    pub preview_edge: usize,
 }
 
 impl Assessment {
@@ -315,6 +322,16 @@ fn survey(
         .fold(0., f32::max);
     for (id, face) in faces.iter().enumerate() {
         let [u, v, w, h] = face.bbox;
+        if session.excluded_people.iter().any(|&bbox| {
+            FaceEdit {
+                bbox,
+                ..Default::default()
+            }
+            .matches(face.bbox)
+        }) {
+            skipped.push(format!("检测框 {} 已由你排除", id + 1));
+            continue;
+        }
         // A tiny person at the frame edge is often a spectator, especially
         // in sports photography. An explicit selection always takes priority.
         if !manual
@@ -349,6 +366,17 @@ fn survey(
         let landmarks = crate::facemesh::landmarks(base, face.bbox, &mesh)?;
         match Subject::sample(image, face, &landmarks, index) {
             Ok(subject) => {
+                // An underexposed, nearly featureless eye area in a crowd
+                // often belongs to a distant spectator or an occluded camera.
+                if session.preview_edge > 1100
+                    && !manual
+                    && count > 1
+                    && subject.before.eye_detail < 1.25
+                    && subject.before.median < 90.
+                {
+                    skipped.push(format!("检测框 {} 眼部细节不足，请手动选择", id + 1));
+                    continue;
+                }
                 if !manual {
                     opts.liquify.faces.push(FaceEdit {
                         bbox: face.bbox,
@@ -360,6 +388,28 @@ fn survey(
                 subjects.push(subject);
             }
             Err(e) => skipped.push(format!("检测框 {} · {e}", id + 1)),
+        }
+    }
+    // When all larger foreground faces failed, don't silently switch to a
+    // small, incidental bystander. An explicit selection takes precedence.
+    if session.preview_edge > 1100
+        && !manual
+        && session.excluded_people.is_empty()
+        && subjects.len() == 1
+        && count >= 3
+        && largest < 0.025
+    {
+        let selected = opts.liquify.faces[subjects[0].index].bbox;
+        let area = selected[2] * selected[3];
+        if area < largest * 0.60
+            && faces
+                .iter()
+                .filter(|f| f.bbox[2] * f.bbox[3] > area * 1.25)
+                .count()
+                >= 2
+        {
+            subjects.clear();
+            skipped.insert(0, "仅远处的较小人物可识别，请手选主角后再试".into());
         }
     }
     if manual && used.is_empty() {
@@ -460,21 +510,6 @@ fn benefit(a: &Meter, b: &Meter, style: Style) -> f32 {
         - (b.clipping - a.clipping).max(0.) * 3.
 }
 
-/// The shadow term in the objective changes by 0.16 per 8-bit level.
-/// Admit the stronger edit only when its mean gain exceeds that margin.
-/// Compare coverage first so a difficult face never suppresses its neighbours.
-fn prefer_light(light: (usize, f32), full: (usize, f32), style: Style) -> bool {
-    if light.0 != full.0 {
-        return light.0 > full.0;
-    }
-    let margin = match style {
-        Style::Natural => 0.16,
-        Style::Airy => 0.11,
-        Style::Editorial => 0.20,
-    };
-    full.1 - light.1 <= margin * full.0.max(1) as f32
-}
-
 struct Candidate {
     edits: BatchOptions,
     image: ImageF,
@@ -563,6 +598,7 @@ impl Session<'_> {
         before: &ImageF,
         opts: &BatchOptions,
         survey: &Survey,
+        shared: &mut Option<crate::people::TrialFrame<'_>>,
         recipe: Recipe,
     ) -> Result<Option<Candidate>, String> {
         let mut calls = Vec::new();
@@ -589,9 +625,21 @@ impl Session<'_> {
             if crate::local::segmentation_model().is_some() {
                 for (subject, _) in &faces {
                     edits.liquify.faces[subject.index].protect_occlusion = true;
+                    if self.preview_edge > 1100 && crate::hands::available() {
+                        edits.liquify.faces[subject.index].protect_hands = true;
+                    }
+                    if self.preview_edge > 1100 && crate::eyewear::available() {
+                        edits.liquify.faces[subject.index].protect_glasses = true;
+                    }
                 }
             }
-            let image = self.render(&edits)?.ok_or("本机试修未得到画面")?;
+            let image = if let Some(frame) = shared.as_mut() {
+                frame
+                    .apply(&edits.liquify.faces)?
+                    .ok_or("本机试修没有生效的分人参数")?
+            } else {
+                self.render(&edits)?.ok_or("本机试修未得到画面")?
+            };
             let (changed, bounds) = change_area(before, &image);
             if changed == 0 {
                 return Ok(None);
@@ -633,6 +681,8 @@ impl Session<'_> {
                 skipped,
                 faces: readings,
                 suggested: false,
+                comparison: None,
+                preview_edge: self.preview_edge,
             };
             return Ok(Some(Candidate {
                 edits,
@@ -648,20 +698,30 @@ impl Session<'_> {
     }
 
     pub fn portrait(&self, recipe: Recipe, cancel: &AtomicBool) -> Result<Outcome, String> {
-        self.evaluate_portrait(recipe, cancel, true)
+        self.ranked_portrait(recipe, false, &Preferences::default(), cancel)
+    }
+
+    pub fn ranked_portrait(
+        &self,
+        recipe: Recipe,
+        automatic: bool,
+        preferences: &Preferences,
+        cancel: &AtomicBool,
+    ) -> Result<Outcome, String> {
+        self.evaluate_portrait(recipe, cancel, Some((automatic, preferences)))
     }
     pub(super) fn portrait_exact(
         &self,
         recipe: Recipe,
         cancel: &AtomicBool,
     ) -> Result<Outcome, String> {
-        self.evaluate_portrait(recipe, cancel, false)
+        self.evaluate_portrait(recipe, cancel, None)
     }
     fn evaluate_portrait(
         &self,
         recipe: Recipe,
         cancel: &AtomicBool,
-        compare: bool,
+        policy: Option<(bool, &Preferences)>,
     ) -> Result<Outcome, String> {
         if self.only_layer.is_some() {
             return Err("限定图片图层时不能自动精修人像".into());
@@ -696,44 +756,69 @@ impl Session<'_> {
                 )
             });
         }
-        let mut variants = Vec::new();
-        for intensity in [
-            (recipe.intensity as f32 * 0.55).round().max(1.) as u8,
-            recipe.intensity,
-        ]
-        .into_iter()
-        .skip(usize::from(!compare))
+        // A default development with face-only changes needs no other
+        // engine stage. Existing grading, deformation and repair take the
+        // normal pipeline, so trial and export order remain identical.
+        let mut shape = opts.liquify.clone();
+        shape.faces.clear();
+        let mut shared = if policy.is_some()
+            && shape.is_identity()
+            && opts.params == crate::params::Params::default()
         {
-            check()?;
-            if let Some(candidate) = self.portrait_variant(
-                &before,
-                &opts,
-                &state,
-                Recipe {
-                    intensity,
-                    ..recipe
-                },
-            )? {
-                if variants
-                    .last()
-                    .is_none_or(|prev: &Candidate| prev.image.data != candidate.image.data)
-                {
-                    variants.push(candidate);
+            self.base.as_ref().map(crate::people::TrialFrame::new)
+        } else {
+            None
+        };
+        let automatic = policy.is_some_and(|s| s.0);
+        let styles = if automatic {
+            Style::ALL.as_slice()
+        } else {
+            std::slice::from_ref(&recipe.style)
+        };
+        let mut variants = Vec::new();
+        for &style in styles {
+            for intensity in [
+                (recipe.intensity as f32 * 0.55).round().max(1.) as u8,
+                recipe.intensity,
+            ]
+            .into_iter()
+            .skip(usize::from(policy.is_none()))
+            {
+                check()?;
+                if let Some(candidate) = self.portrait_variant(
+                    &before,
+                    &opts,
+                    &state,
+                    &mut shared,
+                    Recipe { intensity, style },
+                )? {
+                    if !variants
+                        .iter()
+                        .any(|v: &Candidate| v.image.data == candidate.image.data)
+                    {
+                        variants.push(candidate);
+                    }
                 }
             }
         }
         check()?;
-        let mut second = variants
-            .pop()
-            .ok_or("试修没有可见改善或纹理风险偏高，已保留当前照片")?;
-        let first = variants.pop();
-        let prefer_first = first.as_ref().is_some_and(|v| {
-            prefer_light(
-                (v.calls.len(), v.score),
-                (second.calls.len(), second.score),
-                recipe.style,
+        let (first, mut second, prefer_first) = if let Some((auto, prefs)) = policy {
+            let boxes = state
+                .subjects
+                .iter()
+                .map(|s| opts.liquify.faces[s.index].bbox)
+                .collect::<Vec<_>>();
+            rank::choose(&before, variants, &boxes, recipe, auto, prefs, cancel)?
+        } else {
+            (
+                None,
+                variants
+                    .pop()
+                    .ok_or("配方在当前照片上没有可见改善或纹理风险偏高")?,
+                false,
             )
-        });
+        };
+        check()?;
         second.assessment.suggested = !prefer_first;
         let mut turns = Vec::new();
         let other = first.map(|mut v| {
@@ -774,14 +859,6 @@ impl Session<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn score_margin_is_per_person_and_style_specific() {
-        assert!(prefer_light((1, 0.2), (1, 0.33), Style::Natural));
-        assert!(prefer_light((4, 0.8), (4, 1.32), Style::Natural));
-        assert!(!prefer_light((1, 0.2), (1, 0.33), Style::Airy));
-        assert!(!prefer_light((2, 0.1), (2, 0.68), Style::Editorial));
-        assert!(prefer_light((2, 0.1), (1, 0.68), Style::Airy));
-    }
     #[test]
     fn local_recipe_preserves_manual_values_and_never_changes_identity() {
         let reading = Meter {

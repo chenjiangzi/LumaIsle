@@ -23,6 +23,7 @@ mod repair_ui;
 mod runtime;
 mod serve;
 mod studio_ui;
+mod fabric_picker;
 mod subscription;
 mod magpie_image;
 mod google_image;

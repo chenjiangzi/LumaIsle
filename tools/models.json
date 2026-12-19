@@ -77,6 +77,42 @@
       "bytes": 232589,
       "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
       "source": "https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+    },
+    {
+      "file": "models/nima_aesthetic.onnx",
+      "bytes": 12971459,
+      "sha256": "856a49f6dc586cbb96ff6194df0fbb2000bf779c4d86c812a6c44e607ea80618",
+      "source": "https://github.com/idealo/image-quality-assessment/blob/dceaf7c2d218bc6e80b21d6e147e3b56a21b7f31/models/MobileNet/weights_mobilenet_aesthetic_0.07.hdf5",
+      "original_sha256": "e563ad91b3d47410e45f7238f07ab8f6abd1bd0c4b18a4b0af9c681a21a91cb2",
+      "converter": "tools/convert_nima.py"
+    },
+    {
+      "file": "models/nima_technical.onnx",
+      "bytes": 12971459,
+      "sha256": "03420515b443d704da693d2cc58962b26c1b88b74a82ada0cad41e80de99420b",
+      "source": "https://github.com/idealo/image-quality-assessment/blob/dceaf7c2d218bc6e80b21d6e147e3b56a21b7f31/models/MobileNet/weights_mobilenet_technical_0.11.hdf5",
+      "original_sha256": "78c8bb95098fd27695de4147465f4fd504d0ca5e11699a487534854b5aeb3036",
+      "converter": "tools/convert_nima.py"
+    },
+    {
+      "file": "models/handpose_estimation_mediapipe_2023feb.onnx",
+      "bytes": 4099621,
+      "sha256": "db0898ae717b76b075d9bf563af315b29562e11f8df5027a1ef07b02bef6d81c",
+      "source": "https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/handpose_estimation_mediapipe/handpose_estimation_mediapipe_2023feb.onnx"
+    },
+    {
+      "file": "models/palm_detection_mediapipe_2023feb.onnx",
+      "bytes": 3905734,
+      "sha256": "78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c",
+      "source": "https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/palm_detection_mediapipe/palm_detection_mediapipe_2023feb.onnx"
+    },
+    {
+      "file": "models/glasses_full.onnx",
+      "bytes": 936506,
+      "sha256": "505f81325a002c225f334d3a0ff63b8562b3fb91ab3556e78a4ae18378aee2fa",
+      "source": "https://github.com/mantasu/glasses-detector/releases/download/v1.0.0/segmentation_full_tinysegnet_v1.pth",
+      "original_sha256": "da025fa4218dbc99877a9c99439a6b3a23c86d62dc5b4581a48842abcced0b6d",
+      "converter": "tools/convert_glasses.py"
     }
   ],
   "optional": [
@@ -107,6 +143,13 @@
       "bytes": 1881270304,
       "sha256": "2301f1a0712de3dc2ff16181e1023865aa837922216e439491b98b00d12eb5fc",
       "url": "https://huggingface.co/gpustack/stable-diffusion-v1-5-inpainting-GGUF/resolve/21491e4f6af4723f2677172327ea34656da4ef3e/stable-diffusion-v1-5-inpainting-Q8_0.gguf"
+    },
+    {
+      "group": "clothes",
+      "file": "models/segformer_b0_clothes.onnx",
+      "bytes": 15199746,
+      "sha256": "02e6f1545475bc549184b6710487555b4b73eb08354cc3a480fb4fab1473a9d3",
+      "url": "https://huggingface.co/Xenova/segformer_b0_clothes/resolve/a2489ea8e7ec1ee912190546bad31a4906ccca76/onnx/model.onnx"
     }
   ],
   "studio": {

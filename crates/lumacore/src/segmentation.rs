@@ -70,6 +70,79 @@ fn segment(img: &ImageF) -> Result<Vec<[u8; CHANNELS]>, String> {
     Ok(logits.chunks_exact(CHANNELS).map(classify).collect())
 }
 
+pub fn wardrobe_model()->Option<PathBuf>{
+    onnx::find_model("LUMAISLE_WARDROBE",&["models/segformer_b0_clothes.onnx"],&[])
+}
+
+/// SegFormer B0 ATR classes from mattmdjaga. Input and category order
+/// follow the upstream config; the output is NCHW, one plane per class.
+fn garment_logits(img:&ImageF,path:&std::path::Path)->Result<(Plane,Plane),String>{
+    let input=onnx::to_nchw(img,512,512,[123.675,116.28,103.53],[58.395,57.12,57.375]);
+    let out=onnx::run(path,[1,3,512,512],input)?;
+    let (_,scores,dims)=out.first().ok_or("衣物模型没有输出")?;
+    if dims.as_slice()!=[1,18,128,128] || scores.len()!=18*128*128 ||
+        scores.iter().any(|x|!x.is_finite()){return Err("衣物模型输出应为 1×18×128×128".into());}
+    let len=128*128;
+    let (mut fabric,mut avoid)=(vec![0;len],vec![0;len]);
+    for pos in 0..len{
+        let peak=(0..18).map(|k|scores[k*len+pos]).fold(f32::NEG_INFINITY,f32::max);
+        let prob:[f32;18]=std::array::from_fn(|n|(scores[n*len+pos]-peak).exp());
+        let sum=prob.iter().sum::<f32>();
+        let clothing=(prob[4]+prob[7])/sum;
+        let protected=(prob[1]+prob[2]+prob[3]+prob[8]+prob[9]+prob[10]+prob[11]+
+           prob[12]+prob[13]+prob[14]+prob[15]+prob[16])/sum;
+        fabric[pos]=(255.*smoothstep(0.18,0.68,clothing)).round()as u8;
+        avoid[pos]=(255.*smoothstep(0.41,0.87,protected)).round()as u8;
+    }
+    Ok((Plane::new(fabric,128,128,img),Plane::new(avoid,128,128,img)))
+}
+
+/// The base segmenter can classify dark fabrics or white dresses against a
+/// lit backdrop as holes. Re-evaluate the same frame with lifted shadows,
+/// then on a neutral backdrop obtained from the portrait matte. Accept
+/// additional fabric only on the person, excluding hair, face and arms.
+pub(crate) fn fabric_plane(img:&ImageF)->Result<impl Fn(f32,f32)->f32+Sync,String>{
+    let model=crate::bg::matte_model().ok_or("衣料复核缺少 MODNet")?;
+    let work=img.fit_within(832);
+    let mut neutral=work.resize(SIDE,SIDE);
+    let alpha=portrait_alpha(&work,&model,768)?;
+    let a=Plane::new(alpha,work.w,work.h,&neutral);
+    let mut lifted=neutral.clone();
+    let raw=segment(&neutral)?;
+    for k in 0..neutral.n(){
+        let colour=neutral.get(k);
+        let opacity=a.at((k%SIDE)as f32+0.5,(k/SIDE)as f32+0.5);
+        neutral.set(k,colour.map(|c|0.74+(c-0.74)*opacity));
+        lifted.set(k,colour.map(|c|c.clamp(0.,1.).powf(0.56)));
+    }
+    let mid=segment(&neutral)?;
+    let high=segment(&lifted)?;
+    let soft=|a:u8|a as f32/255.;
+    let mut values=vec![0;raw.len()];
+    for (i,p)in raw.iter().enumerate(){
+        let support=a.at((i%SIDE)as f32+0.5,(i/SIDE)as f32+0.5);
+        let protected=p[1].max(p[2]).max(p[3]);
+        let observed=soft(mid[i][4].max(high[i][4]));
+        let allow=smoothstep(0.43,0.96,support)*(1.-smoothstep(0.14,0.78,soft(protected)));
+        values[i]=(soft(p[4]).max(observed*allow)*255.).round()as u8;
+    }
+    let plane=Plane::new(values,SIDE,SIDE,img);
+    let parser=wardrobe_model().map(|path|garment_logits(&work,&path)).transpose()?;
+    let sx=work.w as f32/img.w as f32;
+    let sy=work.h as f32/img.h as f32;
+    Ok(move |x,y|{
+        let coarse=plane.at(x,y);
+        if let Some((cloth,avoid))=&parser{
+            let (u,v)=(x*sx,y*sy);
+            let fine=cloth.at(u,v);
+            let skin=avoid.at(u,v);
+            // Keep the calibrated result where one parser misses a
+            // garment, but veto confident arms, bags and foreground hair.
+            coarse.max(fine)*(1.-skin)
+        }else{coarse}
+    })
+}
+
 /// Run on a face-centred crop, so a hand over a small face in a group
 /// still has enough pixels to be separated from the face class. Protect
 /// hair, body skin, clothing and scene objects. The eye/lip holes used for

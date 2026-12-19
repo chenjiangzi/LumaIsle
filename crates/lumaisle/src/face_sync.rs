@@ -49,6 +49,9 @@ fn apply_to(photo:&mut Photo, expected:Stamp, bbox:[f32;4], edit:&FaceEdit)->boo
     next.frame=photo.crop;
     next.paused=false;
     let existing=photo.liquify.faces.iter().position(|f|f.matches(bbox));
+    // Occluders move independently of their subject. Preserve the destination
+    // brush, never transfer the source hand, microphone or glasses outline.
+    next.shield=existing.map(|i|photo.liquify.faces[i].shield.clone()).unwrap_or_default();
     if existing.is_some_and(|i|photo.liquify.faces[i]==next){return false;}
     photo.history.push(photo.snapshot("同人同步"));
     if let Some(i)=existing {photo.liquify.faces[i]=next;} else {photo.liquify.faces.push(next);}
@@ -171,7 +174,8 @@ mod tests {
     fn attaching_to_target_keeps_other_people_and_refuses_stale_pixels(){
         let src=Arc::new(lumacore::io::Source{img:ImageF::new(120,90),orientation:1,exif_segment:None,format:None});
         let mut p=Photo::from_loaded(PhotoId(41),prepare_photo("candidate.jpg".into(),src)).0;
-        let original=FaceEdit{bbox:[0.12,0.23,0.11,0.28],redness:47.,..Default::default()};
+        let shield=lumacore::local::BrushStroke{radius:3.,feather:10.,erase:false,points:vec![[10.,10.]]};
+        let original=FaceEdit{bbox:[0.12,0.23,0.11,0.28],redness:47.,shield:vec![shield.clone()],..Default::default()};
         let target=[0.68,0.35,0.17,0.23];
         p.liquify.faces.push(original.clone());
         let before=stamp(&p);
@@ -179,12 +183,16 @@ mod tests {
         assert_eq!(p.liquify.faces.len(),2);
         assert_eq!(p.liquify.faces[0],original);
         assert_eq!(p.liquify.faces[1].bbox,target);
+        assert!(p.liquify.faces[1].shield.is_empty());
+        let dest=lumacore::local::BrushStroke{points:vec![[71.,52.]],..shield};
+        p.liquify.faces[1].shield.push(dest.clone());
         let mut next=original.clone(); next.redness=80.;
         assert!(!apply_to(&mut p,before,target,&next));
         let now=stamp(&p);
         assert!(apply_to(&mut p,now,target,&next));
         assert_eq!(p.liquify.faces.len(),2);
         assert_eq!(p.liquify.faces[1].redness,80.);
+        assert_eq!(p.liquify.faces[1].shield,vec![dest]);
         assert_eq!(p.liquify.faces[0].redness,47.);
     }
 }

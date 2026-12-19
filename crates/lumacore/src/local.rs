@@ -10,10 +10,14 @@ use crate::image::{clamp01, ImageF};
 
 #[path = "segmentation.rs"]
 mod segmentation;
+#[path="jacket.rs"]
+mod jacket;
+#[path="strand.rs"]
+mod strand;
 #[path = "person_selection.rs"]
 mod person_selection;
-pub use segmentation::{pet_model, segmentation_model, scene_model};
-pub(crate) use segmentation::{portrait_alpha,visible_face};
+pub use segmentation::{pet_model, segmentation_model, scene_model,wardrobe_model};
+pub(crate) use segmentation::{portrait_alpha,visible_face,fabric_plane};
 pub(crate) use segmentation::pedestrian;
 #[path = "selection.rs"]
 mod selection;
@@ -116,6 +120,13 @@ pub struct LocalLayer {
     #[serde(skip_serializing_if = "is_zero")]
     pub hue: f32,
     pub enabled: bool,
+    #[serde(default,skip_serializing_if="std::ops::Not::not")]
+    pub protect_hands:bool,
+    #[serde(default,skip_serializing_if="std::ops::Not::not")]
+    pub jacket:bool,
+    /// Change existing fabric without sending a photo or synthesizing pixels.
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub fabric:Option<crate::studio::Fabric>,
     pub invert: bool,
     pub x: f32,
     pub y: f32,
@@ -165,7 +176,7 @@ fn is_centered(v: &f32) -> bool { *v == 50. }
 impl Default for LocalLayer {
     fn default() -> Self {
         Self {
-            shape: Shape::Radial, enabled: true, invert: false, x: 50.0, y: 50.0,
+            shape: Shape::Radial, enabled: true, protect_hands:false, jacket:false, fabric:None, invert: false, x: 50.0, y: 50.0,
             action: Action::Grade, backdrop: None, zoom: 100., offset_x: 50., offset_y: 50.,
             opacity: 100., hue: 0.,
             radius: 35.0, feather: 65.0, angle: 90.0, exposure: 0.0,
@@ -184,6 +195,7 @@ impl LocalLayer {
             && (!self.shape.is_outline() || self.outline.len()>=if self.shape==Shape::Lasso {3}else{2})
             && (!self.shape.is_range() || self.sample.is_some())
             && (self.preview_mask || self.opacity > 0. && (self.action != Action::Grade || self.hue != 0.
+            || (self.shape==Shape::Clothes && !self.invert && self.fabric.is_some_and(|f|f.amount>0))
             || self.exposure != 0.0 || self.temperature != 0.0
             || self.tint != 0.0 || self.shadows != 0.0 || self.highlights != 0.0
             || self.saturation != 0.0 || self.contrast != 0.0))
@@ -285,6 +297,7 @@ pub(crate) fn skin_regions(img: &ImageF) -> Result<impl Fn(usize, usize) -> [f32
 
 struct Prepared {
     shape: Shape,
+    fabric:Option<(crate::studio::Fabric,f32)>,
     opacity: f32,
     hue: f32,
     action: Action,
@@ -330,6 +343,7 @@ impl Prepared {
             shape: layer.shape,
             opacity: clamp01(layer.opacity * 0.01),
             hue: layer.hue.clamp(-180., 180.),
+            fabric:None,
             action: if layer.preview_mask {Action::Grade} else {layer.action},
             effect: None,
             preview_mask: layer.preview_mask,
@@ -416,6 +430,9 @@ impl Prepared {
             }
             return;
         }
+        if let Some((fabric,reference))=self.fabric{
+            base=crate::studio::fabric_tone(base,reference,fabric,1.);
+        }
         if self.hue != 0. {
             let [h,l,s] = crate::color::rgb_to_hls(base);
             base = crate::color::hls_to_rgb([(h+self.hue).rem_euclid(360.),l,s]);
@@ -460,11 +477,68 @@ fn prepare_layers(
         *cached_person = None;
     }
     let person = cached_person.as_deref();
+    let hands=if layers.iter().any(|l|l.active()&&l.protect_hands) {
+        Some(crate::hands::Guard::all(img)?)
+    }else{None};
     for (layer, settings) in prepared.iter_mut().zip(layers.iter().filter(|l| l.active())) {
+        if settings.fabric.is_some() && settings.shape==Shape::Clothes && !settings.invert &&
+            settings.action==Action::Grade && settings.include_points.is_empty(){
+            // A colour-only change never extends on to bare shoulders.
+            let fine=segmentation::fabric_plane(img)?;
+            let (fw,fh) = if w.max(h)>1000 {
+                let ratio=1000./w.max(h)as f32;
+                (((w as f32*ratio).round()as usize).max(1),((h as f32*ratio).round()as usize).max(1))
+            }else{(w,h)};
+            let mut mask=vec![0;fw*fh];
+            for (i,m) in mask.iter_mut().enumerate(){
+                let x=((i%fw)as f32+0.5)*w as f32/fw as f32;
+                let y=((i/fw)as f32+0.5)*h as f32/fh as f32;
+                *m=crate::image::clamp255(fine(x,y)) as u8;
+            }
+            layer.part=Some(std::sync::Arc::new(segmentation::Plane::new(mask,fw,fh,img)));
+        }else if settings.jacket && settings.shape==Shape::Clothes{
+            if !settings.include_points.is_empty()||!settings.exclude_points.is_empty(){
+                return Err("单人点选与肩袖扩展不能同时启用，请改用画笔补充".into());
+            }
+            jacket::extend(img,layer)?;
+        }
         if settings.include_points.is_empty() && settings.exclude_points.is_empty() {
             selection::prepare(img, layer, settings, person);
         } else {
             person_selection::prepare(img, layer, settings)?;
+        }
+        // The same alpha is used for red overlay, local grading and export.
+        // Protect the fingers after all feathering and brush operations.
+        if let Some(guard)=hands.as_ref().filter(|h|settings.protect_hands&&!h.is_empty()) {
+            if layer.coverage.is_empty() {
+                layer.coverage=(0..img.n()).into_par_iter().map(|i|{
+                    let p=person.as_ref().map_or(0.,|values|values[i]);
+                    let weight=layer.weight((i%w)as f32+0.5,(i/w)as f32+0.5,p,img.get(i));
+                    crate::image::clamp255(weight)as u8
+                }).collect();
+            }
+            layer.coverage.par_iter_mut().enumerate().for_each(|(i,v)|{
+                if *v>0{*v=(*v as f32*guard.visibility(i%w,i/w)).round() as u8;}
+            });
+        }
+        if !settings.preview_mask && settings.action==Action::Grade && settings.shape==Shape::Clothes && !settings.invert{
+            if let Some(fabric)=settings.fabric.filter(|f|f.amount>0){
+                let step=w.max(h).div_ceil(360).max(1);
+                let mut lumas=vec![];
+                for y in (0..h).step_by(step){
+                    for x in (0..w).step_by(step){
+                        let pixel=img.get(y*w+x);
+                        if layer.weight(x as f32+0.5,y as f32+0.5,0.,pixel)>0.63{
+                            lumas.push(crate::skin::luma(pixel));
+                        }
+                    }
+                }
+                let mid=lumas.len()/2;
+                if !lumas.is_empty(){
+                    let value=lumas.select_nth_unstable_by(mid,f32::total_cmp).1.clamp(0.06,0.93);
+                    layer.fabric=Some((fabric,value));
+                }
+            }
         }
         if !settings.preview_mask {
             layer.effect = content::Effect::prepare(settings, w, h)?;
@@ -502,6 +576,10 @@ pub(crate) fn apply_cow(
     let person = cached_person.as_deref();
     if let Cow::Borrowed(src) = img {
         *img = Cow::Owned(src.clone_par());
+    }
+    if prepared.iter().any(|l|l.action==Action::Strands){
+        strand::repair(img.to_mut(),&mut prepared,person)?;
+        if prepared.is_empty(){return Ok(());}
     }
     if prepared.iter().any(|l| l.action == Action::Remove) {
         content::remove(img.to_mut(), &mut prepared, person)?;

@@ -9,6 +9,9 @@ use lumacore::batch::{self, BatchOptions};
 #[cfg(test)]
 use lumacore::io;
 
+pub(crate) fn taste_file()->Option<PathBuf>{
+    directories::BaseDirs::new().map(|dirs|dirs.config_dir().join("lumaisle").join("portrait-taste-v1.json"))
+}
 fn preference() -> Option<PathBuf> {
     directories::BaseDirs::new().map(|dirs| dirs.config_dir().join("lumaisle").join("directml-1.5"))
 }

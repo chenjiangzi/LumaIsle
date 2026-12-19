@@ -50,16 +50,86 @@ impl App {
                 ui.set_min_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new("本机人像").strong().color(pal.text_primary));
+                    ui.selectable_value(&mut self.portrait_auto, true, "自动")
+                        .on_hover_text("比较自然、明透、质感三种风格和两档力度，最多试算六版。");
                     for style in lumacore::ai::guided::portrait::Style::ALL {
-                        ui.selectable_value(&mut self.portrait_recipe.style, style, style.label());
+                        if ui
+                            .selectable_label(
+                                !self.portrait_auto && self.portrait_recipe.style == style,
+                                style.label(),
+                            )
+                            .clicked()
+                        {
+                            self.portrait_auto = false;
+                            self.portrait_recipe.style = style;
+                        }
                     }
                     ui.small("离线");
-                    ui.checkbox(&mut self.blind_portrait,"盲选").on_hover_text("试修出两档时，先隐去力度与推荐标记，自己看图选一版。不会记录偏好或发出请求。");
+                    if ui
+                        .add_enabled(!busy, egui::Button::new("导入偏好…"))
+                        .on_hover_text(
+                            "选取对照页导出的盲选评分或本机偏好。会替换当前记录，可撤销。",
+                        )
+                        .clicked()
+                    {
+                        if let Some(file) = rfd::FileDialog::new()
+                            .add_filter("偏好与盲选记录", &["json"])
+                            .pick_file()
+                        {
+                            match lumacore::ai::guided::portrait::Preferences::load(&file) {
+                                Ok(p) if p.choices > 0 => {
+                                    if self.persist_taste(p, true) {
+                                        self.taste_enabled = true;
+                                    }
+                                }
+                                Ok(_) => self.taste_notice = "没有有效选择，原有偏好未改变".into(),
+                                Err(e) => self.taste_notice = e,
+                            }
+                        }
+                    }
                 });
-                ui.horizontal_wrapped(|ui|{
-                ui.add(egui::Slider::new(&mut self.portrait_recipe.intensity,1..=100).text("力度"));
-                local=ui.add_enabled(has_photo&&!busy,egui::Button::new("分析并试修")).on_hover_text("无需输入指令。按每张脸的明暗、油光与纹理试算两种力度，手动调整过的非零参数保留。").clicked();
-            });
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(
+                        egui::Slider::new(&mut self.portrait_recipe.intensity, 1..=100)
+                            .text("力度"),
+                    );
+                    ui.checkbox(&mut self.blind_portrait, "盲选").on_hover_text(
+                        "随机显示两版。选择不写入照片，点“选中并记住”才会更新本机偏好。",
+                    );
+                    local = ui
+                        .add_enabled(has_photo && !busy, egui::Button::new("分析并试修"))
+                        .on_hover_text(
+                            "根据脸部测量与 NIMA 质量复核选择候选。保留手动设置的非零参数。",
+                        )
+                        .clicked();
+                });
+                if self.taste.choices > 0 || !self.taste_notice.is_empty() {
+                    ui.horizontal_wrapped(|ui| {
+                        if self.taste.choices > 0 {
+                            ui.checkbox(
+                                &mut self.taste_enabled,
+                                format!("使用偏好 · {} 次", self.taste.choices),
+                            );
+                            if ui
+                                .add_enabled(!busy, egui::Button::new("重置偏好"))
+                                .clicked()
+                            {
+                                self.persist_taste(Default::default(), true);
+                            }
+                        }
+                        if let Some(saved) = self.taste_undo.clone() {
+                            if ui
+                                .add_enabled(!busy, egui::Button::new("撤销上次偏好变更"))
+                                .clicked()
+                            {
+                                self.persist_taste(saved, false);
+                            }
+                        }
+                    });
+                    if !self.taste_notice.is_empty() {
+                        ui.small(&self.taste_notice);
+                    }
+                }
                 let chosen = self.photo().is_some_and(|p| !p.liquify.faces.is_empty());
                 ui.small(if chosen {
                     "按已启用的人物分别调整，跳过失效与不匹配的目标。"
@@ -179,6 +249,7 @@ impl App {
             ui.colored_label(pal.status_warn, &pending.plan.warning);
         }
         let portrait = pending.plan.portrait.is_some();
+        let compact = portrait && ui.ctx().screen_rect().height() < 785.;
         if pending.blind.is_some() {
             ui.label(
                 RichText::new("A / B 盲选")
@@ -186,16 +257,16 @@ impl App {
                     .strong()
                     .color(pal.text_primary),
             );
-            ui.small("两种力度已随机排放。选中后再对照原图，不会直接应用。");
+            ui.small("两版已随机排列。选中后再对照原图，不会直接应用。");
         } else if pending.plan.can_compare_passes() {
             let mut first = pending.plan.turns.len() == 1;
-            ui.horizontal(|ui| {
-                ui.selectable_value(&mut first, true, if portrait { "轻修" } else { "首轮试修" });
-                ui.selectable_value(
-                    &mut first,
-                    false,
-                    if portrait { "标准" } else { "回看微调" },
-                );
+            let labels = pending
+                .plan
+                .portrait_labels()
+                .unwrap_or_else(|| ["首轮试修".into(), "回看微调".into()]);
+            ui.horizontal_wrapped(|ui| {
+                ui.selectable_value(&mut first, true, &labels[0]);
+                ui.selectable_value(&mut first, false, &labels[1]);
                 if portrait {
                     if ui.button("隐藏推荐 · 盲选").clicked() {
                         pending.blind = Some(crate::gui::AiPending::shuffle());
@@ -209,6 +280,7 @@ impl App {
                 pending.thumbs = None;
             }
         }
+        let mut omit = None;
         if let Some(meter) = pending.plan.portrait.as_ref() {
             let last = pending.zoom_face;
             if !meter.faces.iter().any(|f| Some(f.index) == last) {
@@ -223,12 +295,32 @@ impl App {
                         format!("人物 {}", f.index),
                     );
                 }
-                ui.weak("局部放大对照");
+                if here && pending.blind.is_none() && meter.comparison.is_some() {
+                    if let Some(n) = pending.zoom_face.filter(|_| meter.faces.len() > 1) {
+                        if ui
+                            .small_button("跳过此人")
+                            .on_hover_text("重新进行本机试修，保留该人物原有调整。")
+                            .clicked()
+                        {
+                            omit = Some(Some(n));
+                        }
+                    }
+                    if !self.omitted_faces.is_empty() && ui.small_button("恢复全选").clicked() {
+                        omit = Some(None);
+                    }
+                }
+                if meter.faces.len() == 1 && self.omitted_faces.is_empty() {
+                    ui.weak("局部放大对照");
+                }
             });
             if pending.zoom_face != last {
                 pending.loupe = egui::pos2(0.50, 0.47);
                 pending.thumbs = None;
             }
+        }
+        if let Some(n) = omit {
+            self.omit_from_trial(n);
+            return;
         }
         if pending.thumbs.is_none() {
             let pair = if let Some(left_light) = pending.blind {
@@ -290,7 +382,11 @@ impl App {
         if let Some([a, b]) = &pending.thumbs {
             let w = ((ui.available_width() - ui.spacing().item_spacing.x) * 0.5).max(80.);
             let limit = if portrait {
-                (ui.ctx().screen_rect().height() * 0.27).clamp(135., 236.)
+                if compact && pending.blind.is_none() {
+                    (ui.ctx().screen_rect().height() * 0.234).clamp(124., 175.)
+                } else {
+                    (ui.ctx().screen_rect().height() * 0.27).clamp(135., 236.)
+                }
             } else {
                 260.
             };
@@ -380,12 +476,37 @@ impl App {
                 reveal = ui.button("看推荐").clicked();
                 discard = ui.button("都不用").clicked();
             });
-            if choice.is_some() || reveal {
-                if let Some(light) = choice {
-                    pending.plan.select_pass(light);
+            let mut learn = None;
+            if !pending.vote_saved && here {
+                ui.horizontal_wrapped(|ui| {
+                    for (label, first) in
+                        [("选中并记住 A", left_light), ("选中并记住 B", !left_light)]
+                    {
+                        if ui.button(label).clicked() {
+                            learn = Some(first);
+                        }
+                    }
+                });
+                ui.small(
+                    "只保存 9 个偏好权重和选择次数。照片、路径、面部特征不写入偏好文件，可重置。",
+                );
+            }
+            if let Some(first) = learn {
+                self.record_portrait_choice(first);
+                choice = Some(first);
+            }
+            if let Some(pending) = self.ai_pending.as_mut() {
+                if choice.is_some() || reveal {
+                    if let Some(first) = choice {
+                        pending.plan.select_pass(first);
+                    } else if let Some(report) = pending.plan.portrait.as_ref() {
+                        if !report.suggested {
+                            pending.plan.select_pass(pending.plan.turns.len() != 1);
+                        }
+                    }
+                    pending.thumbs = None;
+                    pending.blind = None;
                 }
-                pending.thumbs = None;
-                pending.blind = None;
             }
             if discard {
                 self.approve_ai(false);
@@ -394,12 +515,14 @@ impl App {
         }
         widgets::darkbox_frame(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            ui.label(
-                RichText::new(pending.plan.note())
-                    .size(12.)
-                    .color(pal.text_primary)
-                    .strong(),
-            );
+            if !compact {
+                ui.label(
+                    RichText::new(pending.plan.note())
+                        .size(12.)
+                        .color(pal.text_primary)
+                        .strong(),
+                );
+            }
             if let Some(s) = pending.plan.portrait.as_ref() {
                 ui.horizontal_wrapped(|ui| {
                     ui.colored_label(
@@ -413,7 +536,24 @@ impl App {
                     );
                     ui.small(format!("检测 {} 人，调整 {} 人", s.detected, s.faces.len()));
                 });
-                egui::ScrollArea::vertical().max_height(137.).id_salt("portrait-diagnosis").show(ui,|ui|{
+                if pending.vote_saved || !self.taste_notice.is_empty() {
+                    ui.small(&self.taste_notice);
+                }
+                if let Some(review) = &s.comparison {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.small(format!(
+                            "已比较 {} 版 · {}",
+                            review.candidates, review.reasoning
+                        ));
+                    });
+                    if let (Some(a), Some(b)) = (review.before, review.after) {
+                        ui.small(format!("画面观感 {:.2} → {:.2}　技术质量 {:.2} → {:.2}",a.aesthetic,b.aesthetic,a.technical,b.technical))
+                            .on_hover_text("NIMA 对最多三张人脸附近的画面打分。范围 1–10，微小分差不参与决策。分数不评价人物长相。");
+                    } else if !review.notice.is_empty() {
+                        ui.small(&review.notice);
+                    }
+                }
+                egui::ScrollArea::vertical().max_height(if compact {57.}else{114.}).id_salt("portrait-diagnosis").show(ui,|ui|{
                     for f in s.faces.iter().filter(|f|pending.zoom_face.is_none_or(|id|f.index==id)) {
                         let (a,b)=(&f.before,&f.after);
                         ui.label(format!("#{}   面颊亮度 {:.0} → {:.0}   高光 {:.0} → {:.0}",f.index,a.median,b.median,a.highlight,b.highlight));
@@ -437,17 +577,19 @@ impl App {
                 .zip(pending.plan.turns.last().and_then(|t| t.stats.as_ref()))
             {
                 let risk = b.clipped_channels_pct - a.clipped_channels_pct;
-                ui.label(
-                    RichText::new(format!(
-                        "近黑 {:.2}% → {:.2}%   通道截断 {:.2}% → {:.2}%",
-                        a.shadows_pct,
-                        b.shadows_pct,
-                        a.clipped_channels_pct,
-                        b.clipped_channels_pct
-                    ))
-                    .size(11.5)
-                    .color(pal.text_secondary),
-                );
+                if !compact || risk > 1. {
+                    ui.label(
+                        RichText::new(format!(
+                            "近黑 {:.2}% → {:.2}%   通道截断 {:.2}% → {:.2}%",
+                            a.shadows_pct,
+                            b.shadows_pct,
+                            a.clipped_channels_pct,
+                            b.clipped_channels_pct
+                        ))
+                        .size(11.5)
+                        .color(pal.text_secondary),
+                    );
+                }
                 if risk > 1.0 {
                     ui.colored_label(
                         pal.status_warn,
@@ -528,13 +670,17 @@ impl App {
                 take = Some(false);
             }
             if ui
-                .add(
+                .add_enabled(
+                    !portrait || self.omitted_faces.is_empty(),
                     egui::Button::new(if portrait {
                         "保存自适应配方…"
                     } else {
                         "保存工具记录…"
                     })
                     .min_size(Vec2::new(102., 30.)),
+                )
+                .on_disabled_hover_text(
+                    "已排除部分人物。请先应用后保存工程，避免配方在其他照片中误选。",
                 )
                 .on_hover_text("保存操作与说明，不包含原图或照片路径。分人编号仅对应当前工程。")
                 .clicked()

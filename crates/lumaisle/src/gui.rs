@@ -321,6 +321,7 @@ pub(crate) struct AiPending {
     pub(crate) zoom_face:Option<usize>,
     /// Some(left_is_light) while the two recommendations are unlabeled.
     pub(crate) blind:Option<bool>,
+    pub(crate) vote_saved:bool,
     pub(crate) loupe:egui::Pos2,
 }
 
@@ -339,7 +340,7 @@ fn focus_group(panel: Option<&str>) -> Option<u8> {
         "图片图层" | "图层" => return Some(23),
         "选区点修" | "选区消除" | "换景" | "场景特效" => return Some(lumacore::groups::LOCAL_ADJUSTMENTS),
         "光影" | "光影重塑" => return Some(20),
-        "分人精修" | "生成式修复" => return Some(10),
+        "分人精修" | "生成式修复" | "手绘保护区" => return Some(10),
         "面部精修" => return Some(5),
         "背景虚化" | "镜头虚化" => return Some(4),
         _ => {}
@@ -1136,6 +1137,13 @@ pub(crate) struct App {
     pub(crate) ai_review: bool,
     pub(crate) portrait_recipe:lumacore::ai::guided::portrait::Recipe,
     pub(crate) blind_portrait:bool,
+    pub(crate) portrait_auto:bool,
+    pub(crate) omitted_faces:Vec<[f32;4]>,
+    pub(crate) taste:lumacore::ai::guided::portrait::Preferences,
+    taste_path:Option<PathBuf>,
+    pub(crate) taste_enabled:bool,
+    pub(crate) taste_undo:Option<lumacore::ai::guided::portrait::Preferences>,
+    pub(crate) taste_notice:String,
     pub(crate) ai_preview_first: bool,
     pub(crate) ai_send_preview: bool,
     pub(crate) ai_json_only: bool,
@@ -1293,7 +1301,7 @@ impl App {
             ai_compare_held: false,
             ai_compare_gen: 0,
             ai_dialog_rect: None,
-            panel_query: String::new(),
+            panel_query: if args.panel.as_deref()==Some("手绘保护区") { "手绘保护区".into() } else { String::new() },
             panel_search_focused: false,
             source_cache: crate::loader::SourceCache::new(),
             loader: crate::loader::PhotoLoader::with_update(Some(Arc::clone(&repaint_cb))),
@@ -1353,6 +1361,8 @@ impl App {
             ai_review: false,
             portrait_recipe:Default::default(),
             blind_portrait:args.panel.as_deref()==Some("人像盲选"),
+            portrait_auto:true,omitted_faces:Vec::new(),taste:Default::default(),taste_enabled:true,
+            taste_path:if cfg!(test){None}else{crate::runtime::taste_file()},taste_undo:None,taste_notice:String::new(),
             ai_preview_first: true,
             ai_send_preview: ai_cfg.with_image,
             ai_json_only: false,
@@ -1402,6 +1412,12 @@ impl App {
         }
         if let Some(kind)=crate::subscription::Portrait::from_panel(args.panel.as_deref()) {
             app.portrait_edit(kind,None);
+        }
+        if let Some(path)=app.taste_path.as_deref(){
+            match lumacore::ai::guided::portrait::Preferences::load(path){
+                Ok(taste)=>app.taste=taste,
+                Err(_)=>app.taste_notice="无法读取偏好文件，暂时只使用本机测量。".into(),
+            }
         }
         if let Some(path)=&args.review_plan {app.start_offline_trial(path.clone());}
         if matches!(args.panel.as_deref(),Some("本机人像"|"人像盲选")){app.local_trial(None);}
@@ -2393,14 +2409,61 @@ impl App {
         self.note("试修已应用。请核对生成选区和附件，尚未发送".into());
     }
 
+    pub(crate) fn persist_taste(&mut self,next:lumacore::ai::guided::portrait::Preferences,remember_undo:bool)->bool{
+        let result=self.taste_path.as_deref().ok_or_else(||"没有本机配置目录".to_string()).and_then(|path|next.save(path));
+        match result{
+            Ok(())=>{
+                self.taste_undo=remember_undo.then(||self.taste.clone());
+                self.taste=next;
+                self.taste_notice=format!("已保存至本机 · {} 次选择",self.taste.choices);
+                true
+            }
+            Err(e)=>{self.taste_notice=format!("偏好未保存。{e}");false}
+        }
+    }
+
+    pub(crate) fn record_portrait_choice(&mut self,first:bool){
+        let Some(p)=self.ai_pending.as_ref()else{return};
+        if !self.target_current(&p.target)||self.photo().is_none_or(|f|f.id!=p.target.photo_id)||
+           p.vote_saved||p.blind.is_none(){return;}
+        let mut next=self.taste.clone();
+        if let Err(e)=p.plan.remember_choice(&mut next,first){self.taste_notice=e;return;}
+        if self.persist_taste(next,true) {
+            self.taste_enabled=true;
+            if let Some(p)=self.ai_pending.as_mut(){p.vote_saved=true;}
+        }
+    }
+
     pub(crate) fn start_offline_trial(&mut self,path:PathBuf){
         self.local_trial(Some(path));
     }
 
     pub(crate) fn local_trial(&mut self,path:Option<PathBuf>){
+        if self.ai_running()||self.ai_pending.is_some(){return;}
+        self.omitted_faces.clear();
+        self.start_portrait_trial(path);
+    }
+
+    pub(crate) fn omit_from_trial(&mut self,index:Option<usize>){
+        let Some(p)=self.ai_pending.as_ref()else{return;};
+        if self.ai_running() || p.plan.portrait.is_none() || !self.target_current(&p.target)
+          || self.photo().is_none_or(|f|f.id!=p.target.photo_id){return;}
+        if let Some(n)=index{
+            let Some(b)=n.checked_sub(1).and_then(|i|p.plan.edits.liquify.faces.get(i))else{return;};
+            if p.plan.portrait.as_ref().is_none_or(|r| r.faces.len()<2 || !r.faces.iter().any(|v|v.index==n)) {return;}
+            self.omitted_faces.push(b.bbox);
+        } else { self.omitted_faces.clear(); }
+        self.ai_pending=None;
+        self.start_portrait_trial(None);
+    }
+
+    fn start_portrait_trial(&mut self,path:Option<PathBuf>){
         if self.layer_scope.is_some(){self.note("请先退出仅精调图层模式".into());return;}
         let recipe=self.portrait_recipe;
-        let label=if path.is_some(){"离线试修".to_string()}else{format!("本机人像 · {}",recipe.style.label())};
+        let automatic=self.portrait_auto;
+        let omitted=self.omitted_faces.clone();
+        let prefs=if self.taste_enabled {self.taste.clone()}else{Default::default()};
+        let label=if path.is_some(){"离线试修".to_string()}else if automatic{"本机人像 · 智能选档".to_string()}else{format!("本机人像 · {}",recipe.style.label())};
         if self.ai_running() || self.ai_pending.is_some(){return;}
         let Some(photo)=self.photo() else{self.note("请先打开照片".into());return};
         let target=AiTarget{photo_id:photo.id,recipe_gen:photo.recipe_gen,
@@ -2416,10 +2479,12 @@ impl App {
         self.note(format!("{label} · 正在分析当前画面…"));
         self.show_ai_controls=true;
         std::thread::spawn(move ||{
-            let result=lumacore::ai::guided::Session::prepare(options,Some(&base),&catalog)
-                .and_then(|session|match path{
+            let meter=path.as_deref().is_none_or(lumacore::ai::guided::uses_portrait_meter);
+            let session=if meter{lumacore::ai::guided::Session::prepare_portrait(options,&base,&catalog)}
+                else{lumacore::ai::guided::Session::prepare(options,Some(&base),&catalog)};
+            let result=session.and_then(|session|match path{
                     Some(path)=>session.replay_file(&path),
-                    None=>session.portrait(recipe,&cancel),
+                    None=>session.excluding_people(omitted).ranked_portrait(recipe,automatic,&prefs,&cancel),
                 });
             let _=sender.send(result);
             if let Some(ctx)=repaint.get(){ctx.request_repaint();}
@@ -2524,7 +2589,7 @@ impl App {
             if let Ok(plan)=result {
                 let zoom_face=plan.portrait.as_ref().and_then(|report|report.faces.first().map(|face|face.index));
                 let blind=(self.blind_portrait && plan.portrait_pair().is_some()).then(AiPending::shuffle);
-                self.ai_pending=Some(AiPending{target:task.target,plan,thumbs:None,zoom_face,blind,loupe:egui::pos2(0.50,0.47)});
+                self.ai_pending=Some(AiPending{target:task.target,plan,thumbs:None,zoom_face,blind,vote_saved:false,loupe:egui::pos2(0.50,0.47)});
                 self.show_ai_controls=true;
                 self.note("试修已完成，确认前保留现有照片".into());
                 return;

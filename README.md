@@ -1,23 +1,31 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 人像精修、RAW 调色和可撤销的 AI 工具调用</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/validation.md">测试记录</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/portrait-19.md">测试记录</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
-## 1.8 的三条修图路径
+## 1.9 的三条修图路径
 
-- **先看人像效果**　在「AI 修图 → 本机人像」选自然、明透或质感，点「分析并试修」。可逐人放大，勾选「盲选」后先比较两档力度，再看调整依据。全程离线，应用前保留原图。
-- **处理额纹、肤质与碎发**　在「人像 → 分人精修」开启遮挡保护，分别微调保纹匀肤、额纹与眼部细节。全局额纹工具也能处理合照。碎发清理会避开检测到的人脸、衣物及复杂背景。
-- **继续生成并回贴**　在「应用试修并继续生成」中选择换装、补发、修遮挡或换背景。核对附件后自行确认提交。成片可以回贴为独立图层，使用「图层精调」或「AI 只精调此图层」继续处理。
+- **按你喜欢的效果试修。** 在「AI 修图 → 本机人像」选择「自动」，程序会实际渲染自然、明透、质感三种风格，每种最多两档。可以逐人查看或跳过。盲选时点「选中并记住」才更新本机偏好，应用到照片还需单独确认。
+- **细修遮挡和碎发。** 在「人像 → 分人精修」按需保护手指、手掌、镜框和镜片。模型漏掉的饰品和手臂可以画入当前人物的「手绘保护区」。在「色彩 → 局部调色」用小范围的碎发选区处理细线，先放大看轮廓。
+- **换衣色或换款。** 局部衣服选区支持「只换衣色 · 保持原款」。从已导入的照片或本次服装参考图取色后，可在同组照片中沿用该色样。要换款或增加物体，可以用选装的本机生成功能，或在核对附件后使用订阅修图。选择本机独立图层时，生成后先检查，点「添加为独立图层」才写入工程。
 
-[查看 1.8 的用法、实测与限制](docs/portrait-18.md)　·　[逐项数据](docs/checks-18.json)
+[查看 1.9 的用法、实测和限制](docs/portrait-19.md)　·　[逐项数据](docs/checks-19.json)
+
+### 同一张底图上新增花瓶
+
+| 原始模式 | 新增物体模式 |
+| --- | --- |
+| ![原始模式的平滑色块](docs/lab/object-original.png) | ![新增物体模式生成的花瓶](docs/lab/object-vase.png) |
+
+两次都使用同一张 960 × 720 渐变底图、同一选区、相同提示词、种子 17 和 6 步快速采样。两版都只运行一轮。下载后打开 [本机生成对照页](docs/lab/objects.html)，可拖动分界线，另有杯子、玩具鸭和重试案例。
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.8.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.9.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
@@ -42,16 +50,17 @@
 
 ## 模型与校验
 
-Windows 便携版含 11 个辅助模型和 CPU 推理库。可选大模型按需下载。查看 [第三方说明](THIRD_PARTY.md) 和 [文件清单](tools/models.json)，按需运行下面的 PowerShell 命令。只做校验不会联网。
+Windows 便携版含 16 个辅助模型和 CPU 推理库。可选大模型按需下载。查看 [第三方说明](THIRD_PARTY.md) 和 [文件清单](tools/models.json)，按需运行下面的 PowerShell 命令。只做校验不会联网。
 
 ```powershell
 .\tools\Models.ps1
 .\tools\Models.ps1 -Group erase -Install
 .\tools\Models.ps1 -Group restore -Install
+.\tools\Models.ps1 -Group clothes -Install
 .\tools\Models.ps1 -Group studio -Install
 ```
 
-`erase` 用于智能消除，`restore` 用于生成式面部修复，`studio` 用于本地填充和扩图，后者另外需要约 2 GB 空间。仅在核对模型许可并需要该功能时执行对应的一行。脚本检查 SHA-256，不覆盖不一致的文件。
+`erase` 用于智能消除，`restore` 用于生成式面部修复，`clothes` 为可选的服装细分，`studio` 用于本地填充和扩图，后者另外需要约 2 GB 空间。仅在核对模型许可并需要该功能时执行对应的一行。脚本检查 SHA-256，不覆盖不一致的文件。
 
 ## 命令行
 
@@ -84,4 +93,4 @@ python tools/verify_portrait.py .\LumaIsle.exe
 
 ## 验证范围
 
-[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
+[1.9 实测](docs/portrait-19.md)记录了人像推荐、遮挡保护和本机生成。[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。

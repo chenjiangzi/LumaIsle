@@ -13,6 +13,23 @@ use std::sync::{
 
 pub mod portrait;
 
+/// A 1.8 recipe has no preview_edge marker. Preserve its 1100 px meter.
+pub fn uses_portrait_meter(path: &std::path::Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() > 1_000_000 {
+        return false;
+    }
+    std::fs::read(path)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .is_some_and(|v| {
+            v.pointer("/portrait/recipe").is_some()
+                && v.pointer("/portrait/preview_edge").and_then(Value::as_u64) == Some(1600)
+        })
+}
+
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Settings {
     pub review: bool,
@@ -186,13 +203,41 @@ impl Outcome {
         self.other.is_some()
     }
 
-    /// The order never depends on which variant the meter recommends.
+    fn portrait_options(&self) -> Option<(&portrait::Assessment, &portrait::Assessment)> {
+        let current = self.portrait.as_ref()?;
+        let other = self.other.as_ref()?.portrait.as_ref()?;
+        if self.turns.len() == 1 {
+            Some((current, other))
+        } else {
+            Some((other, current))
+        }
+    }
+
+    pub fn portrait_labels(&self) -> Option<[String; 2]> {
+        let (a, b) = self.portrait_options()?;
+        Some([a, b].map(|p| format!("{} · {}", p.recipe.style.label(), p.recipe.intensity)))
+    }
+
+    pub fn remember_choice(
+        &self,
+        prefs: &mut portrait::Preferences,
+        first: bool,
+    ) -> Result<(), String> {
+        let (a, b) = self.portrait_options().ok_or("没有可比较的人像方案")?;
+        if first {
+            prefs.remember(a, b)
+        } else {
+            prefs.remember(b, a)
+        }
+    }
+
+    /// The comparison order follows the two selectable variants, including
+    /// different styles with equal intensity. It never reveals the ranking.
     pub fn portrait_pair(&self) -> Option<(&ImageF, &ImageF)> {
+        self.portrait_options()?;
         let a = self.after.as_ref()?;
         let b = self.other.as_ref()?.image.as_ref()?;
-        let report = self.portrait.as_ref()?;
-        let other = self.other.as_ref()?.portrait.as_ref()?;
-        if report.recipe.intensity < other.recipe.intensity {
+        if self.turns.len() == 1 {
             Some((a, b))
         } else {
             Some((b, a))
@@ -350,13 +395,34 @@ pub struct Session<'a> {
     catalog: &'a Catalog,
     pub context: Context,
     only_layer: Option<usize>,
+    preview_edge: usize,
+    excluded_people: Vec<[f32; 4]>,
 }
 
 impl<'a> Session<'a> {
     pub fn prepare(
+        o: BatchOptions,
+        source: Option<&ImageF>,
+        catalog: &'a Catalog,
+    ) -> Result<Self, String> {
+        Self::prepare_at(o, source, catalog, 1100)
+    }
+
+    /// Retain small faces on wide group photos. A separate limit keeps
+    /// the preview size of network-assisted and ordinary replay paths stable.
+    pub fn prepare_portrait(
+        o: BatchOptions,
+        source: &ImageF,
+        catalog: &'a Catalog,
+    ) -> Result<Self, String> {
+        Self::prepare_at(o, Some(source), catalog, 1600)
+    }
+
+    fn prepare_at(
         mut o: BatchOptions,
         source: Option<&ImageF>,
         catalog: &'a Catalog,
+        max_preview: usize,
     ) -> Result<Self, String> {
         if o.params.local_layers.iter().any(|l| l.preview_mask) {
             return Err("请先关闭选区预览，再进行 AI 修图".into());
@@ -386,7 +452,7 @@ impl<'a> Session<'a> {
             } else {
                 (o.working_px.max(1) as usize).min(long)
             };
-            let im = original.fit_within(working.min(1100));
+            let im = original.fit_within(working.min(max_preview));
             scale = im.w.max(im.h) as f32 / working.max(1) as f32;
             #[cfg(feature = "ort")]
             {
@@ -403,7 +469,16 @@ impl<'a> Session<'a> {
             catalog,
             context,
             only_layer: None,
+            preview_edge: max_preview,
+            excluded_people: Vec::new(),
         })
+    }
+
+    /// A negative selection belongs to this preview only. Never transport
+    /// face geometry or a person's metadata to an external route.
+    pub fn excluding_people(mut self, excluded: Vec<[f32; 4]>) -> Self {
+        self.excluded_people = excluded;
+        self
     }
 
     /// Bind a request to one visible layer. This field is set by the local

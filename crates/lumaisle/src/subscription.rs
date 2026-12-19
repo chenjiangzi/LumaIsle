@@ -30,7 +30,7 @@ impl Stamp {
         Self{photo:photo.id,revisions:[photo.source_rev,photo.crop_rev,photo.recipe_gen],working,index}
     }
 
-    fn matches(self,app:&App)->bool {
+    pub(crate) fn matches(self,app:&App)->bool {
         app.photo().is_some_and(|p| self==Self::new(p,app.working_px,self.index)
             && self.index.is_none_or(|i| i<p.params.local_layers.len()))
     }
@@ -536,7 +536,7 @@ impl Desk {
         if let Some((output,preview))=&mut r.output {
             for warning in &r.warnings {ui.colored_label(pal.status_warn,warning);}
             if !r.task.full && !r.task.is_extend {
-                if r.refine.draw(ui,preview,&r.task,preview_h) {
+                if r.refine.draw(ui,preview,&r.task,r.previews.get_mut(2),preview_h) {
                     let path=r.downloaded.clone();
                     if let Some(path)=path{self.import(path);}
                     return;

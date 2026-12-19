@@ -2,7 +2,7 @@
 # Checks the bundled files by default. A download requires -Install.
 [CmdletBinding()]
 param(
-    [ValidateSet("core","erase","restore","studio")]
+    [ValidateSet("core","erase","restore","studio","clothes")]
     [string]$Group="core",
     [switch]$Install,
     [string]$Root=(Split-Path -Parent $PSScriptRoot)

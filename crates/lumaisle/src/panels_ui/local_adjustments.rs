@@ -116,7 +116,7 @@ impl App {
 
     pub(super) fn local_adjustments(&mut self, ui: &mut egui::Ui, query: &str) {
         if !query.is_empty() && !["局部调色", "蒙版", "径向光区", "线性渐变", "人物", "背景", "补光",
-            "全图", "选区点修", "选区消除", "换景", "换天空", "换背景", "局部改色", "色相", "不透明度", "透明抠图", "导出蒙版",
+            "全图", "局部碎发", "碎发", "细线", "肩袖", "手指", "衣色", "只换衣色", "选区点修", "选区消除", "换景", "换天空", "换背景", "局部改色", "色相", "不透明度", "透明抠图", "导出蒙版",
             "场景特效", "夕阳", "镜头光晕", "薄雾", "雨丝", "飘雪", "精细抠图", "精细人像", "精细背景", "发丝", "创成式填充", "扩图","订阅","chatgpt","gemini",
             "画笔蒙版", "擦除", "羽化", "曝光", "色温", "饱和度", "对比度", "高光", "阴影", "色调",
             "颜色范围", "亮度范围", "魔棒选区", "矩形选区", "椭圆选区", "套索选区", "边缘调整", "扩张", "收缩", "平滑",
@@ -147,6 +147,11 @@ impl App {
         if focus && self.focus_group.is_some() {
             header.scroll_to_me(Some(egui::Align::TOP));
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn draw_local_controls_for_test(&mut self, ui: &mut egui::Ui) {
+        self.local_controls(ui);
     }
 
     fn local_controls(&mut self, ui: &mut egui::Ui) {
@@ -289,11 +294,11 @@ impl App {
         }
         ui.ctx().data_mut(|d| d.insert_temp(selection, index));
         let mut mode = match next.action {
-            Action::Grade => 0, Action::Remove => 1, Action::Replace => 2, _ => 3,
+            Action::Grade => 0, Action::Remove => 1, Action::Replace => 2, Action::Strands => 4, _ => 3,
         };
         let choose_picture = || rfd::FileDialog::new().set_title("选择换景素材")
             .add_filter("图片", &["jpg","jpeg","png","webp","tif","tiff","bmp"]).pick_file();
-        if widgets::segmented_tabs(ui, &["调色","消除","换景","特效"], &mut mode) {
+        if widgets::segmented_tabs(ui, &["调色","消除","换景","特效","碎发"], &mut mode) {
             match mode {
                 0 => next.action = Action::Grade,
                 1 if lumacore::repair::inpaint_model().is_some() => next.action = Action::Remove,
@@ -302,10 +307,17 @@ impl App {
                     if next.backdrop.is_none() { next.backdrop = choose_picture(); }
                     if next.backdrop.is_some() { next.action = Action::Replace; }
                 }
+                4=>{
+                    if next.shape==Shape::Full {self.status="请使用画笔或小选区标记碎发，避免处理全图。".into();}
+                    else{next.action=Action::Strands;}
+                },
                 _ => next.action = Action::Sunset,
             }
         }
         match next.action {
+            Action::Strands=>{
+                ui.weak("在选区内修复深浅细线。建议仅涂划发丝附近，避开眉眼、耳饰与文字。用不透明度调节力度。");
+            }
             Action::Remove => {
                 ui.weak("消除选区会先合并再补全，需保留周边像素。");
             }
@@ -434,7 +446,32 @@ impl App {
                 }
             });
         }
-        if next != self.photos[self.current].params.local_layers[index] {
+        let mut fabric_slider=None;
+        if next.shape==Shape::Clothes && !next.invert && next.action==Action::Grade{
+            let old=next.fabric;
+            fabric_slider=crate::studio_ui::wardrobe_controls(ui,&mut next.fabric,"只换衣色 · 保持原款",crate::fabric_picker::Source::Photos(&self.photos,self.current));
+            if next.fabric.is_some() && old.is_none(){
+                next.protect_hands=lumacore::hands::available();
+                next.jacket=false;
+            }
+        }
+        if next.shape==Shape::Clothes && next.include_points.is_empty() && next.fabric.is_none() && !next.invert{
+            if ui.checkbox(&mut next.jacket,"扩到肩袖 · 仅单人照").on_hover_text("新增衣领或长袖时，把部分肩部和上臂加入衣物蒙版。请先检查蒙版，必要时用画笔修正。").changed() && next.jacket{
+                next.protect_hands=lumacore::hands::available();
+            }
+        }else{next.jacket=false;}
+        if next.shape==Shape::Clothes && next.jacket{
+            ui.small(if lumacore::local::wardrobe_model().is_some(){"精细衣物分区 · 先检查肩线与手部"}else{"基础衣物分区 · 可选装精细衣物模型"});
+        }
+        if next.protect_hands || lumacore::hands::available(){
+            ui.checkbox(&mut next.protect_hands,"保护手指与手掌").on_hover_text("在羽化和笔触之后排除已检测到的手部。适合衣物、头发和换景选区。");
+        }
+        if let Some(control)=fabric_slider {
+            #[cfg(test)]
+            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("fabric-test"), control.rect));
+            let discrete=!(control.dragged() || control.drag_started() || control.drag_stopped());
+            self.commit_layer(index,next.clone(),&control,discrete);
+        }else if next != self.photos[self.current].params.local_layers[index] {
             self.edit_current("修改局部蒙版", false, |p| p.params.local_layers[index] = next.clone());
         }
         ui.horizontal(|ui| {
@@ -499,7 +536,7 @@ impl App {
             });
             control!(opacity, "不透明度", 0., 100., TrackStyle::Standard);
             if next.action != Action::Grade {
-                if next.action != Action::Remove {
+                if !matches!(next.action,Action::Remove|Action::Strands) {
                     control!(zoom, "缩放", 100., 300., TrackStyle::Standard);
                     if matches!(next.action, Action::Replace | Action::Sunset | Action::Flare) {
                         control!(offset_x, "水平位置", 0., 100., TrackStyle::Standard);

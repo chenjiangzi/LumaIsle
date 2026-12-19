@@ -13,6 +13,7 @@ pub enum Action {
     #[default]
     Grade,
     Remove,
+    Strands,
     Replace,
     Sunset,
     Flare,
@@ -39,7 +40,7 @@ impl Effect {
         let y = clamp01(layer.offset_y / 100.);
         let zoom = layer.zoom.clamp(100., 300.) / 100.;
         Ok(match layer.action {
-            Action::Grade | Action::Remove => None,
+            Action::Grade | Action::Remove | Action::Strands => None,
             Action::Replace => {
                 let path = layer.backdrop.clone().ok_or("未选择换景素材，请选择本地图片")?;
                 let src = ImageLayer { path, ..Default::default() }.source()?;

@@ -132,7 +132,7 @@ impl Guide {
             Portrait::Occlusion=>(Shape::Brush,false,1.,0.8),
             Portrait::Background=>(Shape::Matte,true,2.,2.),
         };
-        Self{kind,source,layer:LocalLayer{shape,invert,edge_feather:edge,..Default::default()},
+        Self{kind,source,layer:LocalLayer{shape,invert,edge_feather:edge,protect_hands:kind==Portrait::Outfit && lumacore::hands::available(),..Default::default()},
             bounds:None,marked:false,single:false,marks:Vec::new(),tool:usize::from(shape==Shape::Brush),radius,
             zoom:1.,center:Pos2::new(0.5,0.5),drag:Vec::new()}
     }
@@ -159,6 +159,7 @@ impl Guide {
 
     fn set_single(&mut self,enabled:bool){
         self.single=enabled;
+        if enabled{self.layer.jacket=false;}
         self.tool=if enabled {3}else{0};
         self.layer.include_points.clear();
         self.layer.exclude_points.clear();
@@ -203,6 +204,12 @@ impl Guide {
         let brush=self.layer.shape==Shape::Brush;
         if matches!(self.layer.shape,Shape::Clothes|Shape::Matte){
             let clothing=self.kind==Portrait::Outfit;
+            if clothing && !self.single && self.layer.shape==Shape::Clothes {
+                ui.checkbox(&mut self.layer.jacket,"扩到肩袖 · 仅单人照").on_hover_text("需要增加外套、衣领或袖子时启用。会扩大生成范围，请在发送前查看蒙版。");
+            }
+            if clothing && (lumacore::hands::available() || self.layer.protect_hands){
+                ui.checkbox(&mut self.layer.protect_hands,"保护手指与手掌").on_hover_text("只在本机定位。密集遮挡或未识别时，请在提交前放大核对蒙版。");
+            }
             ui.horizontal_wrapped(|ui|{
                 if ui.selectable_label(!self.single,if clothing{"全部衣物"}else{"保留全部人物"}).clicked() && self.single {
                     self.set_single(false);

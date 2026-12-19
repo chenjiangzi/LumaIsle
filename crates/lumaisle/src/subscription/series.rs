@@ -210,7 +210,7 @@ impl EdgeEditor{
     pub fn commit(&mut self){self.applied=self.current.clone();}
     pub fn dirty(&self)->bool{self.current!=self.applied || !self.path.is_empty()}
 
-    pub fn draw(&mut self,ui:&mut egui::Ui,preview:&mut Preview,task:&Task,h:f32)->bool{
+    pub fn draw(&mut self,ui:&mut egui::Ui,preview:&mut Preview,task:&Task,source:Option<&mut Preview>,h:f32)->bool{
         let mut apply=false;
         ui.horizontal_wrapped(|ui|{
             ui.label("回图匹配");
@@ -218,6 +218,9 @@ impl EdgeEditor{
                 .on_hover_text("在未选中的背景取样，只校正回图里的整体色偏和亮度偏移，不改变保护区。");
             if ui.small_button("自动匹配").clicked(){self.current.match_light=85;}
         });
+        let clothing=source.filter(|_|task.reference==Some(ReferenceKind::Outfit))
+            .map(|p|(&p.frame,&mut p.texture));
+        crate::studio_ui::fabric_controls(ui,&mut self.current.fabric,crate::fabric_picker::Source::Outfit(clothing));
         ui.horizontal_wrapped(|ui|{
             ui.label("边缘融合");
             ui.add(egui::Slider::new(&mut self.current.amount,0..=100).suffix("%"));

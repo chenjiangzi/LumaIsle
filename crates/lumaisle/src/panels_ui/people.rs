@@ -1,5 +1,7 @@
 //! Per-face recipes belong to the photo and keep their own geometry and history.
 use eframe::egui;
+#[path="face_guard.rs"]
+mod face_guard;
 use lumacore::people::{EyeReference, FaceEdit};
 use crate::{gui::App, widgets::{self, TrackStyle}};
 
@@ -14,7 +16,7 @@ struct BlinkSource {
 
 impl App {
     pub(super) fn individual_faces(&mut self, ui:&mut egui::Ui, query:&str) {
-        if !query.is_empty() && !["分人精修","单人","多人","生成式人像修复","发缝补全","保纹匀肤","额纹减淡","遮挡保护","磨皮","提亮","油光",
+        if !query.is_empty() && !["分人精修","单人","多人","生成式人像修复","发缝补全","保纹匀肤","额纹减淡","遮挡保护","手绘保护区","手指与掌心保护","镜框与镜片保护","磨皮","提亮","油光",
             "头发反重力","发顶蓬松","两侧蓬松","发际线填补","发量","补刘海","补缺发","hair_lift","hair_sides","hairline_fill",
             "闭眼修复","参考睁眼","眼睛开合","自然微笑","牙齿齐整","牙齿细节","双下巴","下颌褶痕",
             "blink_repair","eye_open","smile","teeth_even","teeth_detail","chin_crease",
@@ -30,6 +32,11 @@ impl App {
         if reset && count>0 {
             self.edit_current("复位所有分人精修",false,|p|p.liquify.faces.clear());
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn draw_shield_for_test(&mut self, ui:&mut egui::Ui) {
+        self.person_controls(ui);
     }
 
     fn person_controls(&mut self, ui:&mut egui::Ui) {
@@ -95,10 +102,10 @@ impl App {
         if let Some(i)=paused {
             ui.weak("构图已变，旧人脸设置已暂停。可撤销裁切或重新绑定。");
             if let Some((_,bbox))=found {
-                if current.is_none() && ui.button(format!("将旧人物 {} 绑定到当前脸",i+1)).clicked() {
+                if current.is_none() && ui.button(format!("重新绑定人物 {} 并清除旧保护笔触",i+1)).clicked() {
                     self.edit_current("重新绑定人物",false,|p|{
                         let old=&mut p.liquify.faces[i];
-                        old.frame=crop;old.bbox=bbox;old.paused=false;
+                        old.frame=crop;old.bbox=bbox;old.paused=false;old.shield.clear();
                     });
                     return;
                 }
@@ -130,6 +137,25 @@ impl App {
                     }
                 }};
             }
+            widgets::sub_label(ui,"人物保护",None);
+            if ui.add_enabled(lumacore::local::segmentation_model().is_some()||edit.protect_occlusion,
+                egui::Checkbox::new(&mut edit.protect_occlusion,"遮挡保护 · 手部与头发"))
+                .on_hover_text("使用人脸局部语义蒙版保护遮挡物。若发际线、眼镜附近的效果偏弱，可取消并放大复核。").changed(){
+                changed=true;discrete=true;action="遮挡保护";
+            }
+            if (lumacore::hands::available() || edit.protect_hands)
+                && ui.checkbox(&mut edit.protect_hands,"手指与掌心保护").on_hover_text("按 21 个手部关键点保护面前的手。用于面部精修，无法覆盖所有物品和手臂。").changed(){
+                changed=true;discrete=true;action="手部保护";
+            }
+            if (lumacore::eyewear::available() || edit.protect_glasses)
+                && ui.checkbox(&mut edit.protect_glasses,"镜框与镜片保护")
+                    .on_hover_text("仅在人脸两侧均识别到可靠镜片时保护眼镜。侧脸、无框眼镜或强反光可用手绘保护区补充。").changed(){
+                changed=true;discrete=true;action="眼镜保护";
+            }
+            if face_guard::editor(ui,&self.photos[self.current],&mut edit,self.panel_query.contains("手绘")){
+                changed=true;discrete=true;action="手绘人物保护";
+            }
+            if self.panel_query.contains("手绘") { return; }
             widgets::sub_label(ui,"五官细节",None);
             slider!(smile,"自然微笑",-100.);
             slider!(eye_open,"眼睛开合",0.);
@@ -203,11 +229,6 @@ impl App {
                 ui.weak("沿用原有发丝纹理。小脸、遮挡或无可用发丝时可能无变化。");
             } else { ui.weak("缺少 selfie_multiclass.onnx"); }
             widgets::sub_label(ui,"肤质与光影",None);
-            if ui.add_enabled(lumacore::local::segmentation_model().is_some()||edit.protect_occlusion,
-                egui::Checkbox::new(&mut edit.protect_occlusion,"遮挡保护 · 手部与头发"))
-                .on_hover_text("使用人脸局部语义蒙版保护遮挡物。若发际线、眼镜附近的效果偏弱，可取消并放大复核。").changed(){
-                changed=true;discrete=true;action="遮挡保护";
-            }
             slider!(smooth,"柔和磨皮",0.);
             slider!(pore_balance,"保纹匀肤",0.);
             slider!(forehead_lines,"额纹减淡",0.);

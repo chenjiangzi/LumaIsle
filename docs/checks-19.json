@@ -1,0 +1,2950 @@
+{
+  "version": "1.9.0",
+  "scope": "Public camera photographs, processed locally. Group counts include event photographs. Subject grouping uses public captions and rosters. No raw photos, model profiles, embeddings or face locations.",
+  "unique": 106,
+  "chinese_subject": 58,
+  "multiple_people": 40,
+  "new_since_18": 83,
+  "long_side_at_least_4000": 78,
+  "native": {
+    "evaluated": 106,
+    "edited": 75,
+    "unchanged": 31,
+    "people": 128,
+    "groups": 30,
+    "styles": {
+      "natural": 54,
+      "airy": 14,
+      "editorial": 7
+    },
+    "outside_face_rectangles": 0
+  },
+  "preview_1800": {
+    "evaluated": 106,
+    "edited": 75,
+    "unchanged": 31,
+    "people": 129,
+    "groups": 30,
+    "styles": {
+      "natural": 54,
+      "airy": 14,
+      "editorial": 7
+    },
+    "outside_face_rectangles": 0
+  },
+  "outcome_comparison": {
+    "same_render_decision": 106,
+    "different_person_count": [
+      "t16"
+    ],
+    "different_style": [
+      "p15",
+      "w03",
+      "w42",
+      "t18"
+    ],
+    "different_style_or_strength": [
+      "n02",
+      "n07",
+      "p38",
+      "p15",
+      "w03",
+      "w05",
+      "w14",
+      "w42",
+      "t16",
+      "t18",
+      "t24"
+    ]
+  },
+  "exact_replays": {
+    "native": 75,
+    "preview_1800": 75,
+    "prior_18": 45,
+    "fixed_styles": 48
+  },
+  "preference_tests": {
+    "profiles": "simulated; no human ratings assumed",
+    "images": 12,
+    "choices_reproduced": 24,
+    "quality_checks": 15,
+    "technical_down_after_blur": 15,
+    "technical_down_after_darkening": 13,
+    "median_abs_aesthetic_shift": 0.00612,
+    "conversion_max_error": 5.066394805908203e-07
+  },
+  "protection": {
+    "eyewear": {
+      "photos": 29,
+      "faces": 51,
+      "changed_by_guard": 16,
+      "restored_in_boxes": 368240
+    },
+    "brush": {
+      "cases": 7,
+      "changes_without": 64812,
+      "changes_when_shielded": 0,
+      "eraser_exact": true
+    },
+    "hand_checks": [
+      {
+        "id": "w21",
+        "before": 6720,
+        "remaining": 0
+      },
+      {
+        "id": "w22",
+        "before": 2441,
+        "remaining": 67
+      },
+      {
+        "id": "w27",
+        "before": 3503,
+        "remaining": 198
+      },
+      {
+        "id": "n01",
+        "before": 432,
+        "remaining": 432
+      },
+      {
+        "id": "n13",
+        "before": 435,
+        "remaining": 294
+      },
+      {
+        "id": "p01",
+        "before": 2295,
+        "remaining": 305
+      },
+      {
+        "id": "n05",
+        "before": 1242,
+        "remaining": 1242
+      },
+      {
+        "id": "p11",
+        "before": 8433,
+        "remaining": 8433
+      }
+    ]
+  },
+  "thin_line_checks": [
+    {
+      "id": "p01",
+      "outside": 0,
+      "global_contrast_reduction": 40.02,
+      "local_contrast_reduction": 56.21
+    },
+    {
+      "id": "p31",
+      "outside": 0,
+      "global_contrast_reduction": 70.08,
+      "local_contrast_reduction": 78.47
+    },
+    {
+      "id": "p09",
+      "outside": 0,
+      "global_contrast_reduction": 52.12,
+      "local_contrast_reduction": 48.76
+    },
+    {
+      "id": "p39",
+      "outside": 0,
+      "global_contrast_reduction": 37.56,
+      "local_contrast_reduction": 58.4
+    },
+    {
+      "id": "n06",
+      "outside": 0,
+      "global_contrast_reduction": 8.45,
+      "local_contrast_reduction": 71.63
+    },
+    {
+      "id": "n05",
+      "outside": 0,
+      "global_contrast_reduction": 66.5,
+      "local_contrast_reduction": 57.18
+    },
+    {
+      "id": "p11",
+      "outside": 0,
+      "global_contrast_reduction": 1.47,
+      "local_contrast_reduction": 0.57
+    }
+  ],
+  "bright_surface_stress": {
+    "id": "p11",
+    "regions": "lettering, lettering, cheek highlight, neck highlight",
+    "earlier": [
+      83,
+      61,
+      50,
+      53
+    ],
+    "final": [
+      4,
+      0,
+      1,
+      0
+    ]
+  },
+  "fabric": {
+    "bundled": {
+      "images": 10,
+      "target": "2D3E61",
+      "amount": 80,
+      "mean_absolute_channel_distance_of_median_before": 63.17,
+      "after": 20.5,
+      "face_centres_changed": 0,
+      "outside": 0
+    },
+    "extra_clothing_model": {
+      "images": 10,
+      "target": "2D3E61",
+      "amount": 80,
+      "mean_absolute_channel_distance_of_median_before": 63.17,
+      "after": 20.5,
+      "face_centres_changed": 0,
+      "outside": 0
+    }
+  },
+  "sleeve_expansion": {
+    "positive": 9,
+    "skipped_group": 6,
+    "skipped_other": 1
+  },
+  "generation": {
+    "insert": [
+      {
+        "case": "apple",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "duck",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "mug",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "orange",
+        "requested_seed": 17,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 17,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "vase17",
+        "requested_seed": 17,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 17,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "vase17x",
+        "requested_seed": 17,
+        "steps": 9,
+        "fast": false,
+        "attempts": 1,
+        "seed": 17,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "vase42",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      }
+    ],
+    "retry": [
+      {
+        "case": "neutral",
+        "requested_seed": 17,
+        "steps": 5,
+        "fast": true,
+        "attempts": 2,
+        "seed": 17,
+        "warning": true,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "soft",
+        "requested_seed": 19,
+        "steps": 4,
+        "fast": true,
+        "attempts": 2,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      }
+    ],
+    "outfits": [
+      {
+        "case": "outfit-c01",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "outfit-n05",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "outfit-n06",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      },
+      {
+        "case": "outfit-p31",
+        "requested_seed": 42,
+        "steps": 6,
+        "fast": true,
+        "attempts": 1,
+        "seed": 42,
+        "warning": false,
+        "outside": 0,
+        "reopen": 1
+      }
+    ],
+    "matched_pair": [
+      {
+        "case": "vase-old",
+        "requested_seed": 17,
+        "seed": 17,
+        "steps": 6,
+        "fast": true,
+        "mode": false,
+        "warning": true,
+        "attempts": 1,
+        "outside": 0,
+        "reopen": 1,
+        "hash": "a1a4233c673d4e2ea85360abafcfb02860f2e4c1c497088f7f054c2e9b209ade"
+      },
+      {
+        "case": "vase17",
+        "requested_seed": 17,
+        "seed": 17,
+        "steps": 6,
+        "fast": true,
+        "mode": true,
+        "warning": false,
+        "attempts": 1,
+        "outside": 0,
+        "reopen": 1,
+        "hash": "e8746d997ffa1ac7b5ef5056284009d6827562f4235639db479c1f689dd2ffa4"
+      }
+    ]
+  },
+  "samples": [
+    {
+      "id": "c01",
+      "source": "https://commons.wikimedia.org/wiki/File:Peng%2C_Jin_-_2018_GPF.jpg",
+      "license": "CC BY-SA 3.0",
+      "size": [
+        3648,
+        5472
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 2,
+        "changed": 303630,
+        "max_channel_delta": 6,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 2,
+        "changed": 32977,
+        "max_channel_delta": 6,
+        "outside": 0
+      }
+    },
+    {
+      "id": "c02",
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5392,
+        3592
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 2,
+        "changed": 47674,
+        "max_channel_delta": 3,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 2,
+        "changed": 5129,
+        "max_channel_delta": 2,
+        "outside": 0
+      }
+    },
+    {
+      "id": "c03",
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5392,
+        3592
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 27332,
+        "max_channel_delta": 7,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 3033,
+        "max_channel_delta": 7,
+        "outside": 0
+      }
+    },
+    {
+      "id": "c04",
+      "source": "https://commons.wikimedia.org/wiki/File:2012_WFSC_02d_270_Sui_Wenjing_Han_Cong.JPG",
+      "license": "CC BY-SA 3.0",
+      "size": [
+        1730,
+        2590
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 可见皮肤不足 · 检测框 2 · 眼间距太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 可见皮肤不足 · 检测框 2 · 眼间距太小"
+      }
+    },
+    {
+      "id": "c05",
+      "source": "https://commons.wikimedia.org/wiki/File:Skate_Canada_2023_-_Wang_%26_Liu-RD_01.jpg",
+      "license": "CC BY 4.0",
+      "size": [
+        4272,
+        2848
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 2,
+        "changed": 106959,
+        "max_channel_delta": 16,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 2,
+        "changed": 18984,
+        "max_channel_delta": 12,
+        "outside": 0
+      }
+    },
+    {
+      "id": "c06",
+      "source": "https://commons.wikimedia.org/wiki/File:Chinese_Team.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4716,
+        3116
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 脸部太小 · 检测框 2 · 眼间距太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 脸部太小 · 检测框 2 · 眼间距太小"
+      }
+    },
+    {
+      "id": "c07",
+      "source": "https://commons.wikimedia.org/wiki/File:TFBOYS_%28%E7%8E%8B%E4%BF%8A%E5%87%AF-%E7%8E%8B%E6%BA%90-%E6%98%93%E7%83%8A%E5%8D%83%E7%8E%BA%29_1.jpg",
+      "license": "CC BY 2.5",
+      "size": [
+        3000,
+        1911
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 4,
+        "changed": 29601,
+        "max_channel_delta": 10,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 4,
+        "changed": 10774,
+        "max_channel_delta": 10,
+        "outside": 0
+      }
+    },
+    {
+      "id": "c08",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_Curling_W_2010.jpg",
+      "license": "CC BY 2.0",
+      "size": [
+        3888,
+        2592
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 脸部太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 脸部太小"
+      }
+    },
+    {
+      "id": "c09",
+      "source": "https://commons.wikimedia.org/wiki/File:So_Long%2C_My_Son_-_press_conference-2227.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5365,
+        3018
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 30617,
+        "max_channel_delta": 24,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 3446,
+        "max_channel_delta": 25,
+        "outside": 0
+      }
+    },
+    {
+      "id": "c10",
+      "source": "https://commons.wikimedia.org/wiki/File:20171021%E2%80%94%E2%80%94BEJ48_Team_E%E5%B9%BF%E5%B7%9E%E5%B7%A1%E6%BC%94%E7%AC%AC%E4%B8%80%E5%9C%BA_2.jpg",
+      "license": "CC BY 2.5",
+      "size": [
+        3000,
+        2000
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "editorial",
+        "amount": 36,
+        "targets": 1,
+        "changed": 23941,
+        "max_channel_delta": 6,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "editorial",
+        "amount": 36,
+        "targets": 1,
+        "changed": 8162,
+        "max_channel_delta": 6,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g01",
+      "source": "https://commons.wikimedia.org/wiki/File:Barack_Obama_family_portrait_2011.jpg",
+      "license": "美国公有领域",
+      "size": [
+        4096,
+        2731
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 315258,
+        "max_channel_delta": 10,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 59759,
+        "max_channel_delta": 9,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g07",
+      "source": "https://images.nasa.gov/details/iss075e0085733",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 2,
+        "changed": 345506,
+        "max_channel_delta": 9,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 2,
+        "changed": 17241,
+        "max_channel_delta": 9,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g14",
+      "source": "https://images.nasa.gov/details/S83-29016",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        6832,
+        5466
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 5,
+        "changed": 679406,
+        "max_channel_delta": 26,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 5,
+        "changed": 47408,
+        "max_channel_delta": 26,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n01",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_WTTC2016_2.jpg",
+      "license": "CC BY-SA 2.5",
+      "size": [
+        2159,
+        3238
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 可见皮肤不足"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 可见皮肤不足"
+      }
+    },
+    {
+      "id": "n02",
+      "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_WTTC2014_1.jpg",
+      "license": "CC BY-SA 2.5",
+      "size": [
+        6048,
+        4032
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 81899,
+        "max_channel_delta": 4,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 8235,
+        "max_channel_delta": 7,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n03",
+      "source": "https://commons.wikimedia.org/wiki/File:Boyang_Jin_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 脸部太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 脸部太小"
+      }
+    },
+    {
+      "id": "n04",
+      "source": "https://commons.wikimedia.org/wiki/File:Ruiyang_ZHANG_of_China_at_the_2026_Winter_Olympics_by_YantsImages_06.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 138999,
+        "max_channel_delta": 5,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 6631,
+        "max_channel_delta": 5,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n05",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei-9522.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5464,
+        7285
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 1593115,
+        "max_channel_delta": 8,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 92200,
+        "max_channel_delta": 8,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n06",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-5.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        3571,
+        5356
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 46781,
+        "max_channel_delta": 2,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 5276,
+        "max_channel_delta": 2,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n07",
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi-63357.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        2471,
+        3294
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 1,
+        "changed": 136230,
+        "max_channel_delta": 4,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "editorial",
+        "amount": 36,
+        "targets": 1,
+        "changed": 30193,
+        "max_channel_delta": 2,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n08",
+      "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_WTTC2016_1.jpg",
+      "license": "CC BY-SA 2.5",
+      "size": [
+        4184,
+        2810
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "n09",
+      "source": "https://commons.wikimedia.org/wiki/File:Chen_Meng_ACTTC2016_1.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        3888,
+        2592
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 80964,
+        "max_channel_delta": 9,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 17244,
+        "max_channel_delta": 10,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n10",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei-9313.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        2375,
+        3561
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 451832,
+        "max_channel_delta": 8,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 116087,
+        "max_channel_delta": 8,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n11",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-7.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        3016,
+        4524
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "n12",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_the_82nd_Venice_Film_Festival.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5339,
+        8009
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 1061404,
+        "max_channel_delta": 25,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 53645,
+        "max_channel_delta": 24,
+        "outside": 0
+      }
+    },
+    {
+      "id": "n13",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_WTTC2016_3.jpg",
+      "license": "CC BY-SA 2.5",
+      "size": [
+        2235,
+        3353
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "n14",
+      "source": "https://commons.wikimedia.org/wiki/File:Ruiyang_ZHANG_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 眼间距太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 眼间距太小"
+      }
+    },
+    {
+      "id": "p01",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_2026_Busan_International_Film_Festival.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        4000,
+        6000
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 704293,
+        "max_channel_delta": 8,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 63608,
+        "max_channel_delta": 8,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p02",
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi-63339.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        4812,
+        3609
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 191625,
+        "max_channel_delta": 5,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 26891,
+        "max_channel_delta": 5,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p05",
+      "source": "https://commons.wikimedia.org/wiki/File:Zeiss_Loxia_85mm_F2.4_sample_portrait_image_%28Expelliarmus%2C_37934608055%29.jpg",
+      "license": "CC BY 2.0",
+      "size": [
+        5989,
+        3369
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "试修没有可见改善或纹理风险偏高，已保留当前照片"
+      },
+      "preview_1800": {
+        "held": "试修没有可见改善或纹理风险偏高，已保留当前照片"
+      }
+    },
+    {
+      "id": "p06",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing-3206.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        7285,
+        5464
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 791338,
+        "max_channel_delta": 2,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 48984,
+        "max_channel_delta": 2,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p07",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing-3213.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5450,
+        5464
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 832658,
+        "max_channel_delta": 2,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 89193,
+        "max_channel_delta": 2,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p09",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing%2C_2023.jpg",
+      "license": "CC BY-SA 3.0",
+      "size": [
+        2976,
+        3436
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 258030,
+        "max_channel_delta": 13,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 70525,
+        "max_channel_delta": 13,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p11",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_the_2026_Toronto_International_Film_Festival.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        4672,
+        7008
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 1,
+        "changed": 99811,
+        "max_channel_delta": 8,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 1,
+        "changed": 6519,
+        "max_channel_delta": 8,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p12",
+      "source": "https://commons.wikimedia.org/wiki/File:DSC_8761_a_woman_with_long_hair_smiling_at_the_camera_%2854319980562%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        6048,
+        4024
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "p17",
+      "source": "https://commons.wikimedia.org/wiki/File:Jackie_Chan_at_the_2025_Locarno_Film_Festival_10.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        7563,
+        5044
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "p18",
+      "source": "https://commons.wikimedia.org/wiki/File:Wang_Jingchun-2121.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        3654,
+        3061
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 1,
+        "changed": 903067,
+        "max_channel_delta": 6,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 1,
+        "changed": 220451,
+        "max_channel_delta": 6,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p21",
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi-63352.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        3508,
+        3508
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 65,
+        "targets": 1,
+        "changed": 403720,
+        "max_channel_delta": 16,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 65,
+        "targets": 1,
+        "changed": 105994,
+        "max_channel_delta": 15,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p25",
+      "source": "https://commons.wikimedia.org/wiki/File:Zhao_Tao_at_82nd_Venice_International_Film_Festival-2.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        3549,
+        5324
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "p31",
+      "source": "https://commons.wikimedia.org/wiki/File:Chen_Yao_at_Berlinale_2025.jpg",
+      "license": "CC BY-SA 3.0",
+      "size": [
+        2412,
+        2933
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 236788,
+        "max_channel_delta": 10,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 90349,
+        "max_channel_delta": 10,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p34",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_WTTC2016_6.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4902,
+        3268
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "p35",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-4.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        3571,
+        5356
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 28072,
+        "max_channel_delta": 3,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 3113,
+        "max_channel_delta": 3,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p38",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_WTTC2014_2.jpg",
+      "license": "CC BY-SA 2.5",
+      "size": [
+        6048,
+        4032
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 121701,
+        "max_channel_delta": 4,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 22532,
+        "max_channel_delta": 8,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p39",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_2026_Busan_International_Film_Festival_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        4000,
+        4998
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 692027,
+        "max_channel_delta": 9,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 89770,
+        "max_channel_delta": 8,
+        "outside": 0
+      }
+    },
+    {
+      "id": "x16",
+      "source": "https://commons.wikimedia.org/wiki/File:Gray-haired_man_portrait_%28Unsplash%29.jpg",
+      "license": "CC0 1.0",
+      "size": [
+        5760,
+        3840
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 357056,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 34915,
+        "max_channel_delta": 12,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p04",
+      "source": "https://commons.wikimedia.org/wiki/File:Donald_Trump_official_portrait.jpg",
+      "license": "美国公有领域",
+      "size": [
+        2250,
+        2850
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 554656,
+        "max_channel_delta": 10,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 221081,
+        "max_channel_delta": 9,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p13",
+      "source": "https://commons.wikimedia.org/wiki/File:DSC_6352_Smiling_man_in_a_green_t-shirt_looks_up_at_the_camera_with_sunglasses_resting_on_his_head_and_a_watch_on_his_wrist.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        6048,
+        4024
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "p14",
+      "source": "https://commons.wikimedia.org/wiki/File:Street_portrait_of_a_bearded_man_with_long_hair_and_sunglasses%2C_S%C3%A3o_Paulo.jpg",
+      "license": "CC0 1.0",
+      "size": [
+        2891,
+        1923
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 338356,
+        "max_channel_delta": 13,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 131537,
+        "max_channel_delta": 12,
+        "outside": 0
+      }
+    },
+    {
+      "id": "p15",
+      "source": "https://commons.wikimedia.org/wiki/File:Woman_smiling_in_the_nature_%281%29.jpg",
+      "license": "CC BY 2.0",
+      "size": [
+        3000,
+        5064
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 84167,
+        "max_channel_delta": 6,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 11070,
+        "max_channel_delta": 12,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g02",
+      "source": "https://images.nasa.gov/details/jsc2025e041955",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        5714,
+        7143
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 4,
+        "changed": 314020,
+        "max_channel_delta": 13,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 4,
+        "changed": 19597,
+        "max_channel_delta": 13,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g05",
+      "source": "https://images.nasa.gov/details/jsc2019e066953",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        6301,
+        5041
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 3,
+        "changed": 114422,
+        "max_channel_delta": 4,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 3,
+        "changed": 9138,
+        "max_channel_delta": 4,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g08",
+      "source": "https://images.nasa.gov/details/iss073e0814466",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 2,
+        "changed": 151861,
+        "max_channel_delta": 8,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 2,
+        "changed": 7044,
+        "max_channel_delta": 7,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g09",
+      "source": "https://images.nasa.gov/details/jsc2019e022584_alt",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        7099,
+        5679
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 378249,
+        "max_channel_delta": 11,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 24854,
+        "max_channel_delta": 10,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g10",
+      "source": "https://images.nasa.gov/details/iss074e0777356",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 2,
+        "changed": 314303,
+        "max_channel_delta": 7,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 2,
+        "changed": 14885,
+        "max_channel_delta": 7,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g11",
+      "source": "https://images.nasa.gov/details/iss075e0085495",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        5504,
+        8256
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 3,
+        "changed": 1044038,
+        "max_channel_delta": 13,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "editorial",
+        "amount": 65,
+        "targets": 3,
+        "changed": 48649,
+        "max_channel_delta": 13,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g12",
+      "source": "https://images.nasa.gov/details/iss074e0604611",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 243884,
+        "max_channel_delta": 3,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 11650,
+        "max_channel_delta": 3,
+        "outside": 0
+      }
+    },
+    {
+      "id": "g13",
+      "source": "https://images.nasa.gov/details/iss073e0886423",
+      "license": "NASA 媒体使用指南",
+      "size": [
+        8256,
+        5504
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 2,
+        "changed": 657923,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 2,
+        "changed": 31132,
+        "max_channel_delta": 11,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w01",
+      "source": "https://commons.wikimedia.org/wiki/File:Wenjing_Sui_and_Cong_Han_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5392,
+        3592
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 眼间距太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 眼间距太小"
+      }
+    },
+    {
+      "id": "w02",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC_2017.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4772,
+        3181
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。仅远处的较小人物可识别，请手选主角后再试 · 检测框 1 · 眼间距太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。仅远处的较小人物可识别，请手选主角后再试 · 检测框 1 · 眼间距太小"
+      }
+    },
+    {
+      "id": "w03",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC2017_4.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4215,
+        2810
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 70886,
+        "max_channel_delta": 10,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 13001,
+        "max_channel_delta": 9,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w04",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC2017_3.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        3822,
+        2548
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 32297,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 7163,
+        "max_channel_delta": 11,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w05",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_WTTC2016_1.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4527,
+        3018
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 204746,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 3,
+        "changed": 20493,
+        "max_channel_delta": 7,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w09",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_WTTC2016_2.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4836,
+        3224
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 181577,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 25559,
+        "max_channel_delta": 11,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w10",
+      "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_WTTC2016_2.jpg",
+      "license": "CC BY-SA 2.5",
+      "size": [
+        3715,
+        2477
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 106340,
+        "max_channel_delta": 15,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 24880,
+        "max_channel_delta": 14,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w12",
+      "source": "https://commons.wikimedia.org/wiki/File:Yong_Mei-2197.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        3058,
+        4077
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 819562,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 160448,
+        "max_channel_delta": 11,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w14",
+      "source": "https://commons.wikimedia.org/wiki/File:Lee_Joo_Young%2C_Han_Shuai_and_Fan_Bingbing%2C_2023.jpg",
+      "license": "CC BY-SA 3.0",
+      "size": [
+        6417,
+        3533
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 3,
+        "changed": 366632,
+        "max_channel_delta": 6,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 3,
+        "changed": 41974,
+        "max_channel_delta": 10,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w18",
+      "source": "https://commons.wikimedia.org/wiki/File:Shu_Qi_at_the_2025_Cannes_Film_Festival_04.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        4650,
+        6509
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 1691313,
+        "max_channel_delta": 18,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 131508,
+        "max_channel_delta": 17,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w20",
+      "source": "https://commons.wikimedia.org/wiki/File:Bi_Gan_awardee_interview_at_2025_Cannes_Film_Festival.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        4606,
+        3578
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 40753,
+        "max_channel_delta": 2,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 6324,
+        "max_channel_delta": 2,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w21",
+      "source": "https://commons.wikimedia.org/wiki/File:DFC_1494_Thoughtful_and_relaxed_a_man_rests_his_chin_on_his_hand_while_gazing_into_the_distance_in_a_cozy_softly_lit_setting.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5568,
+        3712
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 2611285,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 274948,
+        "max_channel_delta": 12,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w22",
+      "source": "https://commons.wikimedia.org/wiki/File:Man_stands_alone_with_closed_eyes%2C_holding_head_with_hand.jpg",
+      "license": "CC BY 2.0",
+      "size": [
+        4024,
+        6048
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "w23",
+      "source": "https://commons.wikimedia.org/wiki/File:The_artist%27s_face_behind_his_hand.jpg",
+      "license": "Public domain",
+      "size": [
+        4031,
+        3839
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "w27",
+      "source": "https://commons.wikimedia.org/wiki/File:%E3%83%9D%E3%83%BC%E3%82%BA_%288015494162%29.jpg",
+      "license": "CC BY 2.0",
+      "size": [
+        5202,
+        3465
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "w31",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_ATTC2017_1.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4363,
+        2909
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "w32",
+      "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_WTTC2014_2.jpg",
+      "license": "CC BY-SA 2.5",
+      "size": [
+        6048,
+        4032
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。仅远处的较小人物可识别，请手选主角后再试 · 检测框 1 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。仅远处的较小人物可识别，请手选主角后再试 · 检测框 1 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "w34",
+      "source": "https://commons.wikimedia.org/wiki/File:Chen_Meng_ATTC2017_9.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4390,
+        2927
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 65,
+        "targets": 1,
+        "changed": 147109,
+        "max_channel_delta": 20,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 65,
+        "targets": 1,
+        "changed": 24770,
+        "max_channel_delta": 20,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w35",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_ATTC2017_8.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        1966,
+        2949
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 40950,
+        "max_channel_delta": 14,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 15487,
+        "max_channel_delta": 14,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w39",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_ACTTC2016_11.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4258,
+        2838
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 111861,
+        "max_channel_delta": 13,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 19926,
+        "max_channel_delta": 12,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w40",
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_ACTTC2016_1.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        5184,
+        3456
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳"
+      }
+    },
+    {
+      "id": "w41",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_ATTC2017_139.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        3872,
+        2581
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "w42",
+      "source": "https://commons.wikimedia.org/wiki/File:Liu_Guoliang_WTTC2016.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4620,
+        3080
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 175596,
+        "max_channel_delta": 19,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 25655,
+        "max_channel_delta": 19,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w43",
+      "source": "https://commons.wikimedia.org/wiki/File:Fang_Bo_Liu_Guoliang_WTTC2016.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        3750,
+        2500
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 90179,
+        "max_channel_delta": 11,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 20817,
+        "max_channel_delta": 11,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w44",
+      "source": "https://commons.wikimedia.org/wiki/File:Liu_Guoliang_ATTC2017.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4297,
+        2865
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 175923,
+        "max_channel_delta": 11,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 30966,
+        "max_channel_delta": 10,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w45",
+      "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_Liu_Guoliang_WTTC2016_3.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4687,
+        3125
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 眼间距太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 眼间距太小"
+      }
+    },
+    {
+      "id": "w46",
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Jike_Liu_Guoliang_ATTC2017_7.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        3472,
+        2315
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 脸部太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 侧脸或网格定位不稳 · 检测框 2 · 脸部太小"
+      }
+    },
+    {
+      "id": "w47",
+      "source": "https://commons.wikimedia.org/wiki/File:China_MNT_WTTC2016_6.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4588,
+        3059
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 4,
+        "changed": 290670,
+        "max_channel_delta": 16,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 4,
+        "changed": 44658,
+        "max_channel_delta": 15,
+        "outside": 0
+      }
+    },
+    {
+      "id": "w48",
+      "source": "https://commons.wikimedia.org/wiki/File:Wang_Chuqin_ACTTC2016_1.jpeg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        3061,
+        2041
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 49782,
+        "max_channel_delta": 7,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 17640,
+        "max_channel_delta": 7,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t01",
+      "source": "https://commons.wikimedia.org/wiki/File:Woman_in_Eyeglasses_%288%29.jpg",
+      "license": "CC0",
+      "size": [
+        4000,
+        6000
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 351254,
+        "max_channel_delta": 6,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 31604,
+        "max_channel_delta": 6,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t03",
+      "source": "https://commons.wikimedia.org/wiki/File:Woman_in_Eyeglasses_%286%29.jpg",
+      "license": "CC0",
+      "size": [
+        3264,
+        4912
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 343901,
+        "max_channel_delta": 21,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 46206,
+        "max_channel_delta": 21,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t04",
+      "source": "https://commons.wikimedia.org/wiki/File:Woman_in_Eyeglasses_%282%29.jpg",
+      "license": "CC0",
+      "size": [
+        2810,
+        4215
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 468246,
+        "max_channel_delta": 5,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 84724,
+        "max_channel_delta": 5,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t05",
+      "source": "https://commons.wikimedia.org/wiki/File:Young_woman_wearing_dark_eyeglasses.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        2336,
+        3504
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "t07",
+      "source": "https://commons.wikimedia.org/wiki/File:Woman_in_Eyeglasses_%289%29.jpg",
+      "license": "CC0",
+      "size": [
+        3790,
+        5685
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 曝光或遮挡需人工判断"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 曝光或遮挡需人工判断"
+      }
+    },
+    {
+      "id": "t08",
+      "source": "https://commons.wikimedia.org/wiki/File:Woman_in_Eyeglasses_%285%29.jpg",
+      "license": "CC0",
+      "size": [
+        3456,
+        5184
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 280851,
+        "max_channel_delta": 6,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 34489,
+        "max_channel_delta": 7,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t09",
+      "source": "https://commons.wikimedia.org/wiki/File:Johnnie_To.jpg",
+      "license": "CC BY 2.0",
+      "size": [
+        3194,
+        2134
+      ],
+      "multi": false,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "airy",
+        "amount": 65,
+        "targets": 1,
+        "changed": 511709,
+        "max_channel_delta": 20,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 65,
+        "targets": 1,
+        "changed": 162665,
+        "max_channel_delta": 20,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t11",
+      "source": "https://commons.wikimedia.org/wiki/File:Wong_Kar-Wai_%28Berlin_Film_Festival_2013%29.jpg",
+      "license": "CC BY 3.0",
+      "size": [
+        2948,
+        2211
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "editorial",
+        "amount": 36,
+        "targets": 2,
+        "changed": 30723,
+        "max_channel_delta": 2,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "editorial",
+        "amount": 36,
+        "targets": 2,
+        "changed": 12504,
+        "max_channel_delta": 3,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t16",
+      "source": "https://commons.wikimedia.org/wiki/File:ESEAP_Strategy_Summit_-_Group_photo_with_2030_shining_glasses.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5184,
+        3456
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 5,
+        "changed": 85693,
+        "max_channel_delta": 8,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 6,
+        "changed": 8325,
+        "max_channel_delta": 5,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t18",
+      "source": "https://commons.wikimedia.org/wiki/File:Group_photo_of_members.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        4032,
+        3024
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 6,
+        "changed": 207956,
+        "max_channel_delta": 13,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 6,
+        "changed": 41230,
+        "max_channel_delta": 12,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t19",
+      "source": "https://commons.wikimedia.org/wiki/File:Participants_group_photo_2.0.jpg",
+      "license": "CC0",
+      "size": [
+        4032,
+        3024
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 8,
+        "changed": 359902,
+        "max_channel_delta": 17,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 8,
+        "changed": 71387,
+        "max_channel_delta": 17,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t20",
+      "source": "https://commons.wikimedia.org/wiki/File:Group_Selfie_-_Sunset.jpg",
+      "license": "CC BY-SA 4.0",
+      "size": [
+        5592,
+        3389
+      ],
+      "multi": true,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未检测到人脸，保留原有编辑"
+      },
+      "preview_1800": {
+        "held": "未检测到人脸，保留原有编辑"
+      }
+    },
+    {
+      "id": "t21",
+      "source": "https://commons.wikimedia.org/wiki/File:M._Night_Shyamalan_%2843657100041%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        5760,
+        3840
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 546628,
+        "max_channel_delta": 15,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 53096,
+        "max_channel_delta": 14,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t22",
+      "source": "https://commons.wikimedia.org/wiki/File:Stan_Lee_%284842277484%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4752,
+        3168
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 曝光或遮挡需人工判断"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 曝光或遮挡需人工判断"
+      }
+    },
+    {
+      "id": "t23",
+      "source": "https://commons.wikimedia.org/wiki/File:Stephen_Root_%285977516006%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4752,
+        3168
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 477943,
+        "max_channel_delta": 19,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 68081,
+        "max_channel_delta": 19,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t24",
+      "source": "https://commons.wikimedia.org/wiki/File:Lenny_Kravitz_by_Gage_Skidmore.jpg",
+      "license": "CC BY-SA 3.0",
+      "size": [
+        2676,
+        3168
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 460239,
+        "max_channel_delta": 10,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 158159,
+        "max_channel_delta": 19,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t25",
+      "source": "https://commons.wikimedia.org/wiki/File:Stan_Lee_%284842306420%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4752,
+        3168
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 800017,
+        "max_channel_delta": 20,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 36,
+        "targets": 1,
+        "changed": 115111,
+        "max_channel_delta": 20,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t26",
+      "source": "https://commons.wikimedia.org/wiki/File:Muscles_Glasses_%287492061654%29.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        4752,
+        3168
+      ],
+      "multi": false,
+      "documented_chinese_subject": false,
+      "native": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 309827,
+        "max_channel_delta": 12,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "airy",
+        "amount": 36,
+        "targets": 1,
+        "changed": 44939,
+        "max_channel_delta": 13,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t29",
+      "source": "https://commons.wikimedia.org/wiki/File:%E5%BC%A0%E7%BB%A7%E7%A7%91%E5%9C%A8%E8%A7%82%E6%88%98_2016%E5%85%A8%E5%9B%BD%E4%B9%92%E4%B9%93%E7%90%83%E9%94%A6%E6%A0%87%E8%B5%9B_%E8%BE%BD%E5%AE%81%E9%9E%8D%E5%B1%B1.jpg",
+      "license": "CC BY-SA 2.0",
+      "size": [
+        3888,
+        2592
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 364976,
+        "max_channel_delta": 18,
+        "outside": 0
+      },
+      "preview_1800": {
+        "style": "natural",
+        "amount": 65,
+        "targets": 1,
+        "changed": 78473,
+        "max_channel_delta": 18,
+        "outside": 0
+      }
+    },
+    {
+      "id": "t30",
+      "source": "https://commons.wikimedia.org/wiki/File:2012_Summer_Olympics_Men%27s_Team_Table_Tennis_Final_5.jpg",
+      "license": "CC BY 2.0",
+      "size": [
+        3872,
+        2592
+      ],
+      "multi": true,
+      "documented_chinese_subject": true,
+      "native": {
+        "held": "未找到可安全调整的目标。检测框 1 · 眼间距太小 · 检测框 2 · 脸部太小"
+      },
+      "preview_1800": {
+        "held": "未找到可安全调整的目标。检测框 1 · 眼间距太小 · 检测框 2 · 脸部太小"
+      }
+    }
+  ]
+}

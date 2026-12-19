@@ -1,0 +1,19 @@
+{
+  "params": {
+    "local_layers": [
+      {
+        "shape": "rectangle",
+        "outline": [
+          [
+            30,
+            24
+          ],
+          [
+            72,
+            75
+          ]
+        ]
+      }
+    ]
+  }
+}

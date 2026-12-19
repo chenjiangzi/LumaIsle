@@ -23,12 +23,14 @@ pub mod face_restore;
 #[cfg(feature="ort")]
 pub mod face_match;
 pub mod eyes;
+pub mod eyewear;
 pub mod facemesh;
 pub mod onnx;
 pub mod filters;
 pub mod grade;
 pub mod groups;
 pub mod hair;
+pub mod hands;
 mod hair_fill;
 pub mod hsl;
 pub mod image;

@@ -667,7 +667,9 @@
     #[test]
     fn face_recipes_keep_per_person_history_and_do_not_follow_copy_paste() {
         let mut app = app_with_two_photos();
-        let left = lumacore::people::FaceEdit { bbox: [0.08,0.18,0.37,0.72], smooth:45., ..Default::default() };
+        let left = lumacore::people::FaceEdit { bbox: [0.08,0.18,0.37,0.72], smooth:45., protect_hands:true,
+            shield:vec![lumacore::local::BrushStroke{points:vec![[12.,45.],[50.,56.]],radius:5.,feather:12.,erase:false}],
+            ..Default::default() };
         let right = lumacore::people::FaceEdit { bbox: [0.56,0.21,0.36,0.66], lips:58., ..Default::default() };
         app.edit_current("人物一",false,|p|p.liquify.faces.push(left.clone()));
         app.edit_current("人物二",false,|p|p.liquify.faces.push(right.clone()));
@@ -2335,6 +2337,95 @@
     }
 
     #[test]
+    fn fabric_drag_and_shield_stroke_each_require_one_undo() {
+        for shield in [false, true] {
+            let mut app = app_with_two_photos();
+            let ctx = egui::Context::default();
+            let id = egui::Id::new(if shield {"shield-test"} else {"fabric-test"});
+            if shield {
+                app.panel_query = "手绘保护区".into();
+                app.photos[0].liquify.faces.push(lumacore::people::FaceEdit {
+                    bbox: [0.3,0.2,0.32,0.4], brighten: 35., ..Default::default()
+                });
+            } else {
+                app.photos[0].params.local_layers.push(lumacore::local::LocalLayer {
+                    shape: lumacore::local::Shape::Clothes,
+                    fabric: Some(lumacore::studio::Fabric::default()), ..Default::default()
+                });
+            }
+            let orig = app.photos[0].snapshot("起始");
+            let mut time = 0.;
+            let mut frame = |events| {
+                time += 0.15;
+                let mut inputs = raw_input_with(time,events);
+                inputs.screen_rect=Some(egui::Rect::from_min_size(egui::Pos2::ZERO,egui::vec2(440.,5200.)));
+                let _ = ctx.run(inputs, |c| {
+                    egui::CentralPanel::default().show(c, |ui| {
+                        if shield {app.draw_shield_for_test(ui);}
+                        else {app.draw_local_controls_for_test(ui);}
+                    });
+                });
+                ctx.data(|d| d.get_temp::<egui::Rect>(id)).expect("editing surface")
+            };
+            frame(vec![]);
+            let rect = frame(vec![]);
+            let start = egui::pos2(rect.left()+15.,rect.center().y);
+            let end = start+egui::vec2(50.,0.);
+            let event = |pos,pressed| egui::Event::PointerButton {
+                pos,button:egui::PointerButton::Primary,pressed,modifiers:egui::Modifiers::default(),
+            };
+            frame(vec![egui::Event::PointerMoved(start),event(start,true)]);
+            for t in [0.3,0.7,1.] {
+                frame(vec![egui::Event::PointerMoved(start.lerp(end,t))]);
+            }
+            frame(vec![event(end,false)]);
+            assert_eq!(app.photos[0].history.len(),1,"shield={shield}");
+            if shield {
+                let strokes=&app.photos[0].liquify.faces[0].shield;
+                assert_eq!(strokes.len(),1);
+                assert!(strokes[0].points.len()>=2);
+            } else {
+                assert_ne!(app.photos[0].params.local_layers[0].fabric,Some(lumacore::studio::Fabric::default()));
+            }
+            app.do_undo();
+            assert!(orig.same_as(&app.photos[0].snapshot("已撤销")));
+        }
+    }
+
+    #[test]
+    fn generated_layer_waits_for_approval_and_rejects_stale_photos() {
+        let mut app = app_with_two_photos();
+        let ctx = egui::Context::default();
+        let queue = |app: &mut App| {
+            let stamp = crate::subscription::Stamp::new(&app.photos[0], app.working_px, None);
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/lumaisle.png");
+            let output = lumacore::studio::Generation {
+                merged: path.clone(), layer: Some(path), warning: Some("检查生成内容"),
+                attempts: 2, seed_used: 42, object_mode: true,
+            };
+            let frame = egui::ColorImage::from_rgb([1,1], &[90,80,70]);
+            app.preview_studio_layer(&ctx,stamp,frame,output);
+        };
+        queue(&mut app);
+        assert!(app.photos[0].history.is_empty());
+        app.current = 1;
+        app.accept_studio_layer(&ctx);
+        assert!(app.photos.iter().all(|p| p.params.image_layers.is_empty()));
+        app.current = 0;
+        queue(&mut app);
+        app.photos[0].recipe_gen += 1;
+        app.accept_studio_layer(&ctx);
+        assert!(app.photos[0].params.image_layers.is_empty());
+        queue(&mut app);
+        app.accept_studio_layer(&ctx);
+        app.accept_studio_layer(&ctx);
+        assert_eq!(app.photos[0].history.len(), 1);
+        assert_eq!(app.photos[0].params.image_layers.len(), 1);
+        app.do_undo();
+        assert!(app.photos[0].params.image_layers.is_empty());
+    }
+
+    #[test]
     fn ai_trial_requires_approval_and_rejects_changed_sources(){
         let mut app=app_with_two_photos();
         queue_ai_edits(&mut app);
@@ -2374,6 +2465,86 @@
         app.undo_ai();
         assert_eq!(app.photos[0].params,Params::default());
         app.shutdown();
+    }
+
+    #[test]
+    fn preference_save_undo_and_reset_stay_separate_from_the_edit_history(){
+        let mut app=app_with_two_photos();
+        let temp=std::env::temp_dir().join(format!("LumaIsle-pref-{}",std::process::id()));
+        let f=temp.join("p.json");
+        assert!(app.taste_path.is_none());
+        app.taste_path=Some(f.clone());
+        let p=lumacore::ai::guided::portrait::Preferences::from_ballots(
+            r#"[{"A":"自然","B":"质感","choice":"B","sample":"not-persisted"}]"#.as_bytes()).unwrap();
+        assert!(app.persist_taste(p.clone(),true));
+        assert_eq!(p,lumacore::ai::guided::portrait::Preferences::load(&f).unwrap());
+        assert!(!std::fs::read_to_string(&f).unwrap().contains("not-persisted"));
+        assert!(app.persist_taste(Default::default(),true));
+        assert_eq!(app.taste.choices,0);
+        assert!(app.persist_taste(app.taste_undo.clone().unwrap(),false));
+        assert_eq!(app.taste,p);
+        assert!(app.photos[0].history.is_empty());
+        assert!(!app.ai_running());
+        app.shutdown();
+        std::fs::remove_file(&f).unwrap();
+        let _=std::fs::remove_dir(temp);
+    }
+
+    #[test]
+    #[ignore="requires the packaged CPU models and a locally supplied two-person photograph"]
+    fn actual_portrait_blind_vote_skip_and_restore(){
+        let sample=std::env::var_os("LUMAISLE_QA_PORTRAIT").expect("set a two-person local fixture");
+        let mut app=App::new_with_paths(&GuiArgs::default(),Arc::default(),None,None);
+        let (photo,source)=Photo::open(app.alloc_photo_id(),std::path::Path::new(&sample)).unwrap();
+        app.source_cache.insert(photo.path.clone(),source);
+        app.photos.push(photo);app.current=0;
+        let snapshot=app.photos[0].liquify.clone();
+        let dir=std::env::temp_dir().join(format!("LumaIsle-ballots-{}",std::process::id()));
+        let file=dir.join("preference.json");
+        app.taste_path=Some(file.clone());
+        let wait=|app:&mut App|{
+            let limit=std::time::Instant::now()+Duration::from_secs(115);
+            while app.ai_running() && std::time::Instant::now()<limit{
+                app.ai_poll();
+                std::thread::sleep(Duration::from_millis(12));
+            }
+            assert!(app.ai_pending.is_some(),"{}",app.status);
+            assert!(!app.ai_running());
+        };
+        app.blind_portrait=true;
+        app.local_trial(None);
+        wait(&mut app);
+        let pending=app.ai_pending.as_ref().unwrap();
+        assert_eq!(pending.plan.portrait.as_ref().unwrap().faces.len(),2);
+        assert!(pending.blind.is_some() && pending.plan.portrait_pair().is_some());
+        assert!(pending.plan.portrait.as_ref().unwrap().comparison.as_ref().unwrap().after.is_some());
+        app.approve_ai(true);
+        assert!(app.ai_pending.is_some());
+        assert_eq!(app.photos[0].liquify,snapshot);
+        app.record_portrait_choice(true);app.record_portrait_choice(true);
+        assert_eq!(app.taste.choices,1);
+        assert!(file.is_file());
+        let p=app.ai_pending.as_mut().unwrap();
+        let first=p.plan.portrait_labels().unwrap()[0].clone();
+        p.plan.select_pass(true);p.blind=None;
+        let report=p.plan.portrait.as_ref().unwrap();
+        assert_eq!(first,format!("{} · {}",report.recipe.style.label(),report.recipe.intensity));
+        let original=p.plan.edits.liquify.faces[0].bbox;
+        app.blind_portrait=false;
+        app.omit_from_trial(Some(1));wait(&mut app);
+        let edits=&app.ai_pending.as_ref().unwrap().plan.edits.liquify.faces;
+        assert_eq!(edits.len(),1);
+        assert!(!edits[0].matches(original));
+        app.omit_from_trial(None);wait(&mut app);
+        assert_eq!(app.ai_pending.as_ref().unwrap().plan.portrait.as_ref().unwrap().faces.len(),2);
+        app.approve_ai(true);
+        assert_eq!(app.photos[0].liquify.faces.len(),2);
+        app.undo_ai();
+        assert_eq!(app.photos[0].liquify,snapshot);
+        assert_eq!(app.taste.choices,1);
+        app.shutdown();
+        std::fs::remove_file(file).unwrap();
+        let _=std::fs::remove_dir(dir);
     }
 
     #[test]
