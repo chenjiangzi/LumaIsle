@@ -1,0 +1,44 @@
+{
+  "turns": [
+    {
+      "actions": [
+        {
+          "name": "adjust_photo",
+          "arguments": {
+            "params": {
+              "saturation_c": -11,
+              "contrast_c": 7,
+              "highlight_c": -20,
+              "black_c": 5,
+              "cg_shadows_h": 82,
+              "cg_shadows_s": 13,
+              "cg_midtones_h": 47,
+              "cg_midtones_s": 5
+            }
+          }
+        },
+        {
+          "name": "grade_region",
+          "arguments": {
+            "shape": "face_skin",
+            "invert": false,
+            "params": {
+              "temperature": 7
+            }
+          }
+        },
+        {
+          "name": "grade_region",
+          "arguments": {
+            "shape": "person",
+            "invert": true,
+            "params": {
+              "temperature": -7,
+              "saturation": -5
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

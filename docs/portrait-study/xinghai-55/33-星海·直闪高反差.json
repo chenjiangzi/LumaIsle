@@ -1,0 +1,43 @@
+{
+  "turns": [
+    {
+      "actions": [
+        {
+          "name": "adjust_photo",
+          "arguments": {
+            "params": {
+              "contrast_c": 17,
+              "highlight_c": -25,
+              "black_c": 7,
+              "shadow_c": -3,
+              "light_clarity": 8,
+              "effects_grain_amount": 4
+            }
+          }
+        },
+        {
+          "name": "grade_region",
+          "arguments": {
+            "shape": "person",
+            "invert": false,
+            "params": {
+              "exposure": 7,
+              "highlights": -12
+            }
+          }
+        },
+        {
+          "name": "grade_region",
+          "arguments": {
+            "shape": "person",
+            "invert": true,
+            "params": {
+              "exposure": -12,
+              "saturation": -8
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

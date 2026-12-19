@@ -1,0 +1,426 @@
+{
+  "episodes": 654,
+  "features": "17亮度/反差/彩度与8组色相信号，标准化后K-means",
+  "k": 22,
+  "seed": 20261220,
+  "clusters": [
+    {
+      "cluster": 1,
+      "count": 27,
+      "representative_episodes": [
+        437,
+        118,
+        491,
+        321,
+        374
+      ],
+      "titles": [
+        "【每日审美提升】 自然光人像的机位与站位心法|luizclas",
+        "【每日审美提升】Day 119 潮流人像 |g_q.star1",
+        "【每日审美提升】霓虹灯下的胶片街头|fujigraphy__",
+        "日系氛围，治愈系写真YYDS| photo_muu_ni",
+        "【每日审美提升】随性与真实：室内自然光下的生活感人像拍摄技巧|yuki_ringraphy"
+      ],
+      "mean_luminance": 89.29
+    },
+    {
+      "cluster": 2,
+      "count": 17,
+      "representative_episodes": [
+        96,
+        239,
+        651,
+        340,
+        272
+      ],
+      "titles": [
+        "【每日审美提升】Day 97 秋色初显 |daniel_casson",
+        "【每日审美提升】Day 240 英伦风情|daniel_casson",
+        "【每日审美提升】秋冬的胶片褪色感|photo_muu_ni",
+        "如何用光影与噪点打造“电影胶片感”人像|g_q.star1",
+        "【每日审美提升】Day 273 荒野之息|daniel_casson"
+      ],
+      "mean_luminance": 122.25
+    },
+    {
+      "cluster": 3,
+      "count": 16,
+      "representative_episodes": [
+        413,
+        442,
+        345,
+        12,
+        95
+      ],
+      "titles": [
+        "【每日审美提升】逆光人像三步走，氛围感直接拉满|_tai_III",
+        "【每日审美提升】  用胶片感色彩，把普通场景拍出电影感|notch0225",
+        "【每日审美提升】打造电影感阳光人像：光影塑造与后期调色秘籍|photo_muu_ni",
+        "【每日审美提升】Day 12 罗马假日 | 滨田英明",
+        "【每日审美提升】Day 96 夏天结束了 |lisa_arima"
+      ],
+      "mean_luminance": 137.39
+    },
+    {
+      "cluster": 4,
+      "count": 49,
+      "representative_episodes": [
+        486,
+        574,
+        65,
+        538,
+        208
+      ],
+      "titles": [
+        "【每日审美提升】胶片油润色彩|samalive",
+        "【每日审美提升】日式胶片人像|photo_muu_ni",
+        "【每日审美提升】Day 66 油润质感 |samalive",
+        "【每日审美提升】街头日常感写真人像|_miphotographic_",
+        "【每日审美提升】Day 209 人景融合|hiro_photograph"
+      ],
+      "mean_luminance": 116.5
+    },
+    {
+      "cluster": 5,
+      "count": 32,
+      "representative_episodes": [
+        520,
+        341,
+        385,
+        579,
+        552
+      ],
+      "titles": [
+        "【每日审美提升】日式青蓝环境感人像|iwakurashiori",
+        "如何利用逆光打造梦幻光晕与情绪|photo_muu_ni",
+        "【每日审美提升】逆光也能很温柔：高位光下的人像勾边与曝光控制|hiro_photograph",
+        "【每日审美提升】白平衡的运用|ig_water",
+        "【每日审美提升】日式胶片日常感|doi_natsumi_"
+      ],
+      "mean_luminance": 161.08
+    },
+    {
+      "cluster": 6,
+      "count": 20,
+      "representative_episodes": [
+        236,
+        320,
+        404,
+        575,
+        235
+      ],
+      "titles": [
+        "【每日审美提升】Day 237 绝美氛围感人像|mizuki.memorypic",
+        "挑战色彩，拍出电影感| mkp_portrait",
+        "【每日审美提升】冷暖对比才是人像质感密码|masa_404",
+        "【每日审美提升】夏日人像|k.kai13",
+        "【每日审美提升】Day 236 外国人眼中的中国|rkrkrk"
+      ],
+      "mean_luminance": 96.07
+    },
+    {
+      "cluster": 7,
+      "count": 13,
+      "representative_episodes": [
+        128,
+        108,
+        338,
+        22,
+        350
+      ],
+      "titles": [
+        "【每日审美提升】Day 129 电影街头 |billydeee",
+        "【每日审美提升】Day 109 赛博雨夜 |jungraphy_",
+        "如何打造富有“暗调质感”的人文街头摄影|rkrkrk",
+        "【每日审美提升】Day 22 暗调光影 | 保井崇志",
+        "【每日审美提升】光影的街头语言：用对比光线突出街头人像|billydeee"
+      ],
+      "mean_luminance": 78.61
+    },
+    {
+      "cluster": 8,
+      "count": 29,
+      "representative_episodes": [
+        37,
+        571,
+        625,
+        375,
+        135
+      ],
+      "titles": [
+        "【每日审美提升】Day 37 光影对比 |保井崇志",
+        "【每日审美提升】英伦街头|mkaptured.uk",
+        "【每日审美提升】极景|_tomomo10_",
+        "【每日审美提升】光影雕塑术：如何在任何光线下突出人物立体感|石桥英祐",
+        "【每日审美提升】Day 136 艺术伦敦 |mkaptured.uk"
+      ],
+      "mean_luminance": 72.47
+    },
+    {
+      "cluster": 9,
+      "count": 9,
+      "representative_episodes": [
+        598,
+        126,
+        53,
+        337,
+        370
+      ],
+      "titles": [
+        "【每日审美提升】把日常拍成故事|_hikari____",
+        "【每日审美提升】Day 127 阳光下的透明感 |jl.filmic",
+        "【每日审美提升】Day 53 胶片光晕人像 |daikihosaka",
+        "如何拍出自带“阳光感”的明媚人像|_.asato._",
+        "【每日审美提升】老镜头复古风：玩转独特焦外与光斑，拍出有故事感的人像|yuki_oldlens"
+      ],
+      "mean_luminance": 144.62
+    },
+    {
+      "cluster": 10,
+      "count": 59,
+      "representative_episodes": [
+        285,
+        172,
+        1,
+        428,
+        215
+      ],
+      "titles": [
+        "【每日审美提升】Day 287 如何让照片有质感|泽村洋兵",
+        "【每日审美提升】Day 173 东瀛绝景|tokio_kid",
+        "【每日最新审美积累】Day 1 日式静谧 | riki-s7",
+        "【每日审美提升】 35/50 才是颗粒人像的人味距离|klyuch_ph",
+        "【每日审美提升】Day 216 故事感人像|auxout.jp"
+      ],
+      "mean_luminance": 70.93
+    },
+    {
+      "cluster": 11,
+      "count": 40,
+      "representative_episodes": [
+        451,
+        170,
+        223,
+        624,
+        195
+      ],
+      "titles": [
+        "【每日审美提升】在光里捧起一束花|photo_muu_ni",
+        "【每日审美提升】Day 171 街头人像|koheycamera",
+        "【每日审美提升】Day 223 意境感人像|photo_muu_ni",
+        "【每日审美提升】胶片人像|chaemoowa",
+        "【每日审美提升】Day 196 电影导演的审美|leo_berne"
+      ],
+      "mean_luminance": 113.07
+    },
+    {
+      "cluster": 12,
+      "count": 12,
+      "representative_episodes": [
+        425,
+        408,
+        525,
+        206,
+        312
+      ],
+      "titles": [
+        "【每日审美提升】 用太阳当主灯，日系人像瞬间“松弛感拉满”|photo_muu_ni",
+        "【每日审美提升】35mm 走天下：从半身到环境人像的距离感与机位黄金线|shane_kchung",
+        "【每日审美提升】广角故事感人像|kenta_soyoung",
+        "【每日审美提升】Day 207 胶片电影|avdidit",
+        "氛围感日系写真！用镜头定格那些闪闪发光的瞬间| yuki_ringraphy"
+      ],
+      "mean_luminance": 126.39
+    },
+    {
+      "cluster": 13,
+      "count": 22,
+      "representative_episodes": [
+        523,
+        397,
+        460,
+        516,
+        580
+      ],
+      "titles": [
+        "【每日审美提升】颗粒感质感人像|jl.filmic",
+        "【每日审美提升】手里只有35和85？这样切换，旅行人像更高级|_tai_III",
+        "【每日审美提升】绿荫深处的白裙梦|3soda",
+        "【每日审美提升】日式柔光人像|_tai_III",
+        "【每日审美提升】夏日胶片颗粒人像|tatsuya_photo_2"
+      ],
+      "mean_luminance": 119.99
+    },
+    {
+      "cluster": 14,
+      "count": 42,
+      "representative_episodes": [
+        582,
+        130,
+        641,
+        314,
+        325
+      ],
+      "titles": [
+        "【每日审美提升】超质感色彩人像|pe.ta.gram",
+        "【每日审美提升】Day 131 光与景 |mizmizo_",
+        "【每日审美提升】柔美胶片人像|sawolfilm",
+        "自带电影感的风景大片，每一帧都是故事| helloemilie",
+        "日落逆光人像：黄金时刻定格| mizmizo_"
+      ],
+      "mean_luminance": 105.67
+    },
+    {
+      "cluster": 15,
+      "count": 41,
+      "representative_episodes": [
+        335,
+        143,
+        510,
+        218,
+        243
+      ],
+      "titles": [
+        "胶片人像：蓝色的低语|rui____75",
+        "【每日审美提升】Day 144 富士色彩人像 |n_tearsphoto",
+        "【每日审美提升】镜头里的柔光|n_tearsphoto",
+        "【每日审美提升】Day 219 青色低语：镜头下的静谧与深远|ka_na_05",
+        "【每日审美提升】Day 244 柔光樱花人像|n_tearsphoto"
+      ],
+      "mean_luminance": 170.63
+    },
+    {
+      "cluster": 16,
+      "count": 53,
+      "representative_episodes": [
+        485,
+        393,
+        395,
+        623,
+        540
+      ],
+      "titles": [
+        "【每日审美提升】胶片下的ta|leemaishun",
+        "【每日审美提升】自然光人像的三步走：找阴影、借反射、控高光|samalive",
+        "【每日审美提升】奶油感人像从零到一：自然光+扩散的小型布光与完整调色|n_tearsphoto",
+        "【每日审美提升】活力人像|_miphotographic_",
+        "【每日审美提升】油润质感写真人像|pe.ta.gram"
+      ],
+      "mean_luminance": 121.12
+    },
+    {
+      "cluster": 17,
+      "count": 33,
+      "representative_episodes": [
+        469,
+        193,
+        436,
+        283,
+        159
+      ],
+      "titles": [
+        "【每日审美提升】捕捉温柔瞬间，超治愈日系胶片感人像|satoruakiba_",
+        "【每日审美提升】Day 194 颗粒感与光晕|jeehoowism",
+        "【每日审美提升】 自然光人像的机位与站位心法|luizclas",
+        "【每日审美提升】Day 285 柔光电影感风景|helloemilie",
+        "【每日审美提升】Day 161 中画幅拍秋天 |dylanspitz"
+      ],
+      "mean_luminance": 91.22
+    },
+    {
+      "cluster": 18,
+      "count": 39,
+      "representative_episodes": [
+        164,
+        323,
+        212,
+        521,
+        140
+      ],
+      "titles": [
+        "【每日审美提升】Day 166 最后深秋人像|kazpic2",
+        "拒绝无效写真，拍出松弛感！| _rainyinside_",
+        "【每日审美提升】Day 213 一个场景多种拍法|kristophersshinn",
+        "【每日审美提升】35mm环境感人像|pere_peri_peru_",
+        "【每日审美提升】Day 141 夏日记忆 |kurage__nao"
+      ],
+      "mean_luminance": 167.53
+    },
+    {
+      "cluster": 19,
+      "count": 7,
+      "representative_episodes": [
+        55,
+        162,
+        448,
+        282,
+        59
+      ],
+      "titles": [
+        "【每日审美提升】Day 56 逆光剪影人像 |kaji_nori06",
+        "【每日审美提升】Day 164 青色胶片人像|chaemoowa",
+        "【每日审美提升】  都市夜景与光线：如何拍出充满现代感的肖像|shane_kchung",
+        "【每日审美提升】Day 284 奇幻街头摄影|jintoniic",
+        "【每日审美提升】Day 60 花间人像 |hakuchuu1882"
+      ],
+      "mean_luminance": 104.83
+    },
+    {
+      "cluster": 20,
+      "count": 61,
+      "representative_episodes": [
+        561,
+        291,
+        248,
+        197,
+        36
+      ],
+      "titles": [
+        "【每日审美提升】胶片感人像摄影|chaemoowa",
+        "【每日审美提升】Day 293 “油画质感”|samalive",
+        "【每日审美提升】Day 249 多彩人像|hiro_ch",
+        "【每日审美提升】Day 198 情侣人像|nkr_photo.gram",
+        "【每日审美提升】Day 36 柔光人像 |_ntearsphoto"
+      ],
+      "mean_luminance": 144.3
+    },
+    {
+      "cluster": 21,
+      "count": 10,
+      "representative_episodes": [
+        178,
+        573,
+        13,
+        144,
+        458
+      ],
+      "titles": [
+        "【每日审美提升】Day 179 光影街头|_tuck4",
+        "【每日审美提升】街头的霓虹|2.a.m_._",
+        "【每日审美提升】Day 13 暗调街头 | 保井崇志",
+        "【每日审美提升】Day 146 电影导演拍摄的人像 |leo_berne",
+        "【每日审美提升】霓虹下的人间剧场|2.a.m_._"
+      ],
+      "mean_luminance": 35.51
+    },
+    {
+      "cluster": 22,
+      "count": 23,
+      "representative_episodes": [
+        29,
+        305,
+        30,
+        639,
+        258
+      ],
+      "titles": [
+        "【每日审美提升】Day 29 背影人像 | pere_peri_peru_",
+        "光影魔法师！教你拍出自带故事感的氛围人像！| nkr_photo.gram",
+        "【每日审美提升】Day 30 绝美光线 | yukkey.inc",
+        "【每日审美提升】经典写真|yoru_photo_2",
+        "【每日审美提升】Day 259 艺术感人像|yuki_ringraphy"
+      ],
+      "mean_luminance": 113.36
+    }
+  ]
+}
