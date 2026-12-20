@@ -6,12 +6,44 @@
 use rayon::prelude::*;
 use crate::{color::smoothstep, image::{clamp01, ImageF}, params::Params, skin::blur_plane_mono};
 
+mod face;
+#[cfg(test)]
+#[path = "lighting/tests.rs"]
+mod region_tests;
+mod zones;
+pub mod review;
+pub use zones::LightProfile;
+
+pub const FACE_KEYS: &[&str] = &["face_light_strength", "face_light_angle", "face_light_warmth", "face_light_softness", "face_light_forehead", "face_light_orbit", "face_light_nose", "face_light_cheek", "face_light_chin", "face_light_eye"];
+pub const SPLIT_KEYS: &[&str] = &["subject_light_strength", "subject_light_warmth", "background_light_strength", "background_light_warmth", "subject_background_feather", "light_balance"];
+pub const MATCH_KEYS: &[&str] = &["light_match_strength", "light_match_warmth", "light_match_direction", "light_match_regions"];
 pub const KEYS: &[&str]=&[
     "light_strength","light_angle","light_elevation","light_warmth","light_softness",
     "light_glow","light_glow_radius","light_glow_threshold","light_clarity","light_dehaze","light_vignette",
+    "light_recover",
 ];
 
+pub fn is_control(key: &str) -> bool {
+    [KEYS, FACE_KEYS, SPLIT_KEYS, MATCH_KEYS].iter().any(|keys| keys.contains(&key))
+}
+
 pub fn active(p: &Params) -> bool {
+    legacy(p) || face::active(p) || zones::active(p)
+}
+
+/// Single stage for the interactive cache, full exports and batch processing.
+/// No optional model is opened until the corresponding effect is enabled.
+pub(crate) fn apply_all(img: &mut ImageF, p: &Params, mesh: Option<&std::path::Path>,
+    matte: Option<&std::path::Path>, nose: Option<[f32; 2]>, reference: Option<&ImageF>
+) -> Result<(), String> {
+    if img.n()==0 {return Ok(());}
+    apply(img,p);
+    if zones::active(p) { zones::apply(img,p,matte,reference)?; }
+    if face::active(p) { face::apply(img,p,mesh,nose)?; }
+    Ok(())
+}
+
+fn legacy(p: &Params) -> bool {
     p.light_strength>0. || p.light_glow>0. || p.light_clarity!=0. || p.light_dehaze!=0. || p.light_vignette!=0.
 }
 
@@ -60,7 +92,7 @@ impl Map {
 }
 
 pub(crate) fn apply(img:&mut ImageF, p:&Params) {
-    if !active(p) || img.n()==0 {return;}
+    if !legacy(p) || img.n()==0 {return;}
     let mix=clamp01(p.light_strength/100.);
     let glow=clamp01(p.light_glow/100.);
     let clarity=p.light_clarity.clamp(-100.,100.)/100.;

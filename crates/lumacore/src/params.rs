@@ -32,6 +32,9 @@ macro_rules! define_params {
             pub local_layers: Vec<crate::local::LocalLayer>,
             #[serde(skip_serializing_if = "Vec::is_empty")]
             pub image_layers: Vec<crate::layers::ImageLayer>,
+            /// A measured reference travels with the edit. No pixels or file paths.
+            #[serde(skip_serializing_if = "Option::is_none")]
+            pub light_profile: Option<crate::lighting::LightProfile>,
             /// Parameters of groups 1 to 13, kept as they are.
             #[serde(flatten)]
             pub other: BTreeMap<String, Value>,
@@ -45,12 +48,13 @@ macro_rules! define_params {
                     $( $ff: $fdef, )*
                     local_layers: Vec::new(),
                     image_layers: Vec::new(),
+                    light_profile: None,
                     other: BTreeMap::new(),
                 }
             }
 
             fn is_non_numeric_wire_name(name: &str) -> bool {
-                matches!(name, "local_layers" | "image_layers" | $( stringify!($sf) )|*)
+                matches!(name, "local_layers" | "image_layers" | "light_profile" | $( stringify!($sf) )|*)
             }
 
             /// Reads one numeric parameter by its wire name, without going through the JSON map.
@@ -146,6 +150,27 @@ define_params! {
         light_clarity = 0.0 @ 20,
         light_dehaze = 0.0 @ 20,
         light_vignette = 0.0 @ 20,
+        light_recover = 0.0 @ 20,
+        face_light_strength = 0.0 @ 20,
+        face_light_angle = 135.0 @ 20,
+        face_light_warmth = 0.0 @ 20,
+        face_light_softness = 55.0 @ 20,
+        face_light_forehead = 65.0 @ 20,
+        face_light_orbit = 85.0 @ 20,
+        face_light_nose = 50.0 @ 20,
+        face_light_cheek = 100.0 @ 20,
+        face_light_chin = 60.0 @ 20,
+        face_light_eye = 0.0 @ 20,
+        subject_light_strength = 0.0 @ 20,
+        subject_light_warmth = 0.0 @ 20,
+        background_light_strength = 0.0 @ 20,
+        background_light_warmth = 0.0 @ 20,
+        subject_background_feather = 35.0 @ 20,
+        light_balance = 0.0 @ 20,
+        light_match_strength = 0.0 @ 20,
+        light_match_warmth = 0.0 @ 20,
+        light_match_direction = 45.0 @ 20,
+        light_match_regions = 0.0 @ 20,
         effects_grain_amount = 0.0 @ 20, effects_grain_size = 25.0 @ 20, effects_grain_roughness = 50.0 @ 20,
         // 21 校准
         cal_red_hue = 0.0 @ 21, cal_red_sat = 0.0 @ 21,
@@ -212,13 +237,14 @@ impl Params {
         map.remove("image_id");
         map.remove("epoch");
         map.remove("local_layers");
+        map.remove("light_profile");
         map.remove("image_layers");
         map.remove("detail_texture");
         map.remove("detail_moire");
         map.remove("bg_depth_blur");
         for key in crate::bg::LENS_KEYS { map.remove(*key); }
         for key in crate::portrait::KEYS { map.remove(*key); }
-        for key in crate::lighting::KEYS { map.remove(*key); }
+        map.retain(|key, _| !crate::lighting::is_control(key));
         map
     }
 }
@@ -492,6 +518,7 @@ impl Params {
             }
         }
         self.diff_typed_fields(prev, processed_only, &mut bump);
+        if self.light_profile != prev.light_profile { bump(20); }
         if self.local_layers != prev.local_layers || self.image_layers != prev.image_layers {
             bump(crate::groups::LOCAL_ADJUSTMENTS);
         }

@@ -455,7 +455,8 @@ fn apply_group_cached(
         20 => {
             let mut out = params.effects().apply(img, scale);
             if crate::lighting::active(params) {
-                crate::lighting::apply(out.get_or_insert_with(|| img.clone_par()), params);
+                crate::lighting::apply_all(out.get_or_insert_with(|| img.clone_par()), params,
+                    facemesh_model, bg_model, anchors.map(|a|a.nose), reference)?;
             }
             Ok(out)
         }
@@ -725,7 +726,9 @@ pub(crate) fn process_cow<'a>(
                     }
                 });
             }
-            crate::lighting::apply(cur.to_mut(), params);
+            crate::lighting::apply_all(cur.to_mut(), params,
+                assets.facemesh_model.as_deref().map(|p|p.as_path()), assets.bg_model.as_deref().map(|p|p.as_path()),
+                anchors.map(|a|a.nose), assets.reference.as_deref())?;
             if let Some(pc) = &g21 {
                 cur.to_mut().par_px_mut().for_each(|px| {
                     px.copy_from_slice(&pc.apply_pixel([px[0],px[1],px[2]]));
@@ -971,14 +974,15 @@ impl Engine {
             regions: crate::spec::current(params,"color_match_use_regions") > 0.0,
         }
         .is_identity();
-        let reference = if g3_active { assets.reference.as_ref().map(Arc::downgrade) } else { None };
+        let live_meter = params.light_match_strength > 0. && params.light_profile.is_none();
+        let reference = if g3_active || live_meter { assets.reference.as_ref().map(Arc::downgrade) } else { None };
         let reference_same = match (&self.reference_applied, &reference) {
             (None, None) => true,
             (Some(a), Some(b)) => Weak::ptr_eq(a, b),
             _ => false,
         };
         if !reference_same {
-            start = start.min(3);
+            start = start.min(if g3_active { 3 } else { 20 });
         }
         if !path_same(&self.hair_model_applied, &assets.hair_model) || !facemesh_same {
             start = start.min(1);

@@ -324,7 +324,7 @@ struct Common {
     /// 使用内置渲染器
     #[arg(long, value_parser = ["rust"], default_value = "rust")]
     engine: String,
-    /// 第 3 组「AI 仿色」的参考图：把这张图的影调与颜色迁移过来
+    /// 「仿色」或「参考光线匹配」的参考图：把这张图的影调与颜色迁移过来
     #[arg(long)]
     reference: Option<PathBuf>,
     /// 套用一个人预设（内置或扩展包里的；按名字或 id）
@@ -745,6 +745,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         (None, Some(format)) => format,
         (None, None) => return Err("无法从输出文件的扩展名判断输出格式，请写 --format jpg|png|tiff|psd".into()),
     };
+    if common.reference.is_some() { project.params.light_profile=None; }
     let reference = match &common.reference {
         Some(p) => Some(std::sync::Arc::new(lumacore::io::load(p).map_err(|e| format!("读参考图：{e}"))?.img)),
         None => None,
@@ -783,6 +784,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         opts.crop.lumix_aperture = lumacore::batch::AUTO_PROFILE;
     }
     crate::runtime::ModelRegistry::global().apply_to(&mut opts);
+    if common.reference.is_some() { opts.freeze_light()?; }
     Ok(opts)
 }
 

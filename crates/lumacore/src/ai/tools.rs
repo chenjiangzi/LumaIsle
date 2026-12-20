@@ -154,7 +154,9 @@ pub fn definitions(o: &BatchOptions, review: bool, inventory: bool) -> Value {
     let mut keys = json!({});
     for (group, s) in sliders() {
         if !inventory
-            && ((group == 3 && o.reference.is_none()) || (group == 14 && o.cube.is_none()))
+            && ((group == 3 && o.reference.is_none()) || (group == 14 && o.cube.is_none())
+                || (crate::lighting::MATCH_KEYS.contains(&s.name) && o.reference.is_none() && o.params.light_profile.is_none())
+                || (s.name == "light_match_regions" && o.params.light_profile.is_some_and(|m| !m.has_regions())))
         {
             continue;
         }
@@ -270,6 +272,8 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
     for preferred in [true, false] {
         let mut previous = 0;
         for (group, s) in sliders().filter(|(g, s)| skill.admits(*g, s.name) == preferred) {
+            if crate::lighting::MATCH_KEYS.contains(&s.name) && (o.reference.is_none() && p.light_profile.is_none()
+                || s.name == "light_match_regions" && p.light_profile.is_some_and(|m|!m.has_regions())) {continue;}
             if previous != group {
                 let condition = match group {
                     3 if o.reference.is_none() => "（当前未挂载参考图，不可调用）",
@@ -311,6 +315,10 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
                 let _ = write!(text, "枚举{vals:?} ");
             }
         }
+    }
+    text.push_str("\n原光层次 light_recover 自动处理明暗两端。五官分区权重搭配 face_light_strength，仅作用于已选脸或默认主脸。0° 从右、90° 从上、180° 从左。light_balance 只提逆光人物，分光作用于全体人物及背景。");
+    if p.light_profile.is_some() || o.reference.is_some() {
+        text.push_str("参考光线使用 light_match_strength，根据需要设置跟随冷暖、光向与分区比例。");
     }
     text.push_str("\n使用条件：祛痘、祛痣、祛斑需开启 Remove_freckles_and_acne。仿色需挂载参考图并开启 color_match_strength。镜头虚化需开启 bg_depth_blur。光影重塑方向需搭配 light_strength。锐化半径需开启 detail_sharp_amount。选项仅使用列表中的值。人像分区默认调整所有同类区域，需要区分合照中的人物时只使用 retouch_face 和用户已选的编号。");
     text.push_str("\n预设 ");

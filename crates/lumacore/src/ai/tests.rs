@@ -36,7 +36,7 @@ fn message(calls: &[Call]) -> Value {
 fn every_numeric_key_is_canonical_or_a_declared_alias() {
     let mut n = 0;
     let all: Vec<_> = tools::sliders().map(|(_, s)| s.name).collect();
-    assert_eq!(all.len(), 199);
+    assert_eq!(all.len(), 220);
     assert_eq!(all.len(), spec::PARAMS.len());
     for &(g, keys) in crate::groups::GROUPS {
         for &k in keys {
@@ -47,7 +47,7 @@ fn every_numeric_key_is_canonical_or_a_declared_alias() {
             }
         }
     }
-    assert_eq!(n, 209);
+    assert_eq!(n, all.len() + spec::ALIASES.len());
     assert!(spec::audit().is_empty());
 }
 
@@ -62,7 +62,9 @@ fn catalog_exposes_current_defaults_conditions_and_the_actual_menu() {
     let defs = tools::definitions(&o, false, false);
     let keys = &defs[0]["function"]["parameters"]["properties"]["params"]["properties"];
     assert!(keys.get("color_match_strength").is_none() && keys.get("cube_intensity").is_none());
-    assert_eq!(keys.as_object().unwrap().len(), 194);
+    assert_eq!(keys.as_object().unwrap().len(), 211);
+    assert!(keys.get("face_light_angle").is_some());
+    assert!(keys.get("light_match_strength").is_none());
     o.reference = Some(Arc::new(sample()));
     let defs = tools::definitions(&o, true, false);
     assert!(defs[0]
@@ -384,7 +386,7 @@ fn all_flat_controls_roundtrip_without_borrowing_other_keys() {
     for (group, spec) in tools::sliders() {
         let mut options = BatchOptions::default();
         let key = spec.name;
-        if group == 3 {
+        if group == 3 || crate::lighting::MATCH_KEYS.contains(&key) {
             options.reference = Some(Arc::new(sample()));
         }
         if group == 14 {
@@ -403,7 +405,7 @@ fn all_flat_controls_roundtrip_without_borrowing_other_keys() {
         assert_eq!(spec::current(&p, key), val, "{key}");
         count += 1;
     }
-    assert_eq!(count, 199);
+    assert_eq!(count, 220);
 }
 
 #[test]

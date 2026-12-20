@@ -106,6 +106,13 @@ impl FaceEdit {
     }
 }
 
+/// Reuse the iris geometry, eyelid mask and closed-eye checks of per-person retouching.
+pub(crate) fn catchlight(roi: &mut ImageF, lm: &[[f32; 2]], intensity: f32, angle: f32) {
+    let (s,c) = angle.to_radians().sin_cos();
+    detail::apply(roi, lm, &FaceEdit { catchlight: intensity, catchlight_x: 36.25+c*55.,
+        catchlight_y: 37.5-s*55., ..Default::default() });
+}
+
 // Use the same set of detected boxes when a neighbour is edited, disabled or
 // absent from the recipe. Otherwise the last face in the stack can overwrite
 // the first one where their feathered masks meet.
@@ -142,7 +149,7 @@ fn neighbour_guard(boxes:&[[f32;4]], current:usize, x:f32, y:f32) -> f32 {
     weight
 }
 
-fn detail_guard(bbox:[f32;4], boxes:&[[f32;4]], current:usize, x:f32, y:f32) -> f32 {
+pub(crate) fn detail_guard(bbox:[f32;4], boxes:&[[f32;4]], current:usize, x:f32, y:f32) -> f32 {
     crate::color::smoothstep(0.,0.055,signed_edge(bbox,x,y))*neighbour_guard(boxes,current,x,y)
 }
 

@@ -77,6 +77,19 @@ pub struct Rendered {
     pub height: usize,
 }
 
+impl BatchOptions {
+    /// Keep an active reference-light edit replayable when the original photo
+    /// is no longer available. An explicitly metered profile takes precedence.
+    pub fn freeze_light(&mut self) -> Result<(),String> {
+        if self.params.light_match_strength>0. && self.params.light_profile.is_none() {
+            let reference=self.reference.as_deref().ok_or("请先选择参考图，或关闭光线匹配")?;
+            let matte=if self.params.light_match_regions>0. {self.bg_model.as_deref().map(|p|p.as_path())}else{None};
+            self.params.light_profile=Some(crate::lighting::LightProfile::measure(reference,matte)?);
+        }
+        Ok(())
+    }
+}
+
 /// The external renderer cannot consume our non-destructive brush strokes or local masks.
 /// Apply them once to its decoded result before the usual export encoder/watermark.
 pub fn finish_external(image: crate::image::ImageF, options: &BatchOptions) -> Result<crate::image::ImageF, String> {
@@ -90,7 +103,8 @@ pub fn finish_external(image: crate::image::ImageF, options: &BatchOptions) -> R
     }
     let mut image = crate::liquify::try_apply(&image, &options.liquify)?.unwrap_or(image);
     crate::detail::texture_and_moire(&mut image, &options.params, 1.0);
-    crate::lighting::apply(&mut image, &options.params);
+    crate::lighting::apply_all(&mut image, &options.params, options.facemesh_model.as_deref().map(|p|p.as_path()),
+        options.bg_model.as_deref().map(|p|p.as_path()),options.anchors.as_ref().map(|a|a.nose),options.reference.as_deref())?;
     let mut result = Cow::Owned(image);
     crate::local::apply_cow(
         &mut result, &options.params.local_layers,

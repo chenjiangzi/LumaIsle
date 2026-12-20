@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 pub(crate) mod local_adjustments;
 mod people;
+pub(crate) mod portrait_light;
+pub(crate) mod light_review;
 mod assistant;
 mod layers;
 
@@ -1753,11 +1755,17 @@ impl App {
         // --- 效果 (Group 20) ---
         const GRAIN_KEYS: &[&str] = &["effects_grain_amount", "effects_grain_size", "effects_grain_roughness"];
         let light_keys = lumacore::lighting::KEYS;
-        let show_all = query.is_empty() || "光影效果".contains(&query);
-        let sections = [("光影重塑",&light_keys[..5]),("柔光与发光",&light_keys[5..8]),
-            ("空气感与暗角",&light_keys[8..]),("颗粒",GRAIN_KEYS)];
+        let show_all = query.is_empty() || "光影效果".contains(&query) || "光线复查".contains(&query);
+        let sections = [
+            ("原光层次",&light_keys[11..]),
+            ("五官定向补光",lumacore::lighting::FACE_KEYS),
+            ("人物与背景分光",lumacore::lighting::SPLIT_KEYS),
+            ("参考光线匹配",lumacore::lighting::MATCH_KEYS),
+            ("光影重塑",&light_keys[..5]), ("柔光与发光",&light_keys[5..8]),
+            ("空气感与暗角",&light_keys[8..11]), ("颗粒",GRAIN_KEYS),
+        ];
         if show_all || sections.iter().any(|(title,keys)| title.contains(&query) || keys.iter().any(|k| Self::key_matches(k, &query))) {
-            let changed = self.photo().map(|p| changed_in_group(&p.params, 20, &query)).unwrap_or(0);
+            let changed = self.photo().map(|p| changed_in_group(&p.params, 20, &query)+usize::from(p.params.light_profile.is_some())).unwrap_or(0);
             let force = !query.is_empty() || self.focus_group == Some(20);
             let (_, reset, header_resp) = widgets::section_header_with_reset(
                 ui,
@@ -1772,10 +1780,21 @@ impl App {
                         ui.weak("导入图片后可调节");
                         return;
                     }
+                    if ui.add_sized([ui.available_width(),26.],egui::Button::new("光线复查  ·  对照三处明暗")).clicked(){
+                        self.start_light_review();
+                    }
                     for (title,keys) in sections {
                         let section = show_all || title.contains(&query);
                         if !section && !keys.iter().any(|k|Self::key_matches(k,&query)) {continue;}
-                        widgets::sub_label(ui, title, None);
+                        if show_all && matches!(title,"五官定向补光"|"人物与背景分光"|"参考光线匹配") {
+                            if title=="五官定向补光" {
+                                ui.add_space(5.);
+                                widgets::segmented_tabs(ui,&["五官补光","人物背景","参考光线"],&mut self.light_tab);
+                            }
+                            if ["五官定向补光","人物与背景分光","参考光线匹配"].get(self.light_tab)!=Some(&title) {continue;}
+                        }
+                        if title!="原光层次" {widgets::sub_label(ui, title, None);}
+                        if self.portrait_lighting_ui(ui,title,keys,section,&query) { continue; }
                         if title=="光影重塑" {
                             ui.weak("方向 0° 从右侧照入，90° 从上方照入");
                         }

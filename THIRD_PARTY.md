@@ -5,6 +5,7 @@
 ## 图像算法与数据
 
 - [PhotoCraft](https://github.com/storytold/photocraft/tree/f58d30c04719237d61e2cfd0c93938de957e1221/crates/algo/src) 的魔棒和选区边缘处理、去饱和、液化、焦带、重照明及镜头光晕算法使用 MIT 许可。改编代码中保留了出处，作者与许可全文见 [PhotoCraft-MIT.txt](crates/lumacore/licenses/PhotoCraft-MIT.txt)。
+- [Photoshop-Retouch-Skill](https://github.com/Nan20000515/Photoshop-Retouch-Skill) 的 MIT 许可流程用于光线复查的同位置亮度点、过曝检查和肤质参考与调色参考分工。原项目依赖 macOS Photoshop，光屿只采用了可移植的测光与复查思想，没有复制 Swift 自动化或 Photoshop 控制代码。许可全文见 [Photoshop-Retouch-Skill-MIT.txt](crates/lumacore/licenses/Photoshop-Retouch-Skill-MIT.txt)。
 - [Lensfun](https://github.com/lensfun/lensfun/tree/f6becae1fff2016dd4efeaef9373b4d43b995a4c/data/db) 机身及镜头数据库由 Lensfun contributors 提供。转换为内部格式的畸变记录、系数表及标定数据改编部分沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。见 [原始文件清单](crates/lumacore/licenses/Lensfun-source.txt)及 [20–60 mm 标定](crates/lumacore/licenses/Lensfun-20-60.xml)。未打包 Lensfun 动态库。
 - 应用图标、内置样片封面和合成测试图随工程提供。对比页的色卡由 [charts.py](tools/charts.py) 生成。公开人像测试集和私人相册均未随包分发。
 

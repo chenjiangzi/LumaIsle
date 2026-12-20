@@ -62,6 +62,15 @@ pub fn tooltip_of(param: &str) -> Option<&'static str> {
         "High_low_sliderA_value" | "High_low_sliderA_body_value" => {
             Some("高低频磨皮总开关：总强度 > 0 时解锁高频与低频强度")
         }
+        "light_recover" => Some("按当前画面测光，柔和提起暗部并收住亮部。全黑和全白保持不动。"),
+        "face_light_strength" => Some("沿面部网格补亮，在额头、眼周、鼻梁、面颊、下巴分别调节比例。合照先选择目标。"),
+        "face_light_angle" => Some("角度按画面计算。0° 右侧，90° 上方，±180° 左侧，−90° 下方。"),
+        "face_light_eye" => Some("沿补光方向添加小面积眼神光。仅对检测到的睁眼虹膜生效。"),
+        "light_balance" => Some("人物中间调比背景暗时提亮人物，轻压背景。其他情况下不补光。"),
+        "subject_background_feather" => Some("调整人物与环境交界处的软硬，重点检查发丝和衣袖。"),
+        "light_match_direction" => Some("跟随参考图上下、左右的亮度分布。画面中的物体也会影响测量。"),
+        "light_match_warmth" => Some("参考图与原图都有足够的近中性像素时，才跟随冷暖。"),
+        "light_match_regions" => Some("0 为整图匹配，100 按人物和背景分别匹配。两张图都要有足够的前景和背景。"),
         "color_match_strength" => Some("需先选择参考图；总强度 > 0 时解锁影调、色彩与分区保护"),
         _ => None,
     }

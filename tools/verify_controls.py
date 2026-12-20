@@ -136,6 +136,20 @@ def setup(s):
         src = "p01"
     if g in (15, 18, 20, 21):
         src = "p11"
+    if k.startswith("face_light_"):
+        src = "n05"
+        if k not in ("face_light_strength", "face_light_eye"):
+            opts = {"face_light_strength": 80}
+    if k.startswith(("subject_", "background_light_")):
+        src = "n05"
+        if k == "subject_background_feather":
+            opts = {"subject_light_strength": 55, "background_light_strength": -45}
+    if k == "light_balance":
+        src = "n05"
+    if k.startswith("light_match_"):
+        src = "n05"
+        if k != "light_match_strength":
+            opts = {"light_match_strength": 75}
     return src, opts, value
 
 
@@ -168,8 +182,8 @@ with tempfile.TemporaryDirectory(dir=q) as tmp:
             f = work / (unique + ".json")
             f.write_text(json.dumps(opts), encoding="utf-8")
             extra = (
-                ["--reference", work / "p11.png"]
-                if g == 3
+                ["--reference", work / ("p11.png" if g == 3 else "n06.png")]
+                if g == 3 or g == 20 and src == "n05"
                 else (["--lut", cube] if g == 14 else [])
             )
             run(

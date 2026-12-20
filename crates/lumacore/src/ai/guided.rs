@@ -781,13 +781,14 @@ impl<'a> Session<'a> {
                 .iter()
                 .zip(&actions)
                 .any(|(v, c)| *v != c.arguments);
-            let next = tools::execute_pass(
+            let mut next = tools::execute_pass(
                 &current,
                 self.catalog,
                 &actions,
                 pass == 1,
                 self.initial.params.local_layers.len(),
             )?;
+            next.freeze_light()?;
             let keep = actions[0].name == "finish_review";
             if !keep {
                 if let Some(previous) = turns
@@ -930,6 +931,10 @@ pub fn system(
         s.push_str("用户要求精调生成结果或单个图片图层时，优先用 mix_layer 的 grade 对应编号。底图不变，不能以全局调色代替。\n");
     }
     s.push_str(&tools::inventory(skill, o, catalog));
+    // New lighting controls are available in every skill because they describe the
+    // scene rather than a portrait-only workflow. The model still needs a reference
+    // image for matching and a local matte/mesh for split or facial operations.
+    s.push_str("\n光线工具：face_light_strength/face_light_angle/face_light_warmth/face_light_softness/face_light_forehead/face_light_orbit/face_light_nose/face_light_cheek/face_light_chin/face_light_eye，subject_light_strength/subject_light_warmth/background_light_strength/background_light_warmth/subject_background_feather/light_balance，light_match_strength/light_match_warmth/light_match_direction/light_match_regions。光线复查入口是「色彩调整→光影效果→光线复查」。");
     if json_only {
         s.push_str("\n仅回复包含 actions 的 JSON 文本；任何外部工具调用都无效。");
     }

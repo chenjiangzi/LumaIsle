@@ -339,7 +339,7 @@ fn focus_group(panel: Option<&str>) -> Option<u8> {
     match text.trim() {
         "图片图层" | "图层" => return Some(23),
         "选区点修" | "选区消除" | "换景" | "场景特效" => return Some(lumacore::groups::LOCAL_ADJUSTMENTS),
-        "光影" | "光影重塑" => return Some(20),
+        "光影" | "光影重塑" | "光影效果" | "光线复查" | "五官定向补光" | "人物与背景" | "参考光线" | "人物与背景分光" | "参考光线匹配" => return Some(20),
         "分人精修" | "生成式修复" | "手绘保护区" => return Some(10),
         "面部精修" => return Some(5),
         "背景虚化" | "镜头虚化" => return Some(4),
@@ -356,7 +356,7 @@ fn focus_group(panel: Option<&str>) -> Option<u8> {
 
 /// Returns true for Group 1–13 parameters stored sparsely in `Params::other`.
 pub(crate) fn is_other_param(name: &str) -> bool {
-    if lumacore::lighting::KEYS.contains(&name) { return false; }
+    if lumacore::lighting::is_control(name) { return false; }
     !matches!(
         name,
         "cube_intensity"
@@ -507,6 +507,7 @@ pub(crate) fn reset_group(params: &mut Params, group: u8) -> usize {
             moved += 1;
         }
     }
+    if group == 20 && params.light_profile.take().is_some() { moved += 1; }
     if group == 16 && !params.curve_state.trim().is_empty() {
         params.curve_state.clear();
         params.curve_rgb_lut.clear();
@@ -951,7 +952,7 @@ impl Photo {
         self.base.w.max(self.base.h) as f32 / work
     }
 
-    fn build_preview_request(&self, working_px: u32) -> PreviewRequest {
+    pub(crate) fn build_preview_request(&self, working_px: u32) -> PreviewRequest {
         PreviewRequest {
             spec: self.current_spec(working_px),
             base: Arc::clone(&self.base),
@@ -1032,6 +1033,9 @@ pub(crate) struct App {
     pub(crate) lens_focus_photo: Option<PhotoId>,
     pub(crate) moving_layer: Option<(PhotoId,usize)>,
     pub(crate) faces_task: Option<DetectionTask<Vec<DetectedFace>>>,
+    pub(crate) light_review: Option<crate::panels_ui::light_review::Review>,
+    pub(crate) light_tab: usize,
+    pub(crate) light_task: Option<crate::panels_ui::portrait_light::MeterTask>,
     pub(crate) face_sync: Option<crate::face_sync::SyncReview>,
     pub(crate) psd_import: Option<std::sync::mpsc::Receiver<Result<PathBuf,String>>>,
     pub(crate) studio: crate::studio_ui::Studio,
@@ -1244,6 +1248,13 @@ impl App {
             lens_focus_photo: None,
             moving_layer: None,
             faces_task: None,
+            light_tab: match args.panel.as_deref() {
+                Some("人物与背景" | "人物与背景分光")=>1,
+                Some("参考光线" | "参考光线匹配")=>2,
+                _=>0
+            },
+            light_task: None,
+            light_review: None,
             face_sync: None,
             psd_import: None,
             studio: Default::default(),
@@ -1406,6 +1417,7 @@ impl App {
         if app.crop_overlay {
             app.crop_before_edit = app.photo().map(|p| p.crop);
         }
+        if args.panel.as_deref()==Some("光线复查"){app.start_light_review();}
         if args.panel.as_deref() == Some("智能消除") { app.repair.enable_inpaint(); }
         if let Some(panel @ ("订阅修图"|"ChatGPT"|"Gemini"|"Gemini App"|"Antigravity"|"生成队列"|"同人换装"|"参考库"))=args.panel.as_deref() {
             app.subscription.open_panel(panel);
@@ -5333,8 +5345,9 @@ impl App {
         self.anchor_poll();
         self.face_poll();
         self.faces_poll();
+        self.poll_meter(ctx);
         self.autosave_tick();
-        if self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open {
+        if self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open && self.light_review.is_none() {
             self.handle_shortcuts(ctx);
         }
         self.preview_poll(ctx);
@@ -5716,6 +5729,7 @@ impl App {
         self.settings_window(ctx);
         self.save_preset_modal(ctx);
         self.face_sync_dialog(ctx);
+        self.light_review_window(ctx);
         if let Some(next) = self.culling_dialog(ctx) {
             if self.current != next {
                 self.switch_to(next, (self.current < self.photos.len()).then_some(self.current));
@@ -5760,7 +5774,7 @@ impl App {
                 }
             } else if !self.screenshot_requested {
                 let ready = self.photo().map_or(true, |p| p.texture.is_some() && !p.is_render_pending(self.working_px))
-                    && !self.subscription.busy() && !self.ai_running()
+                    && !self.subscription.busy() && !self.ai_running() && !self.light_review_busy()
                     && !self.culling.as_ref().is_some_and(|review| review.busy());
                 let thumbs_ready = if self.rail_tab == RailTab::Portrait
                     && self.show_preset_panel
