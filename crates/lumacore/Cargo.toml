@@ -3,6 +3,7 @@ name = "lumacore"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license-file.workspace = true
 description = "Local editing and rendering engine for LumaIsle"
 
 [dependencies]

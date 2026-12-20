@@ -3,6 +3,7 @@ name = "lumaisle"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license-file.workspace = true
 description = "光屿修图 LumaIsle"
 
 [[bin]]
