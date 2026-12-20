@@ -1,0 +1,686 @@
+[
+  {
+    "id": "study-01",
+    "name": "自然与纪实 · 自然纪实",
+    "params": {
+      "contrast_c": 4,
+      "highlight_c": -14,
+      "natural_saturation_c": 3,
+      "shadow_c": 7
+    }
+  },
+  {
+    "id": "study-02",
+    "name": "自然与纪实 · 环境叙事",
+    "params": {
+      "contrast_c": 9,
+      "highlight_c": -17,
+      "light_clarity": 8
+    }
+  },
+  {
+    "id": "study-03",
+    "name": "自然与纪实 · 暖光日记",
+    "params": {
+      "black_c": 5,
+      "highlight_c": -20,
+      "saturation_c": -6,
+      "sediao_c": 2,
+      "sewen_c": 10,
+      "shadow_c": 14
+    }
+  },
+  {
+    "id": "study-04",
+    "name": "清透与柔光 · 柔亮晨光",
+    "params": {
+      "black_c": 7,
+      "brightness_c": 12,
+      "contrast_c": -8,
+      "highlight_c": -21,
+      "saturation_c": -8,
+      "shadow_c": 14
+    }
+  },
+  {
+    "id": "study-05",
+    "name": "清透与柔光 · 冷白清透",
+    "params": {
+      "brightness_c": 6,
+      "highlight_c": -17,
+      "natural_saturation_c": 5,
+      "sewen_c": -5,
+      "shadow_c": 14
+    }
+  },
+  {
+    "id": "study-06",
+    "name": "清透与柔光 · 婚礼柔白",
+    "params": {
+      "brightness_c": 6,
+      "contrast_c": -5,
+      "highlight_c": -31,
+      "light_glow": 8,
+      "light_glow_threshold": 74,
+      "saturation_c": -4,
+      "sewen_c": 4,
+      "shadow_c": 11
+    }
+  },
+  {
+    "id": "study-07",
+    "name": "商业与时尚 · 商务肖像",
+    "params": {
+      "contrast_c": 8,
+      "highlight_c": -12,
+      "light_clarity": 6
+    }
+  },
+  {
+    "id": "study-08",
+    "name": "商业与时尚 · 杂志硬调",
+    "params": {
+      "black_c": 2,
+      "contrast_c": 21,
+      "highlight_c": -14,
+      "light_clarity": 9,
+      "saturation_c": -9
+    }
+  },
+  {
+    "id": "study-09",
+    "name": "商业与时尚 · 宝石色彩",
+    "params": {
+      "black_c": 4,
+      "contrast_c": 13,
+      "highlight_c": -15,
+      "natural_saturation_c": 15
+    }
+  },
+  {
+    "id": "study-10",
+    "name": "胶片与复古 · 哑光负片",
+    "params": {
+      "black_c": 18,
+      "contrast_c": -10,
+      "effects_grain_amount": 12,
+      "highlight_c": -19,
+      "saturation_c": -11,
+      "sewen_c": 4
+    }
+  },
+  {
+    "id": "study-11",
+    "name": "胶片与复古 · 琥珀旧照",
+    "params": {
+      "black_c": 9,
+      "cg_highlights_h": 44,
+      "cg_highlights_s": 8,
+      "contrast_c": 6,
+      "effects_grain_amount": 15,
+      "highlight_c": -17,
+      "saturation_c": -13,
+      "sediao_c": 3,
+      "sewen_c": 13
+    }
+  },
+  {
+    "id": "study-12",
+    "name": "胶片与复古 · 清淡印相",
+    "params": {
+      "black_c": 6,
+      "contrast_c": -6,
+      "highlight_c": -11,
+      "light_clarity": -9,
+      "saturation_c": -26,
+      "sewen_c": -3,
+      "shadow_c": 15
+    }
+  },
+  {
+    "id": "study-13",
+    "name": "黑白与光影 · 黑白雕塑",
+    "params": {
+      "black_c": 2,
+      "contrast_c": 25,
+      "highlight_c": -16,
+      "light_clarity": 12,
+      "saturation_c": -100,
+      "shadow_c": 5
+    }
+  },
+  {
+    "id": "study-14",
+    "name": "黑白与光影 · 柔银黑白",
+    "params": {
+      "black_c": 10,
+      "brightness_c": 5,
+      "contrast_c": -6,
+      "effects_grain_amount": 12,
+      "highlight_c": -18,
+      "saturation_c": -100,
+      "shadow_c": 14
+    }
+  },
+  {
+    "id": "study-15",
+    "name": "黑白与光影 · 低调侧光",
+    "params": {
+      "contrast_c": 13,
+      "exposure_c": -6,
+      "highlight_c": -12,
+      "saturation_c": -9
+    }
+  },
+  {
+    "id": "study-16",
+    "name": "电影与夜色 · 青影暖光",
+    "params": {
+      "black_c": 5,
+      "cg_highlights_h": 36,
+      "cg_highlights_s": 11,
+      "cg_shadows_h": 199,
+      "cg_shadows_s": 14,
+      "contrast_c": 10,
+      "highlight_c": -17,
+      "saturation_c": -6
+    }
+  },
+  {
+    "id": "study-17",
+    "name": "电影与夜色 · 都市蓝调",
+    "params": {
+      "cg_shadows_h": 225,
+      "cg_shadows_s": 14,
+      "contrast_c": 12,
+      "highlight_c": -22,
+      "shadow_c": 6
+    }
+  },
+  {
+    "id": "study-18",
+    "name": "电影与夜色 · 霓虹玫瑰",
+    "params": {
+      "cg_highlights_h": 327,
+      "cg_highlights_s": 10,
+      "cg_shadows_h": 230,
+      "cg_shadows_s": 17,
+      "contrast_c": 10,
+      "sediao_c": 6
+    }
+  },
+  {
+    "id": "study-19",
+    "name": "东方与舞台 · 青黛留白",
+    "params": {
+      "black_c": 7,
+      "cg_shadows_h": 177,
+      "cg_shadows_s": 6,
+      "contrast_c": 6,
+      "saturation_c": -12
+    }
+  },
+  {
+    "id": "study-20",
+    "name": "东方与舞台 · 舞台聚焦",
+    "params": {
+      "contrast_c": 9,
+      "highlight_c": -25,
+      "shadow_c": 8
+    }
+  },
+  {
+    "id": "study-21",
+    "name": "东方与舞台 · 运动瞬间",
+    "params": {
+      "black_c": 4,
+      "contrast_c": 13,
+      "highlight_c": -17,
+      "light_clarity": 12,
+      "natural_saturation_c": 8
+    }
+  },
+  {
+    "id": "study-22",
+    "name": "糖水人像 · 奶油柔光",
+    "params": {
+      "black_c": 7,
+      "brightness_c": 14,
+      "contrast_c": -10,
+      "highlight_c": -30,
+      "light_glow": 12,
+      "light_glow_radius": 36,
+      "light_glow_threshold": 68,
+      "saturation_c": -6,
+      "sewen_c": 4,
+      "shadow_c": 18,
+      "white_c": -5
+    }
+  },
+  {
+    "id": "study-23",
+    "name": "糖水人像 · 蜜桃暖阳",
+    "params": {
+      "black_c": 4,
+      "brightness_c": 10,
+      "cg_highlights_h": 27,
+      "cg_highlights_s": 12,
+      "cg_midtones_h": 351,
+      "cg_midtones_s": 4,
+      "contrast_c": -3,
+      "highlight_c": -20,
+      "light_glow": 7,
+      "light_glow_threshold": 72,
+      "sediao_c": 4,
+      "sewen_c": 8,
+      "shadow_c": 12
+    }
+  },
+  {
+    "id": "study-24",
+    "name": "糖水人像 · 夏日清透",
+    "params": {
+      "black_c": 4,
+      "brightness_c": 10,
+      "cg_shadows_h": 175,
+      "cg_shadows_s": 6,
+      "contrast_c": -4,
+      "highlight_c": -24,
+      "natural_saturation_c": 5,
+      "sewen_c": -3,
+      "shadow_c": 19
+    }
+  },
+  {
+    "id": "study-25",
+    "name": "衣刀君 · 窗边留影",
+    "params": {
+      "black_c": 2,
+      "contrast_c": 7,
+      "highlight_c": -27,
+      "light_glow": 4,
+      "light_glow_threshold": 79,
+      "natural_saturation_c": -4,
+      "sewen_c": 3
+    }
+  },
+  {
+    "id": "study-26",
+    "name": "衣刀君 · 清简同调",
+    "params": {
+      "black_c": 2,
+      "brightness_c": 5,
+      "contrast_c": 9,
+      "highlight_c": -20,
+      "sewen_c": -2,
+      "shadow_c": 5
+    }
+  },
+  {
+    "id": "study-27",
+    "name": "衣刀君 · 港风暖影",
+    "params": {
+      "black_c": 5,
+      "cg_highlights_h": 35,
+      "cg_highlights_s": 16,
+      "cg_midtones_h": 20,
+      "cg_midtones_s": 4,
+      "cg_shadows_h": 177,
+      "cg_shadows_s": 14,
+      "contrast_c": 20,
+      "effects_grain_amount": 10,
+      "highlight_c": -17,
+      "sewen_c": 7,
+      "shadow_c": 4
+    }
+  },
+  {
+    "id": "study-28",
+    "name": "衣刀君 · 街灯双色",
+    "params": {
+      "black_c": 3,
+      "cg_shadows_h": 218,
+      "cg_shadows_s": 9,
+      "contrast_c": 11,
+      "highlight_c": -19,
+      "light_clarity": 6
+    }
+  },
+  {
+    "id": "study-29",
+    "name": "星海Photo · 星海 · 灰白空气",
+    "params": {
+      "black_c": 4,
+      "contrast_c": 5,
+      "highlight_c": -16,
+      "light_clarity": 2,
+      "saturation_c": -27,
+      "shadow_c": 7
+    }
+  },
+  {
+    "id": "study-30",
+    "name": "星海Photo · 星海 · 暖橙落日",
+    "params": {
+      "black_c": 3,
+      "brightness_c": 3,
+      "cg_highlights_h": 34,
+      "cg_highlights_s": 12,
+      "cg_shadows_h": 215,
+      "cg_shadows_s": 7,
+      "contrast_c": 6,
+      "highlight_c": -22
+    }
+  },
+  {
+    "id": "study-31",
+    "name": "星海Photo · 星海 · 冷雾电影",
+    "params": {
+      "black_c": 5,
+      "contrast_c": 5,
+      "highlight_c": -31,
+      "light_glow": 8,
+      "light_glow_threshold": 74,
+      "saturation_c": -21,
+      "sewen_c": -5,
+      "shadow_c": 4
+    }
+  },
+  {
+    "id": "study-32",
+    "name": "星海Photo · 星海 · 黑白街头",
+    "params": {
+      "black_c": 4,
+      "contrast_c": 17,
+      "effects_grain_amount": 8,
+      "highlight_c": -21,
+      "light_clarity": 7,
+      "saturation_c": -100,
+      "shadow_c": 5
+    }
+  },
+  {
+    "id": "study-33",
+    "name": "星海Photo · 星海 · 直闪高反差",
+    "params": {
+      "black_c": 7,
+      "contrast_c": 17,
+      "effects_grain_amount": 4,
+      "highlight_c": -25,
+      "light_clarity": 8,
+      "shadow_c": -3
+    }
+  },
+  {
+    "id": "study-34",
+    "name": "星海Photo · 星海 · 赛博蓝红",
+    "params": {
+      "black_c": 4,
+      "cg_highlights_h": 28,
+      "cg_highlights_s": 18,
+      "cg_shadows_h": 190,
+      "cg_shadows_s": 20,
+      "contrast_c": 15,
+      "effects_grain_amount": 7,
+      "highlight_c": -30,
+      "saturation_c": 5
+    }
+  },
+  {
+    "id": "study-35",
+    "name": "星海Photo · 星海 · 红色点睛",
+    "params": {
+      "black_c": 4,
+      "contrast_c": 8,
+      "highlight_c": -19,
+      "natural_saturation_c": -5,
+      "saturation_c": -18
+    }
+  },
+  {
+    "id": "study-36",
+    "name": "星海Photo · 星海 · 橄榄胶片",
+    "params": {
+      "black_c": 5,
+      "cg_midtones_h": 47,
+      "cg_midtones_s": 5,
+      "cg_shadows_h": 82,
+      "cg_shadows_s": 13,
+      "contrast_c": 7,
+      "highlight_c": -20,
+      "saturation_c": -11
+    }
+  },
+  {
+    "id": "study-37",
+    "name": "星海Photo · 星海 · 海边浅蓝",
+    "params": {
+      "bhd_blue": 9,
+      "brightness_c": 6,
+      "contrast_c": -2,
+      "highlight_c": -28,
+      "saturation_c": -4,
+      "sx_blue": -8
+    }
+  },
+  {
+    "id": "study-38",
+    "name": "星海Photo · 星海 · 冬日雪蓝",
+    "params": {
+      "black_c": 2,
+      "brightness_c": 4,
+      "contrast_c": 4,
+      "highlight_c": -32,
+      "saturation_c": -10
+    }
+  },
+  {
+    "id": "study-39",
+    "name": "星海Photo · 星海 · 建筑叙事",
+    "params": {
+      "black_c": 5,
+      "contrast_c": 10,
+      "highlight_c": -22,
+      "light_clarity": 6,
+      "saturation_c": -8,
+      "shadow_c": 6
+    }
+  },
+  {
+    "id": "study-40",
+    "name": "星海Photo · 星海 · 35mm 环境",
+    "params": {
+      "black_c": 3,
+      "contrast_c": 6,
+      "highlight_c": -18,
+      "natural_saturation_c": 4,
+      "shadow_c": 8
+    }
+  },
+  {
+    "id": "study-41",
+    "name": "星海Photo · 星海 · 暗调窄光",
+    "params": {
+      "black_c": 10,
+      "contrast_c": 12,
+      "highlight_c": -24,
+      "light_vignette": 9,
+      "saturation_c": -8,
+      "shadow_c": -7
+    }
+  },
+  {
+    "id": "study-42",
+    "name": "星海Photo · 星海 · 白色高调",
+    "params": {
+      "black_c": 2,
+      "brightness_c": 10,
+      "contrast_c": -7,
+      "highlight_c": -34,
+      "saturation_c": -12,
+      "shadow_c": 17
+    }
+  },
+  {
+    "id": "study-43",
+    "name": "星海Photo · 星海 · 玻璃倒影",
+    "params": {
+      "black_c": 3,
+      "contrast_c": 5,
+      "highlight_c": -24,
+      "light_glow": 6,
+      "sewen_c": -3,
+      "shadow_c": 9
+    }
+  },
+  {
+    "id": "study-44",
+    "name": "星海Photo · 星海 · 花影包围",
+    "params": {
+      "brightness_c": 5,
+      "contrast_c": -5,
+      "highlight_c": -21,
+      "light_glow": 8,
+      "light_glow_threshold": 70,
+      "sewen_c": -2,
+      "shadow_c": 12
+    }
+  },
+  {
+    "id": "study-45",
+    "name": "星海Photo · 星海 · 夜窗暖影",
+    "params": {
+      "black_c": 4,
+      "cg_highlights_h": 37,
+      "cg_highlights_s": 12,
+      "cg_shadows_h": 206,
+      "cg_shadows_s": 9,
+      "contrast_c": 10,
+      "highlight_c": -24
+    }
+  },
+  {
+    "id": "study-46",
+    "name": "星海Photo · 星海 · 雨夜反射",
+    "params": {
+      "black_c": 6,
+      "cg_highlights_h": 34,
+      "cg_highlights_s": 12,
+      "cg_shadows_h": 184,
+      "cg_shadows_s": 13,
+      "contrast_c": 12,
+      "highlight_c": -27,
+      "light_clarity": 5,
+      "sewen_c": -3,
+      "shadow_c": 3
+    }
+  },
+  {
+    "id": "study-47",
+    "name": "星海Photo · 星海 · 旅行纪实",
+    "params": {
+      "black_c": 2,
+      "contrast_c": 5,
+      "highlight_c": -18,
+      "natural_saturation_c": 5,
+      "saturation_c": -4,
+      "shadow_c": 8
+    }
+  },
+  {
+    "id": "study-48",
+    "name": "星海Photo · 星海 · 亲密双人",
+    "params": {
+      "black_c": 2,
+      "brightness_c": 4,
+      "contrast_c": -3,
+      "highlight_c": -19,
+      "saturation_c": -5,
+      "shadow_c": 8
+    }
+  },
+  {
+    "id": "study-49",
+    "name": "星海Photo · 星海 · 杂志色块",
+    "params": {
+      "black_c": 4,
+      "contrast_c": 13,
+      "highlight_c": -20,
+      "light_clarity": 6,
+      "natural_saturation_c": 11
+    }
+  },
+  {
+    "id": "study-50",
+    "name": "星海Photo · 星海 · 自然环境光",
+    "params": {
+      "brightness_c": 3,
+      "contrast_c": -2,
+      "highlight_c": -15,
+      "saturation_c": -4,
+      "shadow_c": 8
+    }
+  },
+  {
+    "id": "study-51",
+    "name": "糖水人像 · 糖水 · 奶油柔白",
+    "params": {
+      "brightness_c": 8,
+      "contrast_c": -8,
+      "highlight_c": -27,
+      "light_glow": 8,
+      "light_glow_threshold": 68,
+      "saturation_c": -6,
+      "sewen_c": -4,
+      "shadow_c": 15
+    }
+  },
+  {
+    "id": "study-52",
+    "name": "糖水人像 · 糖水 · 蜜桃暖阳",
+    "params": {
+      "brightness_c": 5,
+      "contrast_c": -7,
+      "highlight_c": -22,
+      "light_glow": 6,
+      "saturation_c": 4,
+      "sewen_c": -3,
+      "shadow_c": 10
+    }
+  },
+  {
+    "id": "study-53",
+    "name": "糖水人像 · 糖水 · 夏日清透",
+    "params": {
+      "bhd_green": -8,
+      "brightness_c": 6,
+      "contrast_c": -5,
+      "highlight_c": -25,
+      "natural_saturation_c": 8,
+      "saturation_c": -3,
+      "shadow_c": 12
+    }
+  },
+  {
+    "id": "study-54",
+    "name": "衣刀君 · 衣刀君 · 窗边留影",
+    "params": {
+      "black_c": 3,
+      "contrast_c": 9,
+      "highlight_c": -22,
+      "light_clarity": 3,
+      "shadow_c": 6
+    }
+  },
+  {
+    "id": "study-55",
+    "name": "衣刀君 · 衣刀君 · 清简自然",
+    "params": {
+      "brightness_c": 4,
+      "contrast_c": 7,
+      "highlight_c": -19,
+      "saturation_c": -7,
+      "shadow_c": 5
+    }
+  }
+]
