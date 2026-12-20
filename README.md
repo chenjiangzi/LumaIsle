@@ -94,3 +94,9 @@ python tools/verify_portrait.py .\LumaIsle.exe
 ## 验证范围
 
 [1.10 实测](docs/portrait-110.md)记录了55套内置人像预设、公开高分辨率样片回放和保留的本机生成功能。[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
+
+## 许可协议
+
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
+
+本项目原创源代码与文档采用 [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）发布。项目中引用的第三方算法、模型、数据与运行库保留其各自原有许可，详见 [第三方组件说明](THIRD_PARTY.md) 与 `crates/lumacore/licenses/`。
