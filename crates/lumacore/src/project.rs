@@ -17,6 +17,8 @@ pub const WORKING_PX_CHOICES: [u32; 3] = [2000, 3000, 4000];
 /// The longest possible edge of a source admitted by the 60 MP render limit.
 pub const ORIGINAL_SIZE: u32 = 60_000_000;
 
+fn zero_variant(v:&u32)->bool{*v==0}
+
 fn is_zero_u8(v: &u8) -> bool {
     *v == 0
 }
@@ -28,6 +30,8 @@ pub struct Project {
     /// The photo, as it was opened
     pub source: PathBuf,
     pub working_px: u32,
+    #[serde(default, skip_serializing_if="crate::raw::Settings::neutral")]
+    pub raw:crate::raw::Settings,
     pub crop: Crop,
     pub params: Params,
     /// 液化 (group 13): the brush strokes, in normalised image coordinates
@@ -48,6 +52,8 @@ pub struct Project {
     /// Optional metadata imported from a Framepick selection manifest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub framepick: Option<FramepickPhotoMeta>,
+    #[serde(default,skip_serializing_if="zero_variant")]
+    pub variant:u32,
 }
 
 /// 工程文件里记下的一个扩展包。
@@ -60,7 +66,7 @@ pub struct PackRef {
 
 impl Default for Project {
     fn default() -> Self {
-        Self { version: 1, source: PathBuf::new(), working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None }
+        Self { version: 1, raw:Default::default(), source: PathBuf::new(), working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None, variant:0 }
     }
 }
 
@@ -82,7 +88,7 @@ impl Project {
         let value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("不是有效的 JSON：{e}"))?;
         // Spatial-only documents are valid even when all global controls are neutral.
         // Keep bare slider maps distinct so an imported preset cannot reset the crop.
-        let structured = ["crop","liquify","anchors","export"].iter()
+        let structured = ["crop","liquify","anchors","export","raw"].iter()
             .any(|k|value.get(k).is_some_and(serde_json::Value::is_object));
         if value.get("params").is_some() || structured {
             let project = serde_json::from_value(value).map_err(|e| format!("无法读取工程文件：{e}"))?;
@@ -100,7 +106,7 @@ impl Project {
         let (mut project, params_only) = Self::parse_document(&text)?;
         if let Some(root) = path.parent() {
             let logo = project.export.watermark.as_mut().and_then(|mark| mark.config.logo.as_mut());
-            for asset in std::iter::once(&mut project.source).chain(project.cube.iter_mut()).chain(logo)
+            for asset in std::iter::once(&mut project.source).chain(project.cube.iter_mut()).chain(project.raw.dcp.iter_mut()).chain(logo)
                 .chain(project.params.image_layers.iter_mut().map(|layer| &mut layer.path))
                 .chain(project.params.local_layers.iter_mut().filter_map(|layer| layer.backdrop.as_mut())) {
                 if !asset.as_os_str().is_empty() && asset.is_relative() {

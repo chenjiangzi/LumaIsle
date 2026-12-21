@@ -17,11 +17,13 @@ use serde_json::Value;
 pub struct SessionPhoto {
     pub path: PathBuf,
     pub params: Params,
+    pub raw:lumacore::raw::Settings,
     pub crop: Crop,
     pub liquify: Liquify,
     pub anchors: Option<Anchors>,
     pub cube_name: String,
     pub rating: u8,
+    pub variant:u32,
     pub color_tag: Option<String>,
     pub framepick: Option<FramepickPhotoMeta>,
 }
@@ -42,9 +44,9 @@ impl Session {
             "version": 1,
             "photos": self.photos.iter().map(|p| serde_json::json!({
                 "path": p.path.to_string_lossy(),
-                "params": p.params, "crop": p.crop, "liquify": p.liquify,
+                "raw":p.raw, "params": p.params, "crop": p.crop, "liquify": p.liquify,
                 "anchors": p.anchors, "cube_name": p.cube_name,
-                "rating": p.rating, "color_tag": p.color_tag,
+                "variant":p.variant,"rating": p.rating, "color_tag": p.color_tag,
                 "framepick": p.framepick,
             })).collect::<Vec<_>>(),
         })
@@ -66,10 +68,12 @@ impl Session {
             photos.push(SessionPhoto {
                 path: PathBuf::from(path),
                 params: field!(item, "params"),
+                raw:field!(item, "raw"),
                 crop: field!(item, "crop"),
                 liquify: field!(item, "liquify"),
                 anchors: field!(item, "anchors"),
                 cube_name: item.get("cube_name").and_then(Value::as_str).unwrap_or_default().to_string(),
+                variant:field!(item,"variant"),
                 rating: item.get("rating").and_then(Value::as_u64).unwrap_or(0).min(5) as u8,
                 color_tag: item.get("color_tag").and_then(Value::as_str).map(String::from),
                 framepick: field!(item, "framepick"),
@@ -114,10 +118,12 @@ mod tests {
             photos: vec![SessionPhoto {
                 path: PathBuf::from("C:/photos/a.jpg"),
                 params,
+                raw:Default::default(),
                 crop: Crop { x: 0.1, y: 0.2, w: 0.7, h: 0.6, rotation: 90, flip_h: true, flip_v: false, ..Crop::FULL },
                 liquify: Liquify::default(),
                 anchors: None,
                 cube_name: "1.日系薄荷色.cube".to_string(),
+                variant:0,
                 rating: 4,
                 color_tag: Some("green".to_string()),
                 framepick: None,

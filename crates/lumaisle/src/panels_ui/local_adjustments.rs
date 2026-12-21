@@ -92,7 +92,7 @@ impl App {
         self.crop_overlay = false;
         self.show_original = false;
         let photo = &mut self.photos[self.current];
-        if photo.params.local_layers[index].shape.is_range()
+        if (photo.params.local_layers[index].shape.is_range() || photo.params.local_layers[index].shape==Shape::DepthRange)
             && photo.rendered_spec.is_some_and(|spec| self.preview.range_input(spec).is_none())
             && !self.preview.is_busy()
         {
@@ -113,7 +113,7 @@ impl App {
         let (id, index) = ctx.data(|d| d.get_temp::<(u64, usize)>(canvas_id()))?;
         let photo = self.photo()?;
         let layer = photo.params.local_layers.get(index)?;
-        (id == photo.id.0 && (!layer.shape.is_automatic() || correcting(ctx))).then_some(index)
+        (id == photo.id.0 && (!layer.shape.is_automatic() || layer.shape==Shape::DepthRange || correcting(ctx))).then_some(index)
     }
 
     pub(super) fn local_adjustments(&mut self, ui: &mut egui::Ui, query: &str) {
@@ -273,14 +273,15 @@ impl App {
         let old_index = index;
         let mut remove = false;
         let mut next = layers[index].clone();
+        let label=|p:&LocalLayer|if p.name.trim().is_empty(){layer_name(p).to_owned()}else{p.name.clone()};
         ui.horizontal(|ui| {
             egui::ComboBox::from_id_salt("local-layer")
                 .width((ui.available_width() - 112.0).max(90.0))
-                .selected_text(format!("{} · {}", index + 1, layer_name(&next)))
+                .selected_text(format!("{} · {}", index + 1, label(&next)))
                 .show_ui(ui, |ui| {
                     for (i, layer) in layers.iter().enumerate() {
                         let suffix = if layer.enabled { "" } else { "（关）" };
-                        ui.selectable_value(&mut index, i, format!("{} · {}{suffix}", i + 1, layer_name(layer)));
+                        ui.selectable_value(&mut index, i, format!("{} · {}{suffix}", i + 1, label(layer)));
                     }
                 });
             if old_index != index { next = layers[index].clone(); }
@@ -292,10 +293,25 @@ impl App {
         }
         if remove {
             self.edit_current("删除局部调色", false, |p| { p.params.local_layers.remove(index); });
-            ui.ctx().data_mut(|d| d.remove::<bool>(selection.with(("erase", index))));
+            ui.ctx().data_mut(|d| {
+                d.remove::<bool>(selection.with(("erase",index)));
+                d.remove::<bool>(selection.with(("mask-preview",index)));
+            });
             return;
         }
         ui.ctx().data_mut(|d| d.insert_temp(selection, index));
+        let mut duplicate=false;
+        ui.horizontal(|ui|{
+            ui.add(egui::TextEdit::singleline(&mut next.name).char_limit(32).desired_width((ui.available_width()-76.).max(75.)).hint_text(layer_name(&self.photos[self.current].params.local_layers[index])));
+            duplicate=ui.small_button("复制蒙版").clicked();
+        });
+        if duplicate{
+            next.name=format!("{} 副本",label(&next));
+            self.clear_local_canvas(ui.ctx());
+            self.edit_current("复制蒙版",false,|p|p.params.local_layers.insert(index+1,next));
+            ui.ctx().data_mut(|d|d.insert_temp(selection,index+1));
+            return;
+        }
         let mut mode = match next.action {
             Action::Grade => 0, Action::Remove => 1, Action::Replace => 2, Action::Strands => 4, _ => 3,
         };
@@ -349,8 +365,24 @@ impl App {
                 }
             }
         }
-        if ui.add_sized([ui.available_width(),crate::theme::CONTROL_H],egui::Button::new("按住查看选区"))
-            .on_hover_text("红色表示当前蒙版覆盖区域，松开后恢复成片").is_pointer_button_down_on() {
+        let preview_id=selection.with(("mask-preview",index));
+        let mut overlay=ui.data(|d|d.get_temp::<bool>(preview_id)).unwrap_or(false);
+        let mut held=false;
+        let mut depth=false;
+        ui.horizontal_wrapped(|ui|{
+            held=ui.button("按住查看选区").is_pointer_button_down_on();
+            if ui.checkbox(&mut overlay,"常显红色").changed(){ui.data_mut(|d|d.insert_temp(preview_id,overlay));}
+        });
+        if next.shape==Shape::DepthRange{
+            ui.horizontal_wrapped(|ui|{
+                depth=ui.button("按住查看深度图").on_hover_text("白色近，黑色远").is_pointer_button_down_on();
+                let picking=self.local_canvas_index(ui.ctx())==Some(index)&&!correcting(ui.ctx());
+                if ui.selectable_label(picking,if picking{"结束取样"}else{"画布取深度"}).clicked(){
+                    if picking{self.clear_local_canvas(ui.ctx());}else{self.activate_local_canvas(ui.ctx(),photo_id,index);}
+                }
+            });
+        }
+        if held || depth || (overlay && self.local_canvas_index(ui.ctx())!=Some(index)) {
             let photo=&self.photos[self.current];
             let mut preview=photo.params.clone();
             preview.image_layers.clear();
@@ -358,9 +390,11 @@ impl App {
             let mut selected=next.clone();
             selected.enabled=true;
             selected.preview_mask=true;
+            selected.preview_depth=depth;
             preview.local_layers.push(selected);
-            let key=format!("show-local-mask-{photo_id}-{index}-{}",photo.recipe_gen);
-            self.note_hover_preview(key,"当前选区 · 松开恢复".into(),preview,None);
+            let key=format!("show-local-mask-{photo_id}-{index}-{}-{depth}",photo.recipe_gen);
+            let text=if depth{"深度图 · 白近黑远"}else if overlay{"选区 · 常显红色"}else{"当前选区 · 松开恢复"};
+            self.note_hover_preview(key,text.into(),preview,photo.cube.clone());
         }
         ui.horizontal(|ui| {
             ui.checkbox(&mut next.invert, "反选");
@@ -519,7 +553,9 @@ impl App {
                 ui.weak(if next.shape == Shape::MagicWand {
                     "选择连通的近似色，跨图时在相同位置重新取色"
                 } else { "取样基于局部调色前的画面" });
+                if next.shape!=Shape::ColorRange || !next.advanced.point {
                 control!(range, "容差", 1.0, 100.0, TrackStyle::Standard);
+            }
             }
             if !next.shape.is_automatic() && !next.shape.is_outline() && next.shape != Shape::MagicWand {
                 control!(feather, "羽化", 0.0, 100.0, TrackStyle::Standard);
@@ -637,7 +673,7 @@ impl App {
             if !released {response.ctx.data_mut(|d|d.insert_temp(id,path));}
             return;
         }
-        if layer.shape.is_range() {
+        if layer.shape.is_range() || layer.shape==Shape::DepthRange {
             if !response.clicked_by(egui::PointerButton::Primary) { return; }
             let Some(pos) = response.interact_pointer_pos().filter(|p| rect.contains(*p)) else { return };
             let photo = &self.photos[self.current];
@@ -653,15 +689,34 @@ impl App {
             let uv = (pos - rect.min) / rect.size();
             let x = ((uv.x * source.w as f32) as usize).min(source.w - 1);
             let y = ((uv.y * source.h as f32) as usize).min(source.h - 1);
+            if layer.shape==Shape::DepthRange {
+                match lumacore::local::sample_depth(&source,uv.x,uv.y){
+                    Ok(value)=>{
+                        self.edit_current("吸取相对深度",false,|p|{
+                            p.params.local_layers[index].advanced.depth=[(value-10.).max(0.),(value+10.).min(100.)];
+                        });
+                        self.status=format!("取样深度 {value:.1} · 0 为最远，100 为最近");
+                        self.clear_local_canvas(&response.ctx);
+                    }
+                    Err(reason)=>self.note(reason),
+                }
+                return;
+            }
             let sample = source.get(y * source.w + x).map(|c| (c * 255.0).round() as u8);
             self.edit_current("局部蒙版取样", false, |p| {
                 let mask = &mut p.params.local_layers[index];
-                if mask.shape==Shape::ColorRange {
-                    if let Some(old)=mask.sample.filter(|v|*v!=sample && !mask.sample_points.contains(v)) {
-                        if mask.sample_points.len()>=11 {mask.sample_points.remove(0);}
-                        mask.sample_points.push(old);
-                    }
-                    mask.sample_points.retain(|v|*v!=sample);
+                if mask.shape==Shape::ColorRange && mask.sample!=Some(sample) {
+                    let mut colors=std::mem::take(&mut mask.sample_points);
+                    if let Some(old)=mask.sample{colors.push(old);}
+                    let levels=&mut mask.advanced.sample_strength;
+                    levels.resize(colors.len(),100);
+                    let level=colors.iter().position(|v|*v==sample).map(|i|{
+                        colors.remove(i);levels.remove(i)
+                    }).unwrap_or(100);
+                    if colors.len()>=12{colors.remove(0);levels.remove(0);}
+                    levels.push(level);
+                    if levels.iter().all(|v|*v==100){levels.clear();}
+                    mask.sample_points=colors;
                 }
                 mask.sample = Some(sample);
                 if mask.shape == Shape::MagicWand {

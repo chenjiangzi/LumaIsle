@@ -983,6 +983,7 @@
         params.exposure_c = 61.0;
         let session = crate::autosave::Session {
             photos: vec![crate::autosave::SessionPhoto {
+                raw:Default::default(),variant:0,
                 path: app.photos[0].path.clone(),
                 params,
                 crop: Crop { x: 0.1, y: 0.1, w: 0.8, h: 0.8, ..Crop::FULL },
@@ -1042,6 +1043,7 @@
             &file,
             &crate::autosave::Session {
                 photos: vec![crate::autosave::SessionPhoto {
+                    raw:Default::default(),variant:0,
                     path: PathBuf::from("/mnt/c/x.jpg"),
                     params,
                     crop: Crop::FULL,
@@ -2932,4 +2934,139 @@
         }
         app.shutdown();
         std::fs::remove_file(&path).unwrap();
+    }
+
+
+    #[test]
+    fn virtual_copies_share_pixels_but_reopen_independently_and_export_each_size(){
+        let mut a=app_with_two_photos();
+        let root=std::env::temp_dir().join(format!("luma-versions-{}",std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        a.autosave_path=Some(root.join("session.json"));
+        a.photos[0].rating=4;
+        a.photos[0].params.exposure_c=25.;
+        let source=a.photos[0].path.clone();
+        let source_before=std::fs::read(&source).unwrap();
+        a.virtual_copy(0);
+        let i=a.current;
+        assert_eq!(i,2);
+        assert_eq!(a.photos[i].variant,1);
+        assert!(Arc::ptr_eq(&a.photos[0].base,&a.photos[i].base));
+        assert!(a.photos[i].history.is_empty());
+        a.edit_current("副本",false,|p|p.params.exposure_c=10.);
+        assert_eq!(a.photos[0].params.exposure_c,25.);
+        a.do_undo();
+        assert_eq!(a.photos[i].params.exposure_c,25.);
+        a.do_redo();
+        let project=root.join("v1.json");
+        assert!(a.save_project_to(&project));
+        a.flush_autosave();
+        let saved=crate::autosave::load(&root.join("session.json")).unwrap().unwrap();
+        assert_eq!(saved.photos[2].variant,1);
+        a.remove_photo(a.photos[i].id);
+        assert!(a.open_project_file(&project));
+        assert_eq!(a.photos.len(),3);
+        let copy=a.photo().unwrap();
+        assert_eq!(copy.variant,1);
+        assert_eq!(copy.params.exposure_c,10.);
+        assert_eq!(copy.rating,4);
+        assert_eq!(a.photos[0].params.exposure_c,25.);
+        a.batch_export.web=true;a.batch_export.proof=true;
+        a.batch_export.scope=crate::export::Scope::Selected;
+        a.format=Format::Png;
+        a.selected.insert(a.photos[0].id);
+        a.selected.insert(a.photos[2].id);
+        a.export_batch(root.clone());
+        assert!(a.exporter.wait_idle(Duration::from_secs(60)));
+        assert_eq!(a.exporter.progress().succeeded,6);
+        for suffix in ["","-V1"]{
+            assert!(root.join(format!("portrait{suffix}.png")).is_file());
+            for (folder,limit) in [("网络版",2048),("小样",960)]{
+                let out=io::load(&root.join(folder).join(format!("portrait{suffix}.jpg"))).unwrap();
+                assert!(out.img.w.max(out.img.h)<=limit && out.exif_segment.is_none());
+            }
+        }
+        assert_eq!(std::fs::read(source).unwrap(),source_before);
+        a.shutdown();
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn point_color_and_depth_controls_keep_preview_only_values_out_of_exports(){
+        use lumacore::local::{Shape,LocalLayer};
+        let mut layer=LocalLayer{shape:Shape::ColorRange,sample:Some([255,0,0]),
+            sample_points:vec![[0,0,255]],exposure:25.,name:"背景蓝".into(),
+            preview_mask:true,preview_depth:true,..Default::default()};
+        layer.advanced.point=true;
+        layer.advanced.sample_strength=vec![25,100];
+        let text=serde_json::to_string(&layer).unwrap();
+        let restored:LocalLayer=serde_json::from_str(&text).unwrap();
+        assert!(!restored.preview_depth&&!restored.preview_mask);
+        assert_eq!(restored.name,"背景蓝");
+        assert_eq!(restored.advanced.sample_strength,[25,100]);
+    }
+
+    #[test]
+    fn virtual_copy_delivery_keeps_failure_visible_if_other_sizes_succeed(){
+        let mut app=app_with_two_photos();
+        let folder=std::env::temp_dir().join(format!("luma-partial-{}",std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("网络版"),b"not a directory").unwrap();
+        app.batch_export.scope=crate::export::Scope::Selected;
+        app.batch_export.web=true;
+        let id=app.photos[0].id;
+        app.selected.insert(id);
+        app.export_batch(folder.clone());
+        assert!(app.exporter.wait_idle(Duration::from_secs(25)));
+        app.export_marks_poll();
+        assert_eq!(app.exporter.progress().failed,1);
+        assert_eq!(app.exporter.progress().succeeded,1);
+        assert_eq!(app.export_marks[&id],3);
+        app.shutdown();
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn selective_colour_sync_copies_state_and_does_not_reset_unrelated_edits(){
+        let mut app=app_with_two_photos();
+        app.photos[0].params.cg_state=r#"{"balance":27}"#.into();
+        app.photos[0].params.curve_state=r#"{"points":{}}"#.into();
+        app.photos[1].params.sewn_c=32.;
+        app.photos[1].params.set_f32("Remove_acne",72.);
+        app.sync_params_to_targets_scoped(16);
+        assert_eq!(app.photos[0].params.curve_state,app.photos[1].params.curve_state);
+        assert!(app.photos[1].params.cg_state.is_empty());
+        app.sync_params_to_targets_scoped(18);
+        assert_eq!(app.photos[0].params.cg_state,app.photos[1].params.cg_state);
+        assert_eq!(app.photos[1].params.get_f32("Remove_acne"),72.);
+        assert_eq!(app.photos[1].params.sewn_c,32.);
+        app.shutdown();
+    }
+
+    #[test]
+    #[ignore="requires the depth model from the portable distribution"]
+    fn packaged_depth_map_can_be_sampled_and_does_not_leak_into_export(){
+        use lumacore::local::{Shape,LocalLayer};
+        let mut app=app_with_two_photos();
+        let ctx=egui::Context::default();
+        app.attach_repaint_context(ctx.clone());
+        app.set_rail_tab(RailTab::Color);
+        app.focus_group=Some(lumacore::groups::LOCAL_ADJUSTMENTS);
+        app.edit_current("深度范围",false,|p|p.params.local_layers.push(LocalLayer{
+            shape:Shape::DepthRange,exposure:10.,..Default::default()
+        }));
+        let mut t=0.;
+        wait_active_rendered(&mut app,&ctx,&mut t,Duration::from_secs(60));
+        let photo=app.photo().unwrap();
+        let sample=app.preview.range_input(photo.rendered_spec.unwrap()).expect("pre-local image");
+        let d=lumacore::local::sample_depth(&sample,0.5,0.5).unwrap();
+        assert!((0.0..=100.).contains(&d));
+        let mut preview=photo.params.clone();
+        preview.local_layers[0].preview_mask=true;
+        preview.local_layers[0].preview_depth=true;
+        let out=lumacore::engine::process(&photo.base,&preview,&lumacore::engine::Assets::default(),1.,&photo.liquify,None).unwrap();
+        assert!(out.data.chunks_exact(3).all(|rgb|rgb[0]==rgb[1]&&rgb[0]==rgb[2]));
+        let job=app.export_job(0,"depth.png".into()).unwrap();
+        assert!(!job.options.params.local_layers[0].preview_depth);
+        app.shutdown();
     }

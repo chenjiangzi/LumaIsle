@@ -31,6 +31,7 @@ pub enum SelectionPng {
 
 #[derive(Clone)]
 pub struct BatchOptions {
+    pub raw: crate::raw::Settings,
     pub selection: Option<SelectionPng>,
     pub params: Params,
     pub crop: Crop,
@@ -60,7 +61,7 @@ pub struct BatchOptions {
 
 impl Default for BatchOptions {
     fn default() -> Self {
-        Self { selection: None, params: Params::default(), crop: Crop::default(), export: ExportSettings::default(), cube: None, liquify: Liquify::default(), anchors: None, working_px: DEFAULT_WORKING_PX, jobs: 0, name_pattern: None, texture_model: None, hair_model: None, facemesh_model: None, bg_model: None, reference: None }
+        Self { raw:Default::default(), selection: None, params: Params::default(), crop: Crop::default(), export: ExportSettings::default(), cube: None, liquify: Liquify::default(), anchors: None, working_px: DEFAULT_WORKING_PX, jobs: 0, name_pattern: None, texture_model: None, hair_model: None, facemesh_model: None, bg_model: None, reference: None }
     }
 }
 
@@ -224,7 +225,7 @@ fn layered_psd(work:Cow<'_,crate::image::ImageF>, o:&BatchOptions, reuse:bool) -
     let assets=engine::Assets{cube:o.cube.clone(),texture_model:o.texture_model.clone(),hair_model:o.hair_model.clone(),
         facemesh_model:o.facemesh_model.clone(),bg_model:o.bg_model.clone(),reference:o.reference.clone()};
     let mut frame=engine::process_cow(work,&p,&assets,1.,&o.liquify,o.anchors.as_ref(),reuse)?;
-    let post=o.export.watermark.is_some() || o.export.super_resolution || o.export.deblur>0 || frame.w.max(frame.h)>limit;
+    let post=o.export.watermark.is_some() || o.export.ai_denoise>0 || o.export.super_resolution || o.export.deblur>0 || frame.w.max(frame.h)>limit;
     let edited=(!layers.is_empty() || post).then(||rgb(&frame));
     crate::layers::apply(&mut frame,&layers)?;
     if frame.w.max(frame.h)>limit {frame=Cow::Owned(frame.fit_within(limit));}
@@ -266,7 +267,7 @@ pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// Loads §src§, processes it and writes §dst§.
 pub fn export_file(src: &Path, dst: &Path, options: &BatchOptions) -> Result<Rendered, String> {
-    let rendered = render_owned(io::load(src)?, options)?;
+    let rendered = render_owned(io::load_edit(src,&options.raw)?, options)?;
     write_file(dst, &rendered.bytes)?;
     Ok(rendered)
 }
@@ -401,7 +402,7 @@ pub fn run_folder_limited(
         let result = if overwrite {
             export_file(src, &dst, options).map(drop)
         } else {
-            io::load(src)
+            io::load_edit(src,&options.raw)
                 .and_then(|source| render_owned(source, options))
                 .and_then(|rendered| write_new_output(&dst, &rendered.bytes).map(drop))
         };

@@ -1,0 +1,53 @@
+//! Sensor-domain development. The default path stays with Rawler so reopening
+//! photos without a recipe continues to reproduce the previous rendition.
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Settings {
+    /// 0 uses the as-shot white balance. Kelvin is an approximate illuminant.
+    pub kelvin: u16,
+    pub tint: i16,
+    pub exposure_ev: f32,
+    pub recovery: u8,
+    pub denoise: u8,
+    pub dcp: Option<PathBuf>,
+    /// Optional profile look table and tone curve, separate from calibration.
+    pub look: bool,
+}
+impl Settings {
+    pub fn neutral(&self) -> bool {
+        self == &Self::default()
+    }
+    pub fn validate(&self) -> Result<(), String> {
+        if self.kelvin != 0 && !(2500..=12000).contains(&self.kelvin)
+            || !(-100..=100).contains(&self.tint)
+            || !(-5.0..=5.0).contains(&self.exposure_ev)
+            || self.recovery > 100
+            || self.denoise > 100
+        {
+            return Err("RAW 参数超出范围".into());
+        }
+        if self.look && self.dcp.is_none() {
+            return Err("请先选择 DCP 相机配置".into());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(feature = "raw")]
+mod profile;
+#[cfg(feature = "raw")]
+mod sensor;
+#[cfg(feature = "raw")]
+pub(crate) use sensor::develop;
+
+#[cfg(feature = "raw")]
+pub fn profile_info(path: &std::path::Path) -> Result<String, String> {
+    profile::Profile::load(path).map(|v| v.description())
+}
+#[cfg(not(feature = "raw"))]
+pub fn profile_info(_path: &std::path::Path) -> Result<String, String> {
+    Err("此构建未启用 RAW".into())
+}

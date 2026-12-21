@@ -202,6 +202,16 @@ enum Command {
         #[arg(required=true)]
         photos: Vec<PathBuf>,
     },
+    /// 检查 .dcp 相机色彩配置的机型、光源与表格
+    DcpInfo { file: PathBuf },
+    /// 直接从 RAW 显影至 16 位 TIFF 母版，跳过后期图层和裁切
+    RawMaster {
+        #[arg(short,long)] input:PathBuf,
+        #[arg(short,long)] output:PathBuf,
+        #[arg(long)] project:Option<PathBuf>,
+        #[command(flatten)] development:Development,
+        #[arg(long,default_value="prophoto-rgb",value_parser=parse_space)] color_space: ColorSpace,
+    },
     /// 列出内置 RAW 镜头库，支持按镜头名称或厂商筛选
     LensCatalog { query: Option<String> },
     /// 查看图片信息
@@ -280,8 +290,52 @@ pub struct GuiArgs {
     pub theme: Option<String>,
 }
 
+use lumacore::io::ColorSpace;
+fn parse_space(name:&str)->Result<ColorSpace,String>{
+    match name.to_ascii_lowercase().replace(['-','_',' '],"").as_str(){
+        "srgb"=>Ok(ColorSpace::Srgb),"displayp3"|"p3"=>Ok(ColorSpace::DisplayP3),
+        "adobergb"=>Ok(ColorSpace::AdobeRgb),"prophotorgb"|"prophoto"=>Ok(ColorSpace::ProPhotoRgb),
+        _=>Err("请选择 srgb、display-p3、adobe-rgb 或 prophoto-rgb".into())
+    }
+}
+
+#[derive(Default,Args)]
+struct Development {
+    /// RAW 线性曝光补偿，−5 至 5 EV
+    #[arg(long,allow_hyphen_values=true)] raw_ev:Option<f32>,
+    /// RAW 色温 2500–12000 K，0 采用拍摄值
+    #[arg(long)] raw_kelvin:Option<u16>,
+    /// RAW 色调，−100 至 100
+    #[arg(long,allow_hyphen_values=true)] raw_tint:Option<i16>,
+    /// RAW 高光重建及压缩，0–100
+    #[arg(long)] raw_recovery:Option<u8>,
+    /// Bayer 去马赛克前降噪，0–100
+    #[arg(long)] raw_denoise:Option<u8>,
+    /// 与当前机型匹配的 DCP
+    #[arg(long)] dcp:Option<PathBuf>,
+    /// 同时启用 DCP 自带的风格表及曲线
+    #[arg(long)] dcp_look:bool,
+}
+impl Development{
+    fn apply(&self,r:&mut lumacore::raw::Settings)->Result<(),String>{
+        if let Some(v)=self.raw_ev{r.exposure_ev=v;}
+        if let Some(v)=self.raw_kelvin{r.kelvin=v;}
+        if let Some(v)=self.raw_tint{r.tint=v;}
+        if let Some(v)=self.raw_recovery{r.recovery=v;}
+        if let Some(v)=self.raw_denoise{r.denoise=v;}
+        if let Some(path)=&self.dcp {r.dcp=Some(std::path::absolute(path).map_err(|e|e.to_string())?);}
+        r.look|=self.dcp_look;
+        r.validate()
+    }
+}
+
 #[derive(Default, Args)]
 struct Common {
+    #[command(flatten)]
+    development: Development,
+    /// 输出色彩空间 srgb / display-p3 / adobe-rgb / prophoto-rgb
+    #[arg(long,value_parser=parse_space)]
+    color_space:Option<ColorSpace>,
     /// 根据 RAW 机身和镜头元数据自动选择畸变配置
     #[arg(long)]
     lens_profile: bool,
@@ -733,6 +787,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         (Some(file), _) | (_, Some(file)) => Project::load_for_render(file)?.0,
         (None, None) => Project::default(),
     };
+    common.development.apply(&mut project.raw)?;
     let catalog = lumacore::pack::load();
     if let Some(name) = &common.preset {
         let preset = catalog
@@ -763,6 +818,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         None => None,
     };
     let mut opts = BatchOptions {
+        raw:project.raw.clone(),
         params: project.params.clone(),
         crop: project.crop,
         export: ExportSettings {
@@ -774,7 +830,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
             deblur: common.deblur.unwrap_or(project.export.deblur),
             ai_denoise: common.ai_denoise.unwrap_or(project.export.ai_denoise),
             keep_exif: !common.drop_exif && project.export.keep_exif,
-            color_space: project.export.color_space,
+            color_space: common.color_space.unwrap_or(project.export.color_space),
             watermark: project.export.watermark.clone(),
         },
         cube: project.load_cube(None)?,
@@ -880,7 +936,7 @@ fn process(a: ProcessArgs) -> Result<String, String> {
             eprintln!("已匹配 LUMIX S 20–60 mm，{} mm，色差{}，暗角{}", c.lumix_mm, if c.lumix_tca {"开"} else {"关"}, aperture);
         }
     }
-    let source = io::load(&a.input)?;
+    let source = io::load_edit(&a.input,&options.raw)?;
     apply_recipe_now(&a.common, &mut options.params, Some(&source.img))?;
     if let Some([x, y, w, h]) = a.crop {
         options.crop = Crop { x, y, w, h, source_aspect: source.img.w as f32 / source.img.h.max(1) as f32, ..options.crop };
@@ -1336,7 +1392,7 @@ fn verify_cmd(a: VerifyArgs) -> Result<String, String> {
     let mut options = prepare(&a.common, Some(Format::Jpg))?;
     options.export.long_edge = Some(options.export.long_edge.unwrap_or(600).max(64));
     bind_lens(&mut options.crop, &a.input);
-    let source = io::load(&a.input)?;
+    let source = io::load_edit(&a.input,&options.raw)?;
     apply_recipe_now(&a.common, &mut options.params, Some(&source.img))?;
     // 验证用低分辨率：处理也降到同一个尺寸，否则每项都要跑全图
     options.working_px = options.export.long_edge.unwrap_or(600);
@@ -1481,7 +1537,7 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
     let mut options = prepare(&a.common, Some(Format::Jpg))?;
     if let Some(path) = &a.input { bind_lens(&mut options.crop, path); }
     let source = match &a.input {
-        Some(path) => Some(io::load(path)?),
+        Some(path) => Some(io::load_edit(path,&options.raw)?),
         None => None,
     };
     apply_recipe_now(&a.common, &mut options.params, source.as_ref().map(|s| &s.img))?;
@@ -1618,6 +1674,7 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
             let lut=catalog.lut(name).map(|l|l.path.clone()).unwrap_or_else(||PathBuf::from(name));
             doc.cube=Some(std::path::absolute(lut).map_err(|e|e.to_string())?);
         }
+        doc.raw=options.raw.clone();
         doc.params=options.params.clone();
         doc.crop=options.crop;
         doc.anchors=options.anchors;
@@ -1849,6 +1906,15 @@ pub fn run() -> ExitCode {
         })()),
         Some(Command::ExtractPsd{input,output}) => finish(lumacore::psd_import::extract_project(&input,&output).map(|p|p.display().to_string())),
         Some(Command::FaceMatches{project,person,photos}) => finish(face_matches(&project,person,&photos)),
+        Some(Command::DcpInfo {file})=>finish(lumacore::raw::profile_info(&file)),
+        Some(Command::RawMaster{input,output,project,development,color_space})=>finish((||{
+            if Format::from_path(&output)!=Some(Format::Tiff){return Err("母版请使用 .tif 或 .tiff 文件名".into());}
+            let mut raw=project.as_deref().map(Project::load_for_render).transpose()?.map(|p|p.0.raw).unwrap_or_default();
+            development.apply(&mut raw)?;
+            let bytes=io::raw_master(&input,&raw,color_space)?;
+            let saved=batch::write_new_output(&output,&bytes)?;
+            Ok(format!("已导出 16 位 {} 母版 {}",color_space.label(),saved.display()))
+        })()),
         Some(Command::LensCatalog { query }) => {
             let q = query.unwrap_or_default().to_lowercase();
             let rows: Vec<_> = lumacore::crop::lens_db::lenses().iter()

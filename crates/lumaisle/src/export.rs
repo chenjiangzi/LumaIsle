@@ -35,15 +35,35 @@ pub struct BatchExport {
     pub rename: bool,
     pub prefix: String,
     pub start: u32,
+    pub web:bool,
+    pub proof:bool,
 }
 
 impl Default for BatchExport {
     fn default() -> Self {
-        Self { scope: Scope::All, rename: false, prefix: "LumaIsle_".into(), start: 1 }
+        Self { scope: Scope::All, rename: false, prefix: "LumaIsle_".into(), start: 1,web:false,proof:false }
     }
 }
 
 impl BatchExport {
+    pub fn expand(&self,job:ExportJob,dir:&std::path::Path,stem:&str,jobs:&mut Vec<ExportJob>){
+        for (enabled,folder,edge,quality)in [(self.web,"网络版",2048,90),(self.proof,"小样",960,82)] {
+            if !enabled {continue;}
+            let mut extra=job.clone();
+            extra.output_path=dir.join(folder).join(format!("{stem}.jpg"));
+            extra.display_name=format!("{} · {folder}",job.display_name);
+            let export=&mut extra.options.export;
+            export.format=io::Format::Jpg;
+            export.color_space=io::ColorSpace::Srgb;
+            export.quality=quality;
+            export.keep_exif=false;
+            export.super_resolution=false;
+            export.tiff_16_bit=false;
+            export.long_edge=Some(edge);
+            jobs.push(extra);
+        }
+        jobs.push(job);
+    }
     pub fn stem(&self, source: &std::path::Path, position: usize) -> String {
         if !self.rename {
             return source.file_stem().map(|s| s.to_string_lossy().into_owned())
@@ -285,6 +305,9 @@ fn run_batch(
     marks: &Sender<(u64, ExportMark)>,
 ) -> Vec<ExportJob> {
     let mut failed = Vec::new();
+    let mut remaining=std::collections::HashMap::<u64,usize>::new();
+    let mut failed_photos=std::collections::HashSet::new();
+    for job in &jobs {*remaining.entry(job.photo_id).or_default()+=1;}
     notify(on_update);
     for (idx, job) in jobs.into_iter().enumerate() {
         let id = job.photo_id;
@@ -317,7 +340,12 @@ fn run_batch(
                 }
             }
         };
-        let _ = marks.send((id, mark));
+        if mark==ExportMark::Failed {failed_photos.insert(id);}
+        let n=remaining.get_mut(&id).expect("queued export");
+        *n-=1;
+        let aggregate=if failed_photos.contains(&id){ExportMark::Failed}
+            else if *n>0&&mark==ExportMark::Succeeded{ExportMark::Running}else{mark};
+        let _ = marks.send((id, aggregate));
         notify(on_update);
     }
     let mut p = progress.lock().unwrap();
@@ -354,7 +382,7 @@ fn run_one(
         std::borrow::Cow::Borrowed(cached.as_ref())
     } else {
         set_stage(progress, name, ExportStage::Decoding, on_update);
-        std::borrow::Cow::Owned(io::load(&job.source_path)
+        std::borrow::Cow::Owned(io::load_edit(&job.source_path,&job.options.raw)
             .map_err(|e| format!("无法读取 {}：{e}", job.source_path.display()))?)
     };
     if cancel.load(Ordering::SeqCst) {

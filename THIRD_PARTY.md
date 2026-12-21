@@ -36,3 +36,7 @@ Windows 构建依赖的版本和许可见发行包内 `licenses/Rust-components.
 - [GFPGAN](https://github.com/TencentARC/GFPGAN) 及其 [ONNX 文件](https://huggingface.co/facefusion/models-3.0.0/tree/728b9659bd9691bf32cbf7f61af478d94b7ba81e) 用于面部修复。许可及例外见 GFPGAN-LICENSE.txt，请在单独下载前核对上游使用条件。
 - 本地填充与扩图可以单独下载 [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1243-999f489) Windows CPU 组件、SD 1.5 Inpainting Q8_0 与 [LCM-LoRA](https://huggingface.co/latent-consistency/lcm-lora-sdv1-5/tree/cf2fced511dbe7e26c8d1d397e728fbab875db4b)。先查看 OpenRAIL-M.txt、lcm-license.txt 和相应模型页面的用途限制。
 - 浏览器配合、外部模型网关和服务的使用受相应服务条款与账户额度约束。光屿与这些服务提供商没有隶属关系。
+
+## 相机显影与色彩管理
+
+显影复用 [Rawler 0.8.0](https://github.com/dnglab/dnglab/tree/main/rawler) 的相机数据、黑白电平归一化、去马赛克、矩阵与白点转换。读写配置使用 [kamadak-exif](https://github.com/kamadak/exif-rs) 和 [moxcms](https://github.com/awxkee/moxcms)。Bayer 降噪、按相邻像素重建高光、三通道 DCP 校准、HSV 表插值和组照测量由光屿实现。验证用的 [RawTherapee 相机配置](https://github.com/RawTherapee/RawTherapee/tree/ed85e6628fdc7a7ef305cb8c32c7075f70111abf/rtdata/dcpprofiles) 未随本软件分发。用户按需选择自己持有的配置文件。

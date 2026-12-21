@@ -67,6 +67,11 @@ pub enum Shape {
     Pets,
 }
 
+/// Normalized inverse depth, on the same pre-local canvas as the mask.
+pub fn sample_depth(img:&ImageF,u:f32,v:f32)->Result<f32,String>{
+    Ok(crate::bg::predict_depth(img)?.at(u.clamp(0.,1.),v.clamp(0.,1.))*100.)
+}
+
 impl Shape {
     pub fn is_outline(self) -> bool {
         matches!(self,Self::Rectangle|Self::Ellipse|Self::Lasso)
@@ -107,6 +112,8 @@ pub struct BrushStroke {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LocalLayer {
+    #[serde(skip_serializing_if="String::is_empty")]
+    pub name:String,
     pub shape: Shape,
     #[serde(skip_serializing_if = "Action::is_grade")]
     pub action: Action,
@@ -175,6 +182,8 @@ pub struct LocalLayer {
     /// Transient preview-only overlay. Never serialized in recipes or exports.
     #[serde(skip)]
     pub preview_mask: bool,
+    #[serde(skip)]
+    pub preview_depth:bool,
 }
 
 fn is_zero(v: &f32) -> bool { *v == 0. }
@@ -184,7 +193,7 @@ fn is_centered(v: &f32) -> bool { *v == 50. }
 impl Default for LocalLayer {
     fn default() -> Self {
         Self {
-            shape: Shape::Radial, enabled: true, protect_hands:false, jacket:false, fabric:None, invert: false, x: 50.0, y: 50.0,
+            name:String::new(),preview_depth:false,shape: Shape::Radial, enabled: true, protect_hands:false, jacket:false, fabric:None, invert: false, x: 50.0, y: 50.0,
             action: Action::Grade, backdrop: None, zoom: 100., offset_x: 50., offset_y: 50.,
             opacity: 100., hue: 0.,
             radius: 35.0, feather: 65.0, angle: 90.0, exposure: 0.0,
@@ -322,6 +331,8 @@ struct Prepared {
     transition: f32,
     gain: [f32; 3],
     samples: Vec<[f32; 3]>,
+    sample_strength:Vec<f32>,
+    preview_depth:bool,
     point:Option<[f32;3]>,height:usize,
     depth:Option<std::sync::Arc<crate::bg::Depth>>,band:[f32;2],
     fine:Option<advanced::Fine>,
@@ -369,7 +380,9 @@ impl Prepared {
             direction: [cos, sin],
             radius,
             transition: (transition * feather).max(0.001),
+            sample_strength:(0..samples.len()).map(|k|layer.advanced.sample_strength.get(k).copied().unwrap_or(100).min(100)as f32*0.01).collect(),
             samples,
+            preview_depth:layer.preview_mask&&layer.preview_depth,
             point:layer.advanced.point.then_some(layer.advanced.tolerance),
             depth:None,band:layer.advanced.depth.map(|v|clamp01(v/100.)),height:h,fine:None,
             sample_luma: luminance(&sample),
@@ -405,8 +418,10 @@ impl Prepared {
                 smooth((d-a.min(b)+width)/width)*smooth((a.max(b)+width-d)/width)
             }
             Shape::ColorRange if self.point.is_some()=>{
-                let nearest=self.samples.iter().map(|s|advanced::point_distance(source,*s,self.point.unwrap())).fold(f32::INFINITY,f32::min);
-                smooth((1.-nearest)*self.range/self.transition)
+                self.samples.iter().zip(&self.sample_strength).map(|(s,weight)| {
+                    let delta=advanced::point_distance(source,*s,self.point.unwrap());
+                    smooth((1.-delta)*self.range/self.transition)*weight
+                }).fold(0.,f32::max)
             }
             Shape::ColorRange => {
                 let nearest=self.samples.iter().map(|s|((source[0]-s[0]).powi(2)+(source[1]-s[1]).powi(2)+(source[2]-s[2]).powi(2)).sqrt()).fold(f32::INFINITY,f32::min);
@@ -438,6 +453,13 @@ impl Prepared {
 
     #[inline]
     fn apply(&self, p: &mut [f32], weight: f32, x: usize, y: usize) {
+        if self.preview_depth {
+            if let Some(depth)=&self.depth {
+                let d=depth.at((x as f32+0.5)/self.width as f32,(y as f32+0.5)/self.height as f32);
+                p.copy_from_slice(&[d,d,d]);
+                return;
+            }
+        }
         if weight <= 0.0 { return; }
         if self.preview_mask {
             for (channel,tint) in p.iter_mut().zip([1.,0.06,0.21]) {
@@ -657,6 +679,22 @@ pub(crate) fn apply(
 mod tests {
     use super::*;
     use crate::{engine::{self, Engine, Assets}, liquify::Liquify, params::Params, project::Project};
+
+    #[test]
+    fn weighted_point_colors_can_be_muted_and_components_toggled_independently(){
+        let img=ImageF::from_vec(3,1,vec![1.,0.,0., 0.,0.,1., 0.,1.,0.]);
+        let mut mask=LocalLayer{shape:Shape::ColorRange,sample:Some([255,0,0]),sample_points:vec![[0,0,255]],..Default::default()};
+        mask.advanced.point=true;
+        mask.advanced.sample_strength=vec![35,100];
+        assert_eq!(selection_alpha(&img,&mask,None).unwrap(),[255,89,0]);
+        let part=LocalLayer{shape:Shape::ColorRange,sample:Some([255,0,0]),..Default::default()};
+        mask.advanced.combine(&part,Combine::Subtract).unwrap();
+        assert_eq!(selection_alpha(&img,&mask,None).unwrap(),[0,89,0]);
+        mask.advanced.components[0].mask.enabled=false;
+        assert_eq!(selection_alpha(&img,&mask,None).unwrap(),[255,89,0]);
+        mask.advanced.sample_strength[0]=0;
+        assert_eq!(selection_alpha(&img,&mask,None).unwrap(),[255,0,0]);
+    }
 
     #[test]
     fn local_hue_and_strength_preserve_the_rest_of_the_frame() {

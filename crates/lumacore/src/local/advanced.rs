@@ -7,6 +7,7 @@ use crate::{color::{rgb_to_hls,smoothstep},grade::{Grade,PreparedGrade}};
 #[serde(default)]
 pub struct Advanced {
     pub point:bool,
+    pub sample_strength:Vec<u8>,
     pub tolerance:[f32;3],
     pub depth:[f32;2],
     pub curve:[[f32;5];4],
@@ -23,7 +24,7 @@ pub enum Combine {Intersect,Add,Subtract}
 pub struct Component {pub op:Combine,pub mask:Box<LocalLayer>}
 impl Default for Advanced {
     fn default()->Self{
-        Self {point:false,tolerance:[25.,35.,30.],depth:[45.,100.],curve:[[0.,25.,50.,75.,100.];4],
+        Self {point:false,sample_strength:Vec::new(),tolerance:[25.,35.,30.],depth:[45.,100.],curve:[[0.,25.,50.,75.,100.];4],
             grade:Default::default(),blacks:0.,whites:0.,clarity:0.,dehaze:0.,texture:0.,noise:0.,sharp:0.,moire:0.,fringe:0.,components:Vec::new()}
     }
 }
@@ -112,7 +113,7 @@ pub(super) fn compose(img:&ImageF,layer:&mut Prepared,components:&[Component],mo
             crate::image::clamp255(a)as u8
         }).collect();
     }
-    for comp in components {
+    for comp in components.iter().filter(|c|c.mask.enabled) {
         let mask=super::rasterize(img,&comp.mask,model)?;
         layer.coverage.par_iter_mut().zip(mask).for_each(|(a,b)| {
             let x=*a as u32;let y=b as u32;

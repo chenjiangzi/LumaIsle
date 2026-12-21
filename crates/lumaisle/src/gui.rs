@@ -81,7 +81,7 @@ impl RailTab {
                 "裁切" | "裁切工具" => return RailTab::Crop,
                 "扩展包" => return RailTab::Packs,
                 "修复" | "手动修复" | "智能消除" | "点选路人" | "光影画笔" => return RailTab::Repair,
-                "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
+                "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
                 "人像" | "人像处理" => return RailTab::Portrait,
                 _ => {}
             }
@@ -338,7 +338,7 @@ fn focus_group(panel: Option<&str>) -> Option<u8> {
     let text = panel?;
     match text.trim() {
         "图片图层" | "图层" => return Some(23),
-        "选区点修" | "选区消除" | "换景" | "场景特效" => return Some(lumacore::groups::LOCAL_ADJUSTMENTS),
+        "局部调色" | "深度范围" | "点颜色" | "选区点修" | "选区消除" | "换景" | "场景特效" => return Some(lumacore::groups::LOCAL_ADJUSTMENTS),
         "光影" | "光影重塑" | "光影效果" | "光线复查" | "五官定向补光" | "人物与背景" | "参考光线" | "人物与背景分光" | "参考光线匹配" => return Some(20),
         "分人精修" | "生成式修复" | "手绘保护区" => return Some(10),
         "面部精修" => return Some(5),
@@ -737,6 +737,8 @@ pub(crate) struct Photo {
     pub(crate) source_dims: (usize, usize),
     pub(crate) thumbnail: Option<crate::preview::PreviewFrame>,
     pub(crate) is_raw: bool,
+    pub(crate) raw:lumacore::raw::Settings,
+    pub(crate) developed:lumacore::raw::Settings,
     pub(crate) mem_source: Option<Arc<io::Source>>,
     pub(crate) base: Arc<ImageF>,
     pub(crate) params: Params,
@@ -770,6 +772,7 @@ pub(crate) struct Photo {
     pub(crate) rating: u8,
     pub(crate) color_tag: Option<ColorTag>,
     pub(crate) framepick: Option<lumacore::framepick::FramepickPhotoMeta>,
+    pub(crate) variant:u32,
     pub(crate) detected_faces: Vec<DetectedFace>,
     pub(crate) active_face_idx: Option<usize>,
     pub(crate) faces_probed: bool,
@@ -812,12 +815,20 @@ impl Photo {
 
     pub(crate) fn from_loaded(id: PhotoId, loaded: crate::loader::LoadedPhoto) -> (Photo, Arc<io::Source>) {
         let crate::loader::LoadedPhoto { path, base, source_dims, thumbnail, is_raw, cached_source, framepick } = loaded;
-        let photo = Photo {
+        let mut photo = Photo::from_preview(id,path,is_raw,source_dims,Some(thumbnail),base);
+        photo.framepick=framepick;
+        (photo,cached_source)
+    }
+
+    fn from_preview(id:PhotoId,path:PathBuf,is_raw:bool,source_dims:(usize,usize),thumbnail:Option<crate::preview::PreviewFrame>,base:Arc<ImageF>)->Photo{
+        Photo {
             id,
             path,
             source_dims,
-            thumbnail: Some(thumbnail),
+            thumbnail,
             is_raw,
+            raw:Default::default(),
+            developed:Default::default(),
             mem_source: None,
             base,
             params: Params::default(),
@@ -850,12 +861,12 @@ impl Photo {
             last_error: None,
             rating: 0,
             color_tag: None,
-            framepick,
+            framepick:None,
+            variant:0,
             detected_faces: Vec::new(),
             active_face_idx: None,
             faces_probed: false,
-        };
-        (photo, cached_source)
+        }
     }
 
     fn open(id: PhotoId, path: &Path) -> Result<(Photo, Arc<io::Source>), String> {
@@ -865,6 +876,7 @@ impl Photo {
     pub(crate) fn snapshot(&self, label: &str) -> crate::history::EditSnapshot {
         crate::history::EditSnapshot {
             label: label.to_string(),
+            raw:self.raw.clone(),
             params: self.params.clone(),
             crop: self.crop,
             cube_name: self.cube_name.clone(),
@@ -879,6 +891,7 @@ impl Photo {
 
     pub(crate) fn apply_snapshot(&mut self, snap: crate::history::EditSnapshot) {
         let crop_changed = snap.crop != self.crop;
+        self.raw = snap.raw;
         self.params = snap.params;
         self.crop = snap.crop;
         self.cube_name = snap.cube_name;
@@ -896,8 +909,12 @@ impl Photo {
         self.active_face_idx = self.detected_faces.iter().position(|f| Some(f.anchors) == self.anchors);
     }
 
+    fn variant_suffix(&self)->String{
+        if self.variant==0{String::new()}else{format!("-V{}",self.variant)}
+    }
+
     fn is_edited(&self) -> bool {
-        self.params != Params::default()
+        !self.raw.neutral() || self.params != Params::default()
             || self.crop != Crop::FULL
             || !self.cube_name.is_empty()
             || self.liquify != Liquify::default()
@@ -1022,6 +1039,8 @@ pub(crate) struct App {
     pub(crate) preview: PreviewWorker,
     pub(crate) repaint_ctx: Arc<OnceLock<egui::Context>>,
     brand_icon: Option<egui::TextureHandle>,
+    pub(crate) raw_ui:crate::raw_ui::Development,
+    pub(crate) series:Option<crate::series::Review>,
     pub(crate) repair: crate::repair_ui::RepairTool,
     pub(crate) brush_mode: bool,
     pub(crate) brush_kind: BrushKind,
@@ -1069,6 +1088,7 @@ pub(crate) struct App {
     pub(crate) hsl_tab: usize,
     pub(crate) idphoto_expanded: bool,
     pub(crate) histogram_channels: HistogramChannels,
+    pub(crate) scopes:crate::scopes::Scopes,
     pub(crate) film_filter: FilmFilter,
     pub(crate) film_sort: FilmSort,
     pub(crate) film_thumb_size: FilmThumbSize,
@@ -1241,6 +1261,8 @@ impl App {
             preview,
             repaint_ctx,
             brand_icon: None,
+            raw_ui:Default::default(),
+            series:None,
             repair: crate::repair_ui::RepairTool::new(rail_tab == RailTab::Repair),
             brush_mode: false,
             brush_kind: BrushKind::Push,
@@ -1297,6 +1319,7 @@ impl App {
             hsl_tab: 0,
             idphoto_expanded: false,
             histogram_channels: HistogramChannels::default(),
+            scopes:Default::default(),
             film_filter: FilmFilter::All,
             film_sort: FilmSort::ImportOrder,
             film_thumb_size: FilmThumbSize::Medium,
@@ -1391,6 +1414,8 @@ impl App {
             layer_scope:None,
             ai_task: None,
         };
+        app.raw_ui.expand=args.panel.as_deref()==Some("RAW");
+        app.scopes.set_panel(args.panel.as_deref());
         if !app.catalog.problems.is_empty() || !app.catalog.conflicts.is_empty() {
             app.note(format!(
                 "扩展包：{} 条问题（运行 `LumaIsle packs` 看详情）",
@@ -1653,7 +1678,7 @@ impl App {
     }
 
     fn preset_thumbs_schedule(&mut self) {
-        if self.closing || self.closing_after_auto_export {
+        if self.closing || self.closing_after_auto_export || self.photo().is_some_and(Photo::raw_pending) {
             return;
         }
         let Some(photo) = self.photos.get(self.current) else { return };
@@ -1736,6 +1761,7 @@ impl App {
                         photo.untouched_source = Some((photo.source_rev, photo.crop_rev));
                     }
                 }
+                self.scopes.ingest(ctx,expected_spec,&rendered_img);
                 photo.upload_preview(ctx, rendered_img, rendered_size);
                 photo.rendered_spec = Some(expected_spec);
                 photo.last_error = None;
@@ -1748,7 +1774,7 @@ impl App {
     }
 
     fn preview_schedule(&mut self) {
-        if self.closing || self.closing_after_auto_export {
+        if self.closing || self.closing_after_auto_export || self.photo().is_some_and(Photo::raw_pending) {
             return;
         }
         let working_px = self.working_px;
@@ -2147,7 +2173,7 @@ impl App {
         let default_name = photo
             .path
             .file_stem()
-            .map(|s| format!("{}.lumaisle.json", s.to_string_lossy()))
+            .map(|s| format!("{}{}.lumaisle.json", s.to_string_lossy(),photo.variant_suffix()))
             .unwrap_or_else(|| "project.lumaisle.json".into());
         if let Some(path) = rfd::FileDialog::new()
             .set_file_name(&default_name)
@@ -2162,6 +2188,7 @@ impl App {
         let Some(photo) = self.photos.get(self.current) else { return false };
         let mut project = lumacore::project::Project {
             version: 1,
+            raw:photo.raw.clone(),
             source: std::path::absolute(&photo.path).unwrap_or_else(|_| photo.path.clone()),
             working_px: self.working_px,
             crop: photo.crop,
@@ -2173,6 +2200,7 @@ impl App {
             rating: photo.rating,
             color_tag: photo.color_tag.map(|t| t.key().to_string()),
             framepick: photo.framepick.clone(),
+            variant:photo.variant,
             export: ExportSettings {
                 format: self.format,
                 quality: self.quality,
@@ -2240,8 +2268,8 @@ impl App {
                 return Err(format!("找不到原图 {}", project.source.display()));
             }
             let absolute = std::path::absolute(&project.source).map_err(|e| e.to_string())?;
-            let same_path = |p: &Photo| p.path == project.source
-                || std::path::absolute(&p.path).is_ok_and(|path| path == absolute);
+            let same_path = |p: &Photo| p.variant==project.variant && (p.path == project.source
+                || std::path::absolute(&p.path).is_ok_and(|path| path == absolute));
             let existing = if self.photo().is_some_and(same_path) {
                 Some(self.current)
             } else {
@@ -2275,6 +2303,8 @@ impl App {
         if params_only {
             photo.mark_recipe_dirty();
         } else {
+            if !use_current && !project.source.as_os_str().is_empty(){photo.variant=project.variant;}
+            if photo.is_raw {photo.raw=project.raw;}
             photo.crop = photo.crop_for_source(project.crop);
             photo.liquify = project.liquify;
             photo.cube = cube;
@@ -2333,7 +2363,7 @@ impl App {
     pub(crate) fn can_submit_ai_request(&self) -> bool {
         !self.ai_running()
             && self.ai_pending.is_none()
-            && self.photo().is_some()
+            && self.photo().is_some_and(|p|!p.raw_pending())
             && self.layer_scope.is_none_or(|(id,g,n)|self.photo().is_some_and(|p|
                 p.id==id && p.recipe_gen==g && n>0 && p.params.image_layers.get(n-1).is_some_and(|l|l.enabled&&l.opacity>0.)))
             && (!self.ai_prompt.trim().is_empty() || self.ai_ref_image.is_some() &&
@@ -2541,6 +2571,7 @@ impl App {
         let label=if path.is_some(){"离线试修".to_string()}else if automatic{"本机人像 · 智能选档".to_string()}else{format!("本机人像 · {}",recipe.style.label())};
         if self.ai_running() || self.ai_pending.is_some(){return;}
         let Some(photo)=self.photo() else{self.note("请先打开照片".into());return};
+        if photo.raw_pending(){self.note("请等待 RAW 显影完成".into());return;}
         let target=AiTarget{photo_id:photo.id,recipe_gen:photo.recipe_gen,
             source_rev:photo.source_rev,crop_rev:photo.crop_rev,working_px:self.working_px,
             prompt:label.clone(),model:label.clone(),ref_name:String::new(),sync_reference:false,preview_first:true};
@@ -2566,9 +2597,9 @@ impl App {
         });
     }
 
-    fn assistant_options_snapshot(&self,photo:&Photo)->lumacore::batch::BatchOptions{
+    pub(crate) fn assistant_options_snapshot(&self,photo:&Photo)->lumacore::batch::BatchOptions{
         let mut options=lumacore::batch::BatchOptions{
-            params:photo.params.clone(),crop:photo.crop,cube:photo.cube.clone(),
+            raw:photo.raw.clone(),params:photo.params.clone(),crop:photo.crop,cube:photo.cube.clone(),
             liquify:photo.liquify.clone(), anchors:photo.anchors,reference:photo.reference.clone(),
             working_px:self.working_px,..Default::default()
         };
@@ -2866,6 +2897,7 @@ impl App {
         let photo = self.photos.get(index)?;
         let format = Format::from_path(&output).unwrap_or(self.format);
         let mut options = BatchOptions {
+            raw:photo.raw.clone(),
             params: photo.params.clone(),
             crop: photo.crop,
             export: ExportSettings {
@@ -2891,7 +2923,7 @@ impl App {
         let cached = photo
             .mem_source
             .clone()
-            .or_else(|| self.source_cache.get(&photo.path));
+            .or_else(|| photo.raw.neutral().then(||self.source_cache.get(&photo.path)).flatten());
         let display_name = photo
             .path
             .file_name()
@@ -2952,13 +2984,14 @@ impl App {
                 .filter_map(|(i, photo)| self.selected.contains(&photo.id).then_some(i))
                 .collect(),
         };
-        let ext = self.format.extension();
         let mut jobs = Vec::new();
         for (position, index) in indices.into_iter().enumerate() {
-            let stem = self.batch_export.stem(&self.photos[index].path, position);
-            let out = dir.join(format!("{stem}.{ext}"));
+            let p=&self.photos[index];
+            let suffix=if self.batch_export.rename{String::new()}else{p.variant_suffix()};
+            let stem=format!("{}{suffix}",self.batch_export.stem(&p.path,position));
+            let out = dir.join(format!("{stem}.{}",self.format.extension()));
             if let Some(job) = self.export_job(index, out) {
-                jobs.push(job);
+                self.batch_export.expand(job,&dir,&stem,&mut jobs);
             }
         }
         if jobs.is_empty() {
@@ -2969,7 +3002,7 @@ impl App {
         for job in &jobs {
             self.export_marks.insert(PhotoId(job.photo_id), 1);
         }
-        self.note(format!("已加入导出队列：{} 张", jobs.len()));
+        self.note(format!("已加入导出队列 · {} 个文件", jobs.len()));
         self.exporter.submit_new(jobs);
     }
 
@@ -3076,6 +3109,28 @@ impl App {
         pasted
     }
 
+    fn virtual_copy(&mut self,index:usize){
+        let id=self.alloc_photo_id();
+        let Some(p)=self.photos.get(index)else{return};
+        if p.raw_pending(){self.note("请等显影完成后再创建副本".into());return;}
+        let Some(variant)=self.photos.iter().filter(|v|v.path==p.path).map(|v|v.variant).max().unwrap_or(0).checked_add(1)
+            else{self.note("副本数量已达上限".into());return;};
+        let mut copy=Photo::from_preview(id,p.path.clone(),p.is_raw,p.source_dims,p.thumbnail.clone(),p.base.clone());
+        copy.apply_snapshot(p.snapshot("虚拟副本"));
+        copy.developed=p.developed.clone();
+        copy.mem_source=p.mem_source.clone();
+        copy.variant=variant;
+        copy.rating=p.rating;
+        copy.color_tag=p.color_tag;
+        copy.framepick=p.framepick.clone();
+        let prev=self.current;
+        self.photos.push(copy);
+        self.switch_to(self.photos.len()-1,Some(prev));
+        self.reveal_current_thumb=true;
+        self.mark_autosave_dirty();
+        self.status=format!("已创建虚拟副本 V{variant} · 原片未复制");
+    }
+
     fn remove_photo(&mut self, id: PhotoId) {
         let Some(index) = self.photos.iter().position(|p| p.id == id) else { return };
         let path = self.photos[index].path.clone();
@@ -3163,14 +3218,14 @@ impl App {
         // Merely opening a photo must not overwrite its unaccepted recovery
         // entry when another photo triggers an autosave. Match duplicates in order.
         let offered = self.autosave_offer.as_ref().map(|s| s.photos.as_slice()).unwrap_or_default();
-        let mut pending: HashMap<&Path, VecDeque<usize>> = HashMap::new();
+        let mut pending: HashMap<(&Path,u32), VecDeque<usize>> = HashMap::new();
         for (i, saved) in offered.iter().enumerate() {
-            pending.entry(&saved.path).or_default().push_back(i);
+            pending.entry((&saved.path,saved.variant)).or_default().push_back(i);
         }
         let mut matched = vec![false; offered.len()];
         let mut session = crate::autosave::Session::default();
         for p in &self.photos {
-            if let Some(i) = pending.get_mut(p.path.as_path()).and_then(VecDeque::pop_front) {
+            if let Some(i) = pending.get_mut(&(p.path.as_path(),p.variant)).and_then(VecDeque::pop_front) {
                 matched[i] = true;
                 if !p.history.can_undo() && !p.history.can_redo() && !p.is_edited() && p.rating == 0 && p.color_tag.is_none() {
                     let mut pending_entry=offered[i].clone();
@@ -3181,6 +3236,7 @@ impl App {
             }
             session.photos.push(crate::autosave::SessionPhoto {
                 path: p.path.clone(),
+                raw:p.raw.clone(),
                 params: p.params.clone(),
                 crop: p.crop,
                 liquify: p.liquify.clone(),
@@ -3189,6 +3245,7 @@ impl App {
                 rating: p.rating,
                 color_tag: p.color_tag.map(|t| t.key().to_string()),
                 framepick: p.framepick.clone(),
+                variant:p.variant,
             });
         }
         session.photos.extend(self.restoring.iter().cloned());
@@ -3202,12 +3259,12 @@ impl App {
         let Some(session) = self.autosave_offer.take() else { return };
         let mut restored = 0usize;
         let mut paths = Vec::new();
-        let mut open: HashMap<PathBuf, VecDeque<usize>> = HashMap::new();
+        let mut open: HashMap<(PathBuf,u32), VecDeque<usize>> = HashMap::new();
         for (idx, p) in self.photos.iter().enumerate() {
-            open.entry(p.path.clone()).or_default().push_back(idx);
+            open.entry((p.path.clone(),p.variant)).or_default().push_back(idx);
         }
         for saved in session.photos {
-            if let Some(idx) = open.get_mut(&saved.path).and_then(VecDeque::pop_front) {
+            if let Some(idx) = open.get_mut(&(saved.path.clone(),saved.variant)).and_then(VecDeque::pop_front) {
                 restored += usize::from(self.restore_recipe(idx, saved));
             } else {
                 paths.push(saved.path.clone());
@@ -3245,6 +3302,7 @@ impl App {
         let photo = &mut self.photos[idx];
         let before = photo.snapshot("恢复暂存");
         photo.history.push(before);
+        if photo.is_raw {photo.raw=saved.raw;}
         photo.params = saved.params;
         photo.crop = photo.crop_for_source(saved.crop);
         photo.liquify = saved.liquify;
@@ -3253,6 +3311,7 @@ impl App {
         photo.cube_path = path;
         photo.rating = saved.rating.min(5);
         photo.color_tag = saved.color_tag.as_deref().and_then(ColorTag::from_key);
+        photo.variant=saved.variant;
         if photo.framepick.is_none() { photo.framepick = saved.framepick; }
         photo.mark_crop_dirty();
         photo.anchors = saved.anchors;
@@ -3342,7 +3401,7 @@ impl App {
     pub(crate) fn export_dialog(&mut self) {
         let name = self
             .photo()
-            .and_then(|p| p.path.file_stem().map(|s| format!("{}.{}", s.to_string_lossy(), self.format.extension())))
+            .and_then(|p| p.path.file_stem().map(|s| format!("{}{}.{}", s.to_string_lossy(),p.variant_suffix(), self.format.extension())))
             .unwrap_or_else(|| format!("导出.{}", self.format.extension()));
         let filters: &[(&str, &[&str])] = &[("JPEG", &["jpg"]), ("PNG", &["png"]), ("TIFF", &["tif", "tiff"]), ("PSD", &["psd"])];
         let mut dialog = rfd::FileDialog::new().set_file_name(&name);
@@ -3805,6 +3864,8 @@ impl App {
             PasteSelected,
             SyncFrom(usize, u8),
             SyncFramepick(usize),
+            VirtualCopy(usize),
+            MatchSeries(usize),
             SetRating(Vec<usize>, u8),
             SetColor(Vec<usize>, Option<ColorTag>),
             ExportOne(usize),
@@ -3839,7 +3900,8 @@ impl App {
                         }
                         let p = &self.photos[index];
                         let id = p.id;
-                        let name = p.path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                        let mut name = p.path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                        if p.variant!=0 {name=format!("V{} · {name}",p.variant);}
                         let (photo_w, photo_h) = p.source_dims;
                         let is_current = self.current == index;
                         let is_selected = self.selected.contains(&id);
@@ -3965,6 +4027,13 @@ impl App {
                                 response.clone().on_hover_ui(|ui|{ui.set_max_width(320.);ui.label(meta.detail());});
                             }
                             response.context_menu(|ui| {
+                                if ui.button("创建虚拟副本").clicked(){
+                                    ctx_act=Some(CtxAct::VirtualCopy(index));ui.close_menu();
+                                }
+                                if ui.add_enabled(self.photos.len()>1,egui::Button::new("组照匹配 · 以此图为标准…")).clicked(){
+                                    ctx_act=Some(CtxAct::MatchSeries(index));ui.close_menu();
+                                }
+                                ui.separator();
                                 if let Some(meta) = framepick {
                                     ui.set_max_width(308.);
                                     ui.label(egui::RichText::new(meta.detail()).size(11.5).color(pal.text_secondary));
@@ -4153,6 +4222,8 @@ impl App {
                     self.sync_params_to_targets_scoped(scope);
                 }
                 CtxAct::SyncFramepick(idx) => self.sync_framepick_group(idx),
+                CtxAct::VirtualCopy(index)=>self.virtual_copy(index),
+                CtxAct::MatchSeries(index)=>self.open_series(index),
                 CtxAct::SetRating(idxs, star) => {
                     for i in idxs {
                         if let Some(p) = self.photos.get_mut(i) {
@@ -4459,6 +4530,9 @@ impl App {
             Color32::WHITE,
         );
 
+        if !show_original && !overlay_on && !self.split_ab && self.rail_tab==RailTab::Color {
+            self.scopes.paint(&painter,target,photo.rendered_spec);
+        }
         // Split A/B comparison
         let split_ready = self.split_ab && !show_original && photo.untouched.is_some() && photo.texture.is_some();
         if split_ready {
@@ -5463,6 +5537,7 @@ impl App {
         Self::handle_frameless_resize(ctx);
         self.handle_dropped_files(ctx);
         self.loader_poll();
+        if !self.closing_after_auto_export { self.raw_tick(ctx); }
         self.poll_studio(ctx);
         if let Some(rx)=self.psd_import.take() {
             match rx.try_recv() {
@@ -5489,7 +5564,7 @@ impl App {
         self.faces_poll();
         self.poll_meter(ctx);
         self.autosave_tick();
-        if self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open && self.light_review.is_none() {
+        if self.series.is_none() && self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open && self.light_review.is_none() {
             self.handle_shortcuts(ctx);
         }
         self.preview_poll(ctx);
@@ -5546,7 +5621,7 @@ impl App {
 
                     ui.add_space(8.0);
                     ui.separator();
-                    if action_button(ui, Icon::FolderOpen, "打开工程", false, true)
+                    if action_button(ui, Icon::FolderOpen, if ctx.screen_rect().width()<980. {"打开"}else{"打开工程"}, false, true)
                         .on_hover_text("打开 .json 工程或参数文件")
                         .clicked()
                     {
@@ -5558,7 +5633,7 @@ impl App {
                     {
                         self.open_framepick_dialog();
                     }
-                    if action_button(ui, Icon::Save, "保存工程", false, self.photo().is_some())
+                    if action_button(ui, Icon::Save, if ctx.screen_rect().width()<980. {"保存"}else{"保存工程"}, false, self.photo().is_some())
                         .on_hover_text("保存为 .json 工程文件（Ctrl+S）")
                         .clicked()
                     {
@@ -5886,6 +5961,7 @@ impl App {
         }
 
         // Finalize hover preview timer, schedule background preset thumbs & latest preview render
+        self.series_window(ctx);
         self.update_hover_preview_timer(ctx);
         self.preset_thumbs_schedule();
         self.preview_schedule();
@@ -5921,7 +5997,7 @@ impl App {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             } else if !self.screenshot_requested {
-                let ready = self.pending_manifests == 0 && self.photo().map_or(true, |p| p.texture.is_some() && !p.is_render_pending(self.working_px))
+                let ready = self.pending_manifests == 0 && self.photo().map_or(true, |p| !p.raw_pending() && p.texture.is_some() && !p.is_render_pending(self.working_px))
                     && !self.subscription.busy() && !self.ai_running() && !self.light_review_busy()
                     && !self.culling.as_ref().is_some_and(|review| review.busy());
                 let thumbs_ready = if self.rail_tab == RailTab::Portrait

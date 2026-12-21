@@ -1,0 +1,939 @@
+{
+  "version": "1.14.0",
+  "summary": {
+    "samples": 40,
+    "new": 28,
+    "groups": 24,
+    "auto": 32,
+    "faces": 68,
+    "replayed": 32,
+    "outside_cases": 24,
+    "outside": 0,
+    "skipped": [
+      "cn03",
+      "cn04",
+      "cn11",
+      "cn24",
+      "n03",
+      "p11",
+      "n13",
+      "c08"
+    ],
+    "presets": 275,
+    "presetPhotos": [
+      "red03",
+      "cn06",
+      "cn02",
+      "cn19",
+      "cn13"
+    ]
+  },
+  "cases": [
+    {
+      "id": "cn01",
+      "size": [
+        4201,
+        2801
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_%26_teammates_WTTC2016.jpeg",
+      "title": "Ding Ning & teammates WTTC2016.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "fa6ad4d6d9e6b1b684cafe28f570d4ab4c1baf902aadb4718f5b2944c03cdc00",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn02",
+      "size": [
+        4048,
+        2699
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_ATTC2017_3.jpeg",
+      "title": "China WNT ATTC2017 3.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "c272d14d25ce5036afc93eee31a1b35249f89b77206584e1139c7be3c2506908",
+      "note": "工程重开一致",
+      "auto_faces": 6,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2017/04/11/china-retains-title-japan-steals-show/"
+    },
+    {
+      "id": "cn03",
+      "size": [
+        3211,
+        4816
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_bench_WTTC2016.jpeg",
+      "title": "China WNT bench WTTC2016.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "8e6a0499eba700657f11988bb78baaad0127c06ffda6d3711df9533ba9c4a1b8",
+      "note": "定位或遮挡需复核",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn04",
+      "size": [
+        4340,
+        2893
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_practice_WTTC2016_4.jpeg",
+      "title": "China WNT practice WTTC2016 4.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "c94f63e41cdf3756549fdfaea8c994444b2d8b30cede89cb615c34237891c58e",
+      "note": "定位或遮挡需复核",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn05",
+      "size": [
+        3637,
+        2425
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC_2016_1.jpg",
+      "title": "China WNT WTTC 2016 1.jpg",
+      "author": "Xiaoyu Tang",
+      "license": "CC BY-SA 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+      "multi": true,
+      "sha256": "a884fc6eada9260cea6923724e43afe48db707f4477d960871adddb0fe5c46cf",
+      "note": "工程重开一致",
+      "auto_faces": 3,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn06",
+      "size": [
+        3966,
+        2644
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC_2016_2.jpg",
+      "title": "China WNT WTTC 2016 2.jpg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "9f75f230248110b1400369baf29ddf4ce1edfb13c5b8870c8b5fcebb3015376f",
+      "note": "工程重开一致",
+      "auto_faces": 3,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn07",
+      "size": [
+        4195,
+        2797
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC_2016_5.jpg",
+      "title": "China WNT WTTC 2016 5.jpg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "190efa3f1546d54778237fb50e050936db37cbd9a5b26a9a9a9908c53c8f7cf2",
+      "note": "工程重开一致",
+      "auto_faces": 6,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn08",
+      "size": [
+        4676,
+        3117
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC_2016_6.jpg",
+      "title": "China WNT WTTC 2016 6.jpg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "f23847b021b8ba09ba798512b0906c16cc386a0eca00912e4e843b6822f9d12d",
+      "note": "工程重开一致",
+      "auto_faces": 7,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn09",
+      "size": [
+        4020,
+        2680
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC2016_7.jpeg",
+      "title": "China WNT WTTC2016 7.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "1ec31046b6b59086880f93606f8643557872a59e5fb82f08a396eb319e2566a2",
+      "note": "工程重开一致",
+      "auto_faces": 5,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn10",
+      "size": [
+        4944,
+        3296
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_%26_teammates_ATTC2017_2.jpeg",
+      "title": "Ding Ning & teammates ATTC2017 2.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "d7ff760819e35b8da92d856323cb25eb68829b8b84f99ad1da77a4965cc18302",
+      "note": "工程重开一致",
+      "auto_faces": 2,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2017/04/11/china-retains-title-japan-steals-show/"
+    },
+    {
+      "id": "cn11",
+      "size": [
+        4789,
+        3193
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_%26_teammates_ATTC2017.jpg",
+      "title": "Ding Ning & teammates ATTC2017.jpg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "d3735e3a3cd425ac5bb96d3916ec05009014c465d66089f5d0b2650242fd08ee",
+      "note": "定位或遮挡需复核",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "https://www.ittf.com/2017/04/11/china-retains-title-japan-steals-show/"
+    },
+    {
+      "id": "cn12",
+      "size": [
+        4833,
+        3222
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_ATTC2017_11.jpeg",
+      "title": "Ding Ning ATTC2017 11.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": false,
+      "sha256": "617e8ebeb1c0536d38f3fbea1b5a6ee96509f0c9d2de2bee641e4f6568019559",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2017/04/11/china-retains-title-japan-steals-show/"
+    },
+    {
+      "id": "cn13",
+      "size": [
+        4948,
+        3299
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Li_Xiaoxia_%26_teammates_WTTC2016.jpeg",
+      "title": "Li Xiaoxia & teammates WTTC2016.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "f0a06c3f163b6b935eaaa05e61eb3937f31e7b15b1e26460106463c15c1937af",
+      "note": "工程重开一致",
+      "auto_faces": 3,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn14",
+      "size": [
+        4992,
+        3328
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Liu_Shiwen_%26_teammates_ATTC2017_2.jpeg",
+      "title": "Liu Shiwen & teammates ATTC2017 2.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "d7f961283386d0e68d2b7006cce564c4de046a74c130e13dadb516cd29733726",
+      "note": "工程重开一致",
+      "auto_faces": 3,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2017/04/11/china-retains-title-japan-steals-show/"
+    },
+    {
+      "id": "cn15",
+      "size": [
+        3286,
+        2191
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_practice_WTTC2016_6.jpeg",
+      "title": "China WNT practice WTTC2016 6.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "7a9b5668a430149ac43a945945c6300f68ba6a6b0327eae83ad310a140b365d1",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn16",
+      "size": [
+        4282,
+        2855
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC_2016_3.jpeg",
+      "title": "China WNT WTTC 2016 3.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "341f13022ebdea2225628ad027fdde57f664cd21e55c50cb16ff6c9f41a75f0c",
+      "note": "工程重开一致",
+      "auto_faces": 2,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn17",
+      "size": [
+        2574,
+        3861
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_01.JPG",
+      "title": "Ding Ning 01.JPG",
+      "author": "Sergey A. Klyucharev",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "multi": false,
+      "sha256": "dd3aadb023fbc70a499145945b4ff310d1b5becf0f1d12f87e6c2d750c584901",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn18",
+      "size": [
+        5184,
+        3456
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_ACTTC2016_2.jpeg",
+      "title": "Ding Ning ACTTC2016 2.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": false,
+      "sha256": "eb886ebbe740509c9ddb4a21adfa68f971f0fc5729c7849d863d019b4f906693",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn19",
+      "size": [
+        2109,
+        3163
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_ATTC2017_10.jpeg",
+      "title": "Ding Ning ATTC2017 10.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": false,
+      "sha256": "b60d6fef371ba074285fc0bd498af03413e1540975c6c762ceddba7dd4302c2d",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2017/04/11/china-retains-title-japan-steals-show/"
+    },
+    {
+      "id": "cn20",
+      "size": [
+        3990,
+        2660
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_WTTC_2016_10.jpg",
+      "title": "Ding Ning WTTC 2016 10.jpg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": false,
+      "sha256": "1cb2a1077a78b320568b18e29d0c7a17031e4a95ff63211506d833e5e3a78cd2",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn21",
+      "size": [
+        4784,
+        3189
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Li_Xiaoxia_Kong_Linghui_WTTC2016_3.jpeg",
+      "title": "Li Xiaoxia Kong Linghui WTTC2016 3.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "a834828aead17056d61e61f9a5ee28ad23e26712929e27e08ef079d083d5100e",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn22",
+      "size": [
+        4909,
+        3273
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Li_Xiaoxia_Kong_Linghui_WTTC2016.jpeg",
+      "title": "Li Xiaoxia Kong Linghui WTTC2016.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "a4721c640d820b137817f4b53744c4f6546043fbea6036b65ed50d74ec52628d",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "cn23",
+      "size": [
+        4579,
+        3053
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Liu_Shiwen_%26_teammates_ATTC2017.jpeg",
+      "title": "Liu Shiwen & teammates ATTC2017.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "4a55062df22b9a17366f3a3a055b5e8c5e2bd4324183080cc04d1eb2967fe751",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://www.ittf.com/2017/04/11/china-retains-title-japan-steals-show/"
+    },
+    {
+      "id": "cn24",
+      "size": [
+        4011,
+        2674
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Liu_Shiwen_%26_teammates_WTTC2016.jpeg",
+      "title": "Liu Shiwen & teammates WTTC2016.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "6c292f6120530a06e51e2030570a8748192271582fa0a2130fd47343a3c5e732",
+      "note": "小脸或侧脸需复核",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "https://www.ittf.com/2018/04/23/reaching-new-heights-world-stage-chinas-record-breaking-day-kuala-lumpur/"
+    },
+    {
+      "id": "red01",
+      "size": [
+        4000,
+        6000
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013444988%29.jpg",
+      "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013444988).jpg",
+      "author": "Dick Thomas Johnson",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "multi": false,
+      "sha256": "9f663508db4132ef06865c2d4706983c1c8557d9509767db30c3f309571ee85f",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://2019.tiff-jp.net/news/en/?p=15146"
+    },
+    {
+      "id": "red03",
+      "size": [
+        4000,
+        6000
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013445768%29.jpg",
+      "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013445768).jpg",
+      "author": "Dick Thomas Johnson",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "multi": false,
+      "sha256": "ce5dd1530dae5690d0edd3e0e7ca48064351e7d6409a99751bff94622394b5d1",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://2019.tiff-jp.net/news/en/?p=15146"
+    },
+    {
+      "id": "red04",
+      "size": [
+        4000,
+        6000
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013971366%29.jpg",
+      "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013971366).jpg",
+      "author": "Dick Thomas Johnson",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "multi": false,
+      "sha256": "b91a7759294558ec28faa14fffaed5b462113faa85fd376c960833934edb86c5",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://2019.tiff-jp.net/news/en/?p=15146"
+    },
+    {
+      "id": "red05",
+      "size": [
+        4000,
+        6000
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013971906%29.jpg",
+      "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013971906).jpg",
+      "author": "Dick Thomas Johnson",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "multi": false,
+      "sha256": "5ab56817734f7e2caccdad7563e82e2a925ab1a962696a5a967b3b3d9424a67d",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": 0,
+      "identitySource": "https://2019.tiff-jp.net/news/en/?p=15146"
+    },
+    {
+      "id": "n03",
+      "size": [
+        8256,
+        5504
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Boyang_Jin_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+      "title": "金博洋 · 冰上跳跃",
+      "author": "YantsImages",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "multi": false,
+      "sha256": "16bf016731ac01f1bca2e69d55a1dc22764f3fefe79752d7502eea76007adc37",
+      "note": "小脸或侧脸需复核",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "原图说明明确代表中国。国家体育总局列出中国花样滑冰国家队参赛成员。https://www.sport.gov.cn/dyzx/n14849/c29439340/content.html"
+    },
+    {
+      "id": "p11",
+      "size": [
+        4672,
+        7008
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_the_2026_Toronto_International_Film_Festival.jpg",
+      "title": "范冰冰 · 多伦多电影节",
+      "author": "Kacy Bao",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "multi": false,
+      "sha256": "35ffaf5a6d3f68501f8fef82b29aa9a553b28950410e8a90fa7a93a1c170c992",
+      "note": "曝光或遮挡需复核",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "图片标题标明范冰冰。《中国日报》报道明确说明范冰冰是中国女演员。https://usa.chinadaily.com.cn/2015-11/03/content_22362753.htm"
+    },
+    {
+      "id": "n06",
+      "size": [
+        3571,
+        5356
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-5.jpg",
+      "title": "辛芷蕾 · 白裙与奖杯",
+      "author": "LucaFazPhoto",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "multi": false,
+      "sha256": "baab2d94a23dbcb5997c405e7c8fd9870916572f411380822baeed61dbc05f67",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": null,
+      "identitySource": "原图库标明辛芷蕾，新华社明确介绍其为中国女演员。https://english.news.cn/20250907/f03b97d90096434ebf03f827ea17e1ae/c.html"
+    },
+    {
+      "id": "c01",
+      "size": [
+        3648,
+        5472
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Peng%2C_Jin_-_2018_GPF.jpg",
+      "title": "中国双人滑组合室内合影",
+      "author": "David W. Carmichael",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "multi": true,
+      "sha256": "7ea8762f9a5a679a0180e0d1b817ff827a8651bf8d7589728a9dac440233f3f3",
+      "note": "工程重开一致",
+      "auto_faces": 2,
+      "equal": true,
+      "outside": null,
+      "identitySource": "图片说明为彭程和金杨参加 2018 年花滑大奖赛总决赛。国家体育总局明确为中国双人滑组合。https://www.sport.gov.cn/n20001280/n20067662/n20067613/c22745849/content.html"
+    },
+    {
+      "id": "c03",
+      "size": [
+        5392,
+        3592
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "title": "中国冰舞双人托举动作",
+      "author": "YantsImages",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "multi": true,
+      "sha256": "be186946180497e02778c62ba5d8eb4e45b8f61f20e9f05df73abdb65b3fe30c",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": null,
+      "identitySource": "图片说明明确标注 Shiyue Wang and Xinyu Liu of China。只选前景双人，未计入场边观众。"
+    },
+    {
+      "id": "w47",
+      "size": [
+        4588,
+        3059
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_MNT_WTTC2016_6.jpeg",
+      "title": "China MNT WTTC2016 6.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "3a4bdf5e53d68016423bb67a631c867aba4546b0327f2b691e1302d2c632bdb2",
+      "note": "工程重开一致",
+      "auto_faces": 4,
+      "equal": true,
+      "outside": null,
+      "identitySource": "Team or athlete file title and roster · https://www.ittf.com/2016/08/18/day-twelve-report-china-retain-olympic-mens-team-title/"
+    },
+    {
+      "id": "p18",
+      "size": [
+        3654,
+        3061
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Wang_Jingchun-2121.jpg",
+      "title": "王景春 · 男演员人像",
+      "author": "Harald Krichel",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "multi": false,
+      "sha256": "fb8df3969f2c027378e3404bcc4bb1f34a6a360a589fe49290ce6dbfe987fba5",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": null,
+      "identitySource": "图片标题标明王景春。新华社报道明确说明王景春是中国男演员。https://www.xinhuanet.com/english/2019-02/17/c_137827416.htm"
+    },
+    {
+      "id": "n13",
+      "size": [
+        2235,
+        3353
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_WTTC2016_3.jpg",
+      "title": "樊振东 · 2016 世乒赛挥拍",
+      "author": "Xiaoyu Tang",
+      "license": "CC BY-SA 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+      "multi": false,
+      "sha256": "b92e777a5c59d1318b85cbb45777e5e9c16fc7d31006d339b286bddee30082a6",
+      "note": "未检出脸",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "图片标题标注樊振东。国际乒联的中国队参赛名单明确列有该运动员。https://www.ittf.com/2020/01/20/china-announces-world-team-championships-selection-debuts-liang-jingkun-sun-yingsha/"
+    },
+    {
+      "id": "p39",
+      "size": [
+        4000,
+        4998
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_2026_Busan_International_Film_Festival_2.jpg",
+      "title": "范冰冰 · 釜山电影节二",
+      "author": "Arielaortizb",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "multi": false,
+      "sha256": "cc73496ada955be78663504db0f735d51c7529b442e373099568929edcca6a6a",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": null,
+      "identitySource": "图片标题标明范冰冰。《中国日报》报道明确说明范冰冰是中国女演员。https://usa.chinadaily.com.cn/2015-11/03/content_22362753.htm"
+    },
+    {
+      "id": "n05",
+      "size": [
+        5464,
+        7285
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei-9522.jpg",
+      "title": "辛芷蕾 · 室外侧光特写",
+      "author": "Harald Krichel",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "multi": false,
+      "sha256": "56b8127469f8dd98706c0c0cb3bc395f0b2f423e074bd2ae755e18fa046899fa",
+      "note": "工程重开一致",
+      "auto_faces": 1,
+      "equal": true,
+      "outside": null,
+      "identitySource": "原图库标明辛芷蕾，新华社明确介绍其为中国女演员。https://english.news.cn/20250907/f03b97d90096434ebf03f827ea17e1ae/c.html"
+    },
+    {
+      "id": "c08",
+      "size": [
+        3888,
+        2592
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_Curling_W_2010.jpg",
+      "title": "中国女子冰壶队场间交流",
+      "author": "Tracy Bains",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "multi": true,
+      "sha256": "fd2a447dc9292a92e4fe48fc1ea383534b692c37c5dd4a9394f02674ab321e13",
+      "note": "小脸或侧脸需复核",
+      "auto_faces": 0,
+      "equal": null,
+      "outside": null,
+      "identitySource": "原图说明直接标明 Team China 并列出王冰玉、柳荫、周妍、岳清爽四名队员。后排被遮挡的第四人未检出，保留可见的三个人脸框。"
+    },
+    {
+      "id": "w05",
+      "size": [
+        4527,
+        3018
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_WTTC2016_1.jpeg",
+      "title": "Ma Long & teammates WTTC2016 1.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "multi": true,
+      "sha256": "9cf27d4948cac247996f7d2ca7f9f070e5dd94204ed38641bbc1fd04a0ce63c6",
+      "note": "工程重开一致",
+      "auto_faces": 3,
+      "equal": true,
+      "outside": null,
+      "identitySource": "Caption or file title identifies the Chinese athletes. Counted by named subject, not by appearance."
+    }
+  ],
+  "noise": [
+    {
+      "id": "cn05",
+      "original": {
+        "mae": 6.203,
+        "flat": 6.1453,
+        "edge": 6.3465,
+        "seam": 6.2519,
+        "non_seam": 6.2023
+      },
+      "before": {
+        "mae": 4.2035,
+        "flat": 4.1015,
+        "edge": 5.6955,
+        "seam": 4.2294,
+        "non_seam": 4.2031
+      },
+      "after": {
+        "mae": 3.3485,
+        "flat": 3.0402,
+        "edge": 5.7745,
+        "seam": 3.447,
+        "non_seam": 3.3471
+      }
+    },
+    {
+      "id": "red01",
+      "original": {
+        "mae": 5.9461,
+        "flat": 5.5383,
+        "edge": 6.363,
+        "seam": 6.0258,
+        "non_seam": 5.945
+      },
+      "before": {
+        "mae": 4.2311,
+        "flat": 3.8663,
+        "edge": 6.7726,
+        "seam": 4.2755,
+        "non_seam": 4.2304
+      },
+      "after": {
+        "mae": 4.4743,
+        "flat": 3.6179,
+        "edge": 6.102,
+        "seam": 4.5689,
+        "non_seam": 4.4729
+      }
+    },
+    {
+      "id": "cn11",
+      "original": {
+        "mae": 5.7535,
+        "flat": 5.6469,
+        "edge": 5.9233,
+        "seam": 5.7686,
+        "non_seam": 5.7533
+      },
+      "before": {
+        "mae": 5.0989,
+        "flat": 3.8063,
+        "edge": 10.9227,
+        "seam": 4.7043,
+        "non_seam": 5.1045
+      },
+      "after": {
+        "mae": 3.3068,
+        "flat": 2.588,
+        "edge": 5.8606,
+        "seam": 3.1597,
+        "non_seam": 3.3089
+      }
+    },
+    {
+      "id": "cn17",
+      "original": {
+        "mae": 6.3016,
+        "flat": 6.2877,
+        "edge": 6.142,
+        "seam": 6.2952,
+        "non_seam": 6.3017
+      },
+      "before": {
+        "mae": 4.2398,
+        "flat": 4.1776,
+        "edge": 6.7921,
+        "seam": 4.2191,
+        "non_seam": 4.2401
+      },
+      "after": {
+        "mae": 3.1341,
+        "flat": 2.9445,
+        "edge": 5.6493,
+        "seam": 3.2351,
+        "non_seam": 3.1327
+      }
+    },
+    {
+      "id": "cn08",
+      "original": {
+        "mae": 6.1946,
+        "flat": 6.1546,
+        "edge": 6.2834,
+        "seam": 6.1003,
+        "non_seam": 6.1959
+      },
+      "before": {
+        "mae": 4.1958,
+        "flat": 4.0986,
+        "edge": 5.7871,
+        "seam": 4.1942,
+        "non_seam": 4.1958
+      },
+      "after": {
+        "mae": 3.2225,
+        "flat": 2.8655,
+        "edge": 5.6912,
+        "seam": 3.296,
+        "non_seam": 3.2215
+      }
+    },
+    {
+      "id": "cn20",
+      "original": {
+        "mae": 6.252,
+        "flat": 6.1757,
+        "edge": 6.3942,
+        "seam": 6.2629,
+        "non_seam": 6.2518
+      },
+      "before": {
+        "mae": 4.2617,
+        "flat": 4.1202,
+        "edge": 5.893,
+        "seam": 4.2532,
+        "non_seam": 4.2619
+      },
+      "after": {
+        "mae": 3.3708,
+        "flat": 3.0019,
+        "edge": 5.6925,
+        "seam": 3.2907,
+        "non_seam": 3.372
+      }
+    }
+  ]
+}

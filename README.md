@@ -1,13 +1,13 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 人像精修、RAW 调色和可撤销的 AI 工具调用</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/lighting-112.md">测试记录</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/development-114.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
-## 1.13 的三条修图路径
+## 1.14 的三条修图路径
 
 - **按你喜欢的效果试修。** 在「AI 修图 → 本机人像」选择「自动」，程序会实际渲染自然、明透、质感三种风格，每种最多两档。可以逐人查看或跳过。盲选时点「选中并记住」才更新本机偏好，应用到照片还需单独确认。
 - **细修遮挡和碎发。** 在「人像 → 分人精修」按需保护手指、手掌、镜框和镜片。模型漏掉的饰品和手臂可以画入当前人物的「手绘保护区」。在「色彩 → 局部调色」用小范围的碎发选区处理细线，先放大看轮廓。
@@ -25,7 +25,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.13.1-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.14.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
@@ -40,13 +40,18 @@
 
 可以试试「只降低天空饱和度，地面不变」「把第一张已选人脸提亮 12，其他人保持不动」「保留当前曲线，把蓝色明度再提高 10」。人像和场景分割依赖本地模型，复杂遮挡与小脸请放大核对。
 
-[工具清单及限制](docs/engineering.md)涵盖 220 个独立数值控件、32 种选区、31 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
+[工具清单及限制](docs/engineering.md)涵盖 220 个独立数值控件、33 种选区、31 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
 
-## Lightroom 差距补齐进展
+## 从选片到交付
 
-1.13增加了深度范围、蒙版组合、局部曲线、局部颜色分级、选择性同步和可选AI降噪。预设局部配方已恢复并经过逐套回归。
+1. 在拾帧将选中照片发送给光屿，或拖入一份选片清单。右键缩略图查看诊断、创建虚拟副本或按同组同步调色。
+2. 进入「色彩 → RAW 显影」，调整拍摄白平衡、曝光、高光恢复和 Bayer 降噪。可以导入匹配机型的 DCP，并直接保存 16 位 TIFF 母版。
+3. 使用「点颜色」分别调节色样权重，按深度取样并与人物选区求交。开启示波器、肤色参考线和红蓝警告复核亮部及暗部。
+4. 右键标准照片，打开「组照匹配」。程序按场景试修、重新测量，并让你勾选要写回的照片。导出可同时保留主规格、网络版与小样。
 
-当前版本已经完成预设局部蒙版恢复、点颜色多取样、预设强度与收藏搜索、选择性同步、ICC 输出色彩空间和可选 AI 降噪。RAW 仍沿用经过验证的 Rawler 显影路径，传感器级相机配置文件和 HDR 合成继续单独验证。
+[1.14 详细用法与边界](docs/development-114.md)　·　[拾帧协议和入口](docs/framepick.md)　·　[公开试片与测量数据](docs/regression-114.json)
+
+普通精修在 sRGB 工作空间处理。宽色域母版只使用 RAW 显影。DCP 提供部分三通道配置支持。全景、HDR 多张合成、完整的 XMP/ACR 互通和打印打样仍未提供。
 
 ## 光影与光线复查
 
@@ -109,6 +114,7 @@ Windows 便携版含 17 个辅助模型和 CPU 推理库。可选大模型按需
 cargo build --locked --workspace --release
 cargo test --locked --workspace --release
 python tools/verify_assistant.py target/release/LumaIsle.exe
+python tools/verify_framepick.py target/release/LumaIsle.exe
 ```
 
 模型和运行库未提交进 Git。可以把新编译的程序放入便携包根目录运行，或把包中的 `models`、`runtime`、`yunet.onnx` 和未配对的 `LumaIsleChrome` 放到程序旁。助手的离线验证脚本只用 Python 标准库，自建回环服务，运行时无需真实账号。人像与图层检查另需 Python 3.11+、Pillow 和 NumPy。把可执行文件路径换成自己的便携版位置，末尾可加本地照片。

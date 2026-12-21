@@ -352,7 +352,7 @@ struct Prepared {
 /// No target means an edit of the entire working frame, including all layers.
 fn prepare_frame(source:&Path,opts:&BatchOptions,target:Option<Target>,cancel:&AtomicBool)->Result<Prepared,String> {
     check_cancel(cancel)?;
-    let mut img=io::load(source)?.img;
+    let mut img=io::load_edit(source,&opts.raw)?.img;
     check_cancel(cancel)?;
     if !opts.crop.is_identity() && opts.crop.fits(img.w as f32/img.h as f32) {img=opts.crop.apply(&img);}
     if img.w.max(img.h)>opts.working_px as usize {img=img.fit_within(opts.working_px.max(1) as usize);}

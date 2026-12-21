@@ -23,6 +23,7 @@ pub const MAX_HISTORY: usize = 50;
 pub struct EditSnapshot {
     pub label: String,
     pub params: Params,
+    pub raw: lumacore::raw::Settings,
     pub crop: Crop,
     pub cube_name: String,
     pub cube_path: Option<std::path::PathBuf>,
@@ -37,7 +38,7 @@ impl EditSnapshot {
     /// Same edit state? `CubeLut` and `ImageF` have no `PartialEq`, so their handles are
     /// compared by pointer identity, which is what "did the edit change it" means here.
     pub fn same_as(&self, other: &EditSnapshot) -> bool {
-        self.params == other.params
+        self.raw == other.raw && self.params == other.params
             && self.crop == other.crop
             && self.cube_name == other.cube_name
             && self.cube_path == other.cube_path
@@ -165,6 +166,7 @@ mod tests {
         EditSnapshot {
             label: label.to_string(),
             params,
+            raw: Default::default(),
             crop: Crop::FULL,
             cube_name: String::new(),
             cube_path: None,

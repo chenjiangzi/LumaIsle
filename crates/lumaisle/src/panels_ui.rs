@@ -1391,8 +1391,14 @@ impl App {
         if query.is_empty() {
             let hist = self.photos.get(self.current).and_then(|p| p.histogram.as_ref());
             crate::histogram::show(ui, hist, &mut self.histogram_channels);
+        }
+        if query.is_empty() || "示波器 矢量 rgb 波形 裁切警告".contains(&query){
+            if ui.checkbox(&mut self.scopes.open,"示波器与曝光警告").changed() {ui.ctx().request_repaint();}
+            self.scopes_panel(ui);
             ui.add_space(6.0);
         }
+
+        if query.is_empty() || "raw 显影 白平衡 dcp 母版".contains(&query){ self.raw_panel(ui); }
 
         // --- 滤镜 (Group 14) ---
         if query.is_empty() || "滤镜".contains(&query) || Self::key_matches("cube_intensity", &query) {
@@ -3367,7 +3373,7 @@ impl App {
             if self.format==Format::Jpg {ui.add(egui::Slider::new(&mut self.quality, 1..=100).text("JPEG 质量"));}
             if self.format==Format::Tiff {ui.checkbox(&mut self.tiff16, "TIFF 16 位");}
             if self.format==Format::Jpg {ui.checkbox(&mut self.keep_exif, "保留 EXIF");}
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("输出色彩空间");
                 for space in [lumacore::io::ColorSpace::Srgb, lumacore::io::ColorSpace::DisplayP3, lumacore::io::ColorSpace::AdobeRgb, lumacore::io::ColorSpace::ProPhotoRgb] {
                     ui.selectable_value(&mut self.color_space, space, space.label());
@@ -3387,8 +3393,9 @@ impl App {
             .on_hover_text("通过亮度反卷积改善轻微柔焦。过高可能放大噪点，建议从 20 开始。");
         let denoise_available=lumacore::io::denoise::model_path().is_some();
         ui.add_enabled(denoise_available || self.ai_denoise>0,egui::Slider::new(&mut self.ai_denoise,0..=100).text("AI 降噪"))
-            .on_disabled_hover_text("缺少 models/oidn_rt_ldr_small.onnx");
+            .on_disabled_hover_text("缺少 models/rt_ldr_small.onnx");
         if self.ai_denoise>0 && !denoise_available {ui.colored_label(theme::current(ui.ctx()).status_err,"缺少 AI 降噪模型");}
+        if self.ai_denoise>0 && denoise_available {ui.weak("在输出尺寸逐块降噪，保护细线与点光源。整张高分辨率照片可能耗时较长。");}
         let available = lumacore::io::enhance::model_path().is_some();
         ui.add_enabled(available || self.super_resolution,
             egui::Checkbox::new(&mut self.super_resolution, "2× 超分辨率"))
@@ -3444,6 +3451,14 @@ impl App {
             ui.selectable_value(&mut self.batch_export.scope, Scope::Visible, "可见");
             ui.selectable_value(&mut self.batch_export.scope, Scope::Selected, "已选");
         });
+        ui.horizontal_wrapped(|ui|{
+            ui.label("同时导出");
+            ui.checkbox(&mut self.batch_export.web,"网络版 2048");
+            ui.checkbox(&mut self.batch_export.proof,"小样 960");
+        });
+        if self.batch_export.web||self.batch_export.proof {
+            ui.weak("保留主规格。额外 JPG 以 sRGB 输出到子目录，长边只缩小，沿用水印并移除 EXIF。");
+        }
         let count = match self.batch_export.scope {
             Scope::All => self.photos.len(),
             Scope::Visible => self.visible_indices().len(),
