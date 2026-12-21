@@ -10,6 +10,7 @@ description = "Local editing and rendering engine for LumaIsle"
 ab_glyph = "0.2"
 serde.workspace = true
 serde_json.workspace = true
+moxcms.workspace = true
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp", "bmp"] }
 jpeg-encoder = "0.7"
 rayon = "1"

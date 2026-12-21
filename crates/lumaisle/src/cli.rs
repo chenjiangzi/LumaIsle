@@ -312,6 +312,9 @@ struct Common {
     /// 导出时轻度去模糊，0 关闭，100 最强
     #[arg(long, value_parser = clap::value_parser!(u8).range(0..=100))]
     deblur: Option<u8>,
+    /// 导出时 AI 降噪，0 关闭，100 最强
+    #[arg(long, value_parser = clap::value_parser!(u8).range(0..=100))]
+    ai_denoise: Option<u8>,
     /// 覆盖单个参数，如 --set exposure_c=10，可重复
     #[arg(long = "set", value_name = "NAME=VALUE", value_parser = parse_set)]
     set: Vec<(String, f32)>,
@@ -330,6 +333,9 @@ struct Common {
     /// 套用一个人预设（内置或扩展包里的；按名字或 id）
     #[arg(long)]
     preset: Option<String>,
+    /// 预设强度，0 保持当前效果，100 使用完整配方
+    #[arg(long, requires="preset", value_parser=clap::value_parser!(u8).range(0..=100))]
+    preset_amount: Option<u8>,
     /// 套用一个配方（扩展包里的；按 id 或 包id/配方id）
     #[arg(long)]
     recipe: Option<String>,
@@ -726,9 +732,9 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         let preset = catalog
             .presets
             .iter()
-            .find(|p| p.id == *name || p.name == *name)
+            .find(|p| p.matches(name))
             .ok_or_else(|| format!("没有预设 {name}；LumaIsle presets 看列表"))?;
-        project.params.apply_preset(preset)?;
+        project.params.apply_preset_amount(preset,common.preset_amount.unwrap_or(100) as f32)?;
     }
     for (name, value) in &common.set {
         set_param(&mut project.params, name, *value)?;
@@ -760,7 +766,9 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
             long_edge: common.long_edge.or(project.export.long_edge),
             super_resolution: common.super_resolution || project.export.super_resolution,
             deblur: common.deblur.unwrap_or(project.export.deblur),
+            ai_denoise: common.ai_denoise.unwrap_or(project.export.ai_denoise),
             keep_exif: !common.drop_exif && project.export.keep_exif,
+            color_space: project.export.color_space,
             watermark: project.export.watermark.clone(),
         },
         cube: project.load_cube(None)?,
@@ -971,7 +979,7 @@ fn presets_text() -> String {
         .iter()
         .map(|p| {
             let from_pack = catalog.packs.iter().any(|pack| pack.enabled && pack.presets.iter().any(|x| x.id == p.id));
-            format!("{}{}（{} 项参数）", p.name, if from_pack { "·包" } else { "" }, p.params.len())
+            format!("{} {}{}（{} 项参数，{} 个局部）",p.id, p.name, if from_pack { "·包" } else { "" }, p.params.len(),p.regions.len())
         })
         .collect::<Vec<_>>()
         .join("、")

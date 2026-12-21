@@ -1002,9 +1002,11 @@ pub(crate) struct App {
     pub(crate) quality: u8,
     pub(crate) tiff16: bool,
     pub(crate) keep_exif: bool,
+    pub(crate) color_space: lumacore::io::ColorSpace,
     pub(crate) long_edge: Option<u32>,
     pub(crate) super_resolution: bool,
     pub(crate) deblur: u8,
+    pub(crate) ai_denoise: u8,
     pub(crate) log: Arc<Mutex<Vec<String>>>,
     pub(crate) auto_export: Option<PathBuf>,
     pub(crate) auto_screenshot: Option<PathBuf>,
@@ -1073,6 +1075,7 @@ pub(crate) struct App {
     pub(crate) preset_covers: PresetCoverCache,
     pub(crate) preset_use_live_thumbs: bool,
     pub(crate) active_portrait_preset: Option<String>,
+    pub(crate) gallery: crate::gallery::Gallery,
     pub(crate) last_photo_target: Option<Rect>,
     pub(crate) preset_thumbs_worker: PresetThumbWorker,
     pub(crate) preset_thumbs: HashMap<String, egui::TextureHandle>,
@@ -1217,9 +1220,11 @@ impl App {
             quality: 95,
             tiff16: false,
             keep_exif: true,
+            color_space: lumacore::io::ColorSpace::Srgb,
             long_edge: None,
             super_resolution: false,
             deblur: 0,
+            ai_denoise: 0,
             log,
             auto_export: args.export.clone(),
             auto_screenshot: args.screenshot.clone(),
@@ -1281,7 +1286,7 @@ impl App {
             show_task_center: args.panel.as_deref() == Some("任务"),
             save_preset_dialog: None,
             user_presets,
-            user_presets_path,
+            user_presets_path: user_presets_path.clone(),
             facial_section: 0,
             facial_links: [true; crate::panel::FACIAL_DUAL_COUNT],
             makeup_tab: 0,
@@ -1300,6 +1305,7 @@ impl App {
             preset_covers: PresetCoverCache::default(),
             preset_use_live_thumbs: false,
             active_portrait_preset: None,
+            gallery: crate::gallery::Gallery::load(user_presets_path.as_deref()),
             last_photo_target: None,
             preset_thumbs_worker: PresetThumbWorker::new(Some(Arc::clone(&repaint_cb))),
             preset_thumbs: HashMap::new(),
@@ -1659,14 +1665,15 @@ impl App {
             items.push(ThumbItem::Original { key: "preset:original".into() });
             for preset in &self.catalog.presets {
                 let mut params = Params::default();
-                if params.apply_preset(preset).is_ok() {
+                if !self.preset_use_live_thumbs && preset.id.starts_with("study-") {continue;}
+                if params.apply_preset_amount(preset,self.gallery.amount as f32).is_ok() {
                     items.push(ThumbItem::Preset {
                         key: format!("preset:{}", preset.id),
                         params,
                     });
                 }
             }
-            for user in &self.user_presets.presets {
+            for user in self.user_presets.presets.iter().filter(|_|self.preset_drawer_tab==1) {
                 items.push(ThumbItem::Preset {
                     key: format!("user:{}", user.id),
                     params: user.params.clone(),
@@ -1924,10 +1931,12 @@ impl App {
         }
     }
 
-    pub(crate) fn sync_params_to_targets(&mut self) {
+    pub(crate) fn sync_params_to_targets(&mut self) { self.sync_params_to_targets_scoped(0); }
+
+    pub(crate) fn sync_params_to_targets_scoped(&mut self, scope: u8) {
         let Some(src) = self.photos.get(self.current) else { return };
         let src_id = src.id;
-        let params = src.params.clone();
+        let source_params=src.params.clone();
         let crop = src.crop;
         let targets: Vec<PhotoId> = if !self.selected.is_empty() {
             self.selected.iter().copied().filter(|id| *id != src_id).collect()
@@ -1938,7 +1947,24 @@ impl App {
                 .filter(|id| *id != src_id)
                 .collect()
         };
-        let count = self.apply_params_to_ids(&targets, &params, crop, "同步参数");
+        let count=if scope==0 {
+            self.apply_params_to_ids(&targets,&source_params,crop,"同步参数")
+        } else {
+            let names: std::collections::HashSet<&str>=lumacore::groups::GROUPS.iter()
+                .find(|(g,_)|*g==scope).map(|(_,n)|n.iter().copied().collect()).unwrap_or_default();
+            let mut count=0;
+            for photo in self.photos.iter_mut().filter(|p|targets.contains(&p.id)) {
+                let before=photo.snapshot("同步选择项");
+                for name in names.iter() {photo.params.set_f32(name,source_params.get_f32(name));}
+                let other_names:Vec<String>=photo.params.other.keys().cloned().collect();
+                for name in other_names {if lumacore::groups::group_of(&name)==Some(scope){
+                    if let Some(value)=source_params.other.get(&name){photo.params.other.insert(name,value.clone());}
+                    else{photo.params.other.remove(&name);}
+                }}
+                photo.history.push(before);photo.mark_recipe_dirty();count+=1;
+            }
+            if count>0{self.mark_autosave_dirty();}count
+        };
         self.status = format!("已将当前参数同步到 {count} 张照片");
     }
 
@@ -2127,7 +2153,9 @@ impl App {
                 long_edge: self.long_edge,
                 super_resolution: self.super_resolution,
                 deblur: self.deblur,
+                ai_denoise: self.ai_denoise,
                 keep_exif: self.keep_exif,
+                color_space: self.color_space,
                 watermark: self.watermark.snapshot(),
             },
         };
@@ -2776,7 +2804,9 @@ impl App {
                 long_edge: self.long_edge,
                 super_resolution: self.super_resolution,
                 deblur: self.deblur,
+                ai_denoise: self.ai_denoise,
                 keep_exif: self.keep_exif,
+                color_space: self.color_space,
                 watermark: self.watermark.snapshot(),
             },
             cube: photo.cube.clone(),
@@ -3698,7 +3728,7 @@ impl App {
             Copy(usize),
             PasteOne(PhotoId),
             PasteSelected,
-            SyncFrom(usize),
+            SyncFrom(usize, u8),
             SetRating(Vec<usize>, u8),
             SetColor(Vec<usize>, Option<ColorTag>),
             ExportOne(usize),
@@ -3905,10 +3935,11 @@ impl App {
                                         ctx_act = Some(CtxAct::PasteOne(id));
                                         ui.close_menu();
                                     }
-                                    if ui.button("同步参数到全部可见图").clicked() {
-                                        ctx_act = Some(CtxAct::SyncFrom(index));
-                                        ui.close_menu();
-                                    }
+                                    ui.menu_button("同步选择项", |ui| {
+                                        for (scope,label) in [(0,"全部参数"),(15,"基础调色"),(20,"光影效果"),(2,"皮肤"),(5,"面部精修"),(14,"颜色与滤镜")]{
+                                            if ui.button(label).clicked(){ctx_act=Some(CtxAct::SyncFrom(index,scope));ui.close_menu();}
+                                        }
+                                    });
                                     ui.separator();
                                     ui.menu_button("设置评分", |ui| {
                                         if ui.button("清除评分").clicked() {
@@ -4010,12 +4041,12 @@ impl App {
                         self.paste_params_to_ids(&ids, &params, crop);
                     }
                 }
-                CtxAct::SyncFrom(idx) => {
+                CtxAct::SyncFrom(idx,scope) => {
                     let prev = (self.current < self.photos.len()).then_some(self.current);
                     if self.current != idx {
                         self.switch_to(idx, prev);
                     }
-                    self.sync_params_to_targets();
+                    self.sync_params_to_targets_scoped(scope);
                 }
                 CtxAct::SetRating(idxs, star) => {
                     for i in idxs {

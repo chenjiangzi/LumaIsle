@@ -141,6 +141,9 @@ pub struct LocalLayer {
     /// Pre-local sRGB sample. Magic Wand also stores x/y to seed a connected area on each image.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sample: Option<[u8; 3]>,
+    /// Additional colour samples. The union is used by Point Color and Magic Wand.
+    #[serde(default, skip_serializing_if="Vec::is_empty")]
+    pub sample_points: Vec<[u8; 3]>,
     pub range: f32,
     /// Edge radii in pixels on a 3000 px long edge, normalized across renders.
     #[serde(skip_serializing_if = "is_zero")]
@@ -180,7 +183,7 @@ impl Default for LocalLayer {
             action: Action::Grade, backdrop: None, zoom: 100., offset_x: 50., offset_y: 50.,
             opacity: 100., hue: 0.,
             radius: 35.0, feather: 65.0, angle: 90.0, exposure: 0.0,
-            tint: 0.0, shadows: 0.0, highlights: 0.0, sample: None, range: 15.0,
+            tint: 0.0, shadows: 0.0, highlights: 0.0, sample: None, sample_points: Vec::new(), range: 15.0,
             brush_radius: 6.0, brush_feather: 65.0,
             edge_shift: 0., edge_smooth: 0., edge_feather: 0.,
             include_points:Vec::new(), exclude_points:Vec::new(),
@@ -313,7 +316,7 @@ struct Prepared {
     radius: f32,
     transition: f32,
     gain: [f32; 3],
-    sample: [f32; 3],
+    samples: Vec<[f32; 3]>,
     sample_luma: f32,
     range: f32,
     shadows: f32,
@@ -329,6 +332,8 @@ impl Prepared {
         let feather = layer.feather.clamp(0.0, 100.0) * 0.01;
         let range = layer.range.clamp(1.0, 100.0) * 0.01;
         let sample = layer.sample.unwrap_or_default().map(|v| v as f32 / 255.0);
+        let mut samples=layer.sample_points.iter().map(|v|v.map(|x|x as f32/255.0)).collect::<Vec<_>>();
+        if layer.sample.is_some() && !samples.iter().any(|v|v==&sample){samples.push(sample);}
         let transition = match layer.shape {
             Shape::Linear => unit * 100.0,
             Shape::ColorRange | Shape::LuminanceRange => range,
@@ -356,7 +361,7 @@ impl Prepared {
             direction: [cos, sin],
             radius,
             transition: (transition * feather).max(0.001),
-            sample,
+            samples,
             sample_luma: luminance(&sample),
             range,
             shadows: layer.shadows.clamp(-100., 100.) * 0.005,
@@ -384,9 +389,8 @@ impl Prepared {
             Shape::Linear => smooth(0.5 - (dx * self.direction[0] + dy * self.direction[1]) / self.transition),
             Shape::Person => clamp01(person),
             Shape::ColorRange => {
-                let [r, g, b] = self.sample;
-                let diff = (source[0] - r).powi(2) + (source[1] - g).powi(2) + (source[2] - b).powi(2);
-                smooth((self.range - (diff / 3.0).sqrt()) / self.transition)
+                let nearest=self.samples.iter().map(|s|((source[0]-s[0]).powi(2)+(source[1]-s[1]).powi(2)+(source[2]-s[2]).powi(2)).sqrt()).fold(f32::INFINITY,f32::min);
+                smooth((self.range - (nearest / 3.0_f32.sqrt())) / self.transition)
             }
             Shape::LuminanceRange => smooth((self.range - (luminance(&source) - self.sample_luma).abs()) / self.transition),
             Shape::MagicWand => unreachable!("wand coverage is prepared before rendering"),

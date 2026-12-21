@@ -618,7 +618,9 @@ pub fn data_url(img: &ImageF) -> Result<String, String> {
         long_edge: None,
         super_resolution: false,
         deblur: 0,
+        ai_denoise: 0,
         keep_exif: false,
+        color_space: crate::io::ColorSpace::Srgb,
         watermark: None,
     };
     let jpeg = io::encode(&small, &settings, None)?;

@@ -108,6 +108,8 @@ impl PresetThumbWorker {
                     };
                     let render_scale = tiny.w.max(tiny.h) as f32 / 3000.0;
 
+                    let models=crate::runtime::ModelRegistry::global();
+                    let assets=Assets {bg_model:models.bg_model.clone(),facemesh_model:models.facemesh_model.clone(),..Default::default()};
                     for item in req.items {
                         if gen_worker.load(Ordering::Acquire) != latest_gen {
                             break;
@@ -118,7 +120,7 @@ impl PresetThumbWorker {
                                 let out = engine::process(
                                     &tiny,
                                     &params,
-                                    &Assets::default(),
+                                    &assets,
                                     render_scale,
                                     &Liquify::default(),
                                     None,

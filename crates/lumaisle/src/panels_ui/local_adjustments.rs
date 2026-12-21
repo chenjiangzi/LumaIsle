@@ -651,13 +651,16 @@ impl App {
             self.edit_current("局部蒙版取样", false, |p| {
                 let mask = &mut p.params.local_layers[index];
                 mask.sample = Some(sample);
+                if mask.shape == Shape::ColorRange && !mask.sample_points.iter().any(|v|*v==sample) {
+                    mask.sample_points.push(sample);
+                }
                 if mask.shape == Shape::MagicWand {
                     mask.x = (x as f32 + 0.5) * 100. / source.w as f32;
                     mask.y = (y as f32 + 0.5) * 100. / source.h as f32;
                 }
             });
             self.clear_local_canvas(&response.ctx);
-            self.status = format!("已取样 · RGB {} / {} / {}", sample[0], sample[1], sample[2]);
+            self.status = format!("已取样 · RGB {} / {} / {} · 颜色样本 {} 个", sample[0], sample[1], sample[2], self.photo().map(|p|p.params.local_layers[index].sample_points.len()).unwrap_or(0));
             return;
         }
         if response.drag_started() || response.dragged() || response.clicked() || response.drag_stopped() {

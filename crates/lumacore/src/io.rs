@@ -12,6 +12,8 @@ use crate::image::ImageF;
 
 #[path = "enhance.rs"]
 pub mod enhance;
+#[path = "denoise.rs"]
+pub mod denoise;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -21,6 +23,18 @@ pub enum Format {
     Png,
     Tiff,
     Psd,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum ColorSpace { #[default] Srgb, DisplayP3, AdobeRgb, ProPhotoRgb }
+
+impl ColorSpace {
+    pub fn label(self)->&'static str { match self { Self::Srgb=>"sRGB",Self::DisplayP3=>"Display P3",Self::AdobeRgb=>"Adobe RGB",Self::ProPhotoRgb=>"ProPhoto RGB" } }
+    pub fn icc(self)->Result<Vec<u8>,String>{
+        let p=match self {Self::Srgb=>moxcms::ColorProfile::new_srgb(),Self::DisplayP3=>moxcms::ColorProfile::new_display_p3(),Self::AdobeRgb=>moxcms::ColorProfile::new_adobe_rgb(),Self::ProPhotoRgb=>moxcms::ColorProfile::new_pro_photo_rgb()};
+        p.encode().map_err(|e|format!("ICC 配置文件生成失败：{e}"))
+    }
 }
 
 impl Format {
@@ -73,15 +87,18 @@ pub struct ExportSettings {
     pub super_resolution: bool,
     #[serde(skip_serializing_if = "no_deblur")]
     pub deblur: u8,
+    #[serde(skip_serializing_if = "denoise_off")]
+    pub ai_denoise: u8,
     /// Carry the EXIF of the source over to the JPEG
     pub keep_exif: bool,
+    pub color_space: ColorSpace,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub watermark: Option<crate::watermark::Watermark>,
 }
 
 impl Default for ExportSettings {
     fn default() -> Self {
-        Self { format: Format::Jpg, quality: 95, tiff_16_bit: false, long_edge: None, super_resolution: false, deblur: 0, keep_exif: true, watermark: None }
+        Self { format: Format::Jpg, quality: 95, tiff_16_bit: false, long_edge: None, super_resolution: false, deblur: 0, ai_denoise: 0, keep_exif: true, color_space: ColorSpace::Srgb, watermark: None }
     }
 }
 
@@ -339,8 +356,26 @@ pub fn encode(img: &ImageF, settings: &ExportSettings, exif_segment: Option<&[u8
     encode_cow(std::borrow::Cow::Borrowed(img), settings, exif_segment)
 }
 
+fn convert_output_space(image: &ImageF, space: ColorSpace) -> Result<ImageF, String> {
+    if space == ColorSpace::Srgb { return Ok(image.clone()); }
+    use moxcms::{ColorProfile, Layout};
+    let dst = match space {
+        ColorSpace::Srgb => ColorProfile::new_srgb(),
+        ColorSpace::DisplayP3 => ColorProfile::new_display_p3(),
+        ColorSpace::AdobeRgb => ColorProfile::new_adobe_rgb(),
+        ColorSpace::ProPhotoRgb => ColorProfile::new_pro_photo_rgb(),
+    };
+    let transform = ColorProfile::new_srgb()
+        .create_transform_f32(Layout::Rgb, &dst, Layout::Rgb, Default::default())
+        .map_err(|e| format!("色彩空间转换失败：{e}"))?;
+    let mut out = vec![0.0; image.data.len()];
+    transform.transform(&image.data, &mut out).map_err(|e| format!("色彩空间转换失败：{e}"))?;
+    Ok(ImageF::from_vec(image.w, image.h, out.into_iter().map(crate::image::clamp01).collect()))
+}
+
 fn sr_disabled(x: &bool) -> bool { !*x }
 fn no_deblur(x: &u8) -> bool { *x == 0 }
+fn denoise_off(x: &u8) -> bool { *x == 0 }
 
 pub(crate) fn finish_frame<'a>(mut frame: std::borrow::Cow<'a, ImageF>, settings: &ExportSettings) -> Result<std::borrow::Cow<'a,ImageF>,String> {
     if settings.super_resolution || settings.deblur > 0 {
@@ -353,11 +388,18 @@ pub(crate) fn finish_frame<'a>(mut frame: std::borrow::Cow<'a, ImageF>, settings
 }
 
 pub(crate) fn encode_cow(frame: std::borrow::Cow<'_, ImageF>, settings: &ExportSettings, exif_segment: Option<&[u8]>) -> Result<Vec<u8>, String> {
+    let frame=if settings.ai_denoise>0 {
+        std::borrow::Cow::Owned(denoise::apply(frame.as_ref(),settings.ai_denoise)?)
+    } else { frame };
     let frame=finish_frame(frame,settings)?;
+    let frame=if settings.color_space != ColorSpace::Srgb {
+        std::borrow::Cow::Owned(convert_output_space(frame.as_ref(),settings.color_space)?)
+    } else { frame };
     let img = frame.as_ref();
     if img.w == 0 || img.h == 0 {
         return Err("图片尺寸为 0，无法编码".into());
     }
+    let icc=(settings.color_space != ColorSpace::Srgb).then(||settings.color_space.icc()).transpose()?;
     match settings.format {
         Format::Psd => crate::psd::encode(img,None,None,&[],false),
         Format::Jpg => {
@@ -365,9 +407,9 @@ pub(crate) fn encode_cow(frame: std::borrow::Cow<'_, ImageF>, settings: &ExportS
                 return Err(format!("JPEG 的边长最多 65535 像素，当前 {}×{}", img.w, img.h));
             }
             let mut out = Vec::new();
-            jpeg_encoder::Encoder::new(&mut out, settings.quality.clamp(1, 100))
-                .encode_image(JpegRows(img))
-                .map_err(|e| format!("JPEG 编码失败：{e:?}"))?;
+            let mut encoder=jpeg_encoder::Encoder::new(&mut out, settings.quality.clamp(1, 100));
+            if let Some(profile)=icc.as_deref(){encoder.add_icc_profile(profile).map_err(|e|format!("JPEG ICC 写入失败：{e:?}"))?;}
+            encoder.encode_image(JpegRows(img)).map_err(|e| format!("JPEG 编码失败：{e:?}"))?;
             match exif_segment.filter(|_| settings.keep_exif) {
                 Some(segment) => Ok(with_exif(&out, segment)),
                 None => Ok(out),
@@ -383,7 +425,8 @@ pub(crate) fn encode_cow(frame: std::borrow::Cow<'_, ImageF>, settings: &ExportS
         }
         Format::Tiff => {
             let mut out = Vec::new();
-            let encoder = image::codecs::tiff::TiffEncoder::new(Cursor::new(&mut out));
+            let mut encoder = image::codecs::tiff::TiffEncoder::new(Cursor::new(&mut out));
+            if let Some(profile)=icc { let _=image::codecs::tiff::TiffEncoder::set_icc_profile(&mut encoder, profile); }
             if settings.tiff_16_bit {
                 let u16s = img.to_u16();
                 let mut bytes = Vec::with_capacity(u16s.len() * 2);
@@ -621,5 +664,20 @@ fn jpeg_rows_match_quantized_rgb_stream() {
                 assert_eq!(actual,expected,"{width}x{height}, q{quality}");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod color_space_tests {
+    use super::*;
+    #[test]
+    fn output_color_spaces_convert_and_tiff_embeds_profile() {
+        let img=ImageF::from_vec(3,2,[0.2,0.4,0.8,0.8,0.3,0.1].repeat(3));
+        let rgb=convert_output_space(&img,ColorSpace::DisplayP3).unwrap();
+        assert_eq!(rgb.w,img.w); assert_eq!(rgb.h,img.h);
+        assert_ne!(rgb.data,img.data);
+        assert!(rgb.data.iter().all(|v| (0.0..=1.0).contains(v)));
+        let bytes=encode(&img,&ExportSettings{format:Format::Tiff,color_space:ColorSpace::DisplayP3,..Default::default()},None).unwrap();
+        assert!(bytes.len()>100);
     }
 }

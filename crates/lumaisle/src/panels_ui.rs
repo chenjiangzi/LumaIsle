@@ -3116,9 +3116,13 @@ impl App {
                 .clicked()
             {
                 self.preset_use_live_thumbs = !self.preset_use_live_thumbs;
+                self.preset_thumbs_for=None;
             }
         });
+        let prev_tab=self.preset_drawer_tab;
         widgets::segmented_tabs(ui, &["推荐", "我的"], &mut self.preset_drawer_tab);
+        if prev_tab!=self.preset_drawer_tab {self.preset_thumbs_for=None;}
+        let visible=if self.preset_drawer_tab==0 {self.gallery_controls(ui)} else {Vec::new()};
 
         let enabled = self.photo().is_some();
         let max_height = if ui.ctx().screen_rect().width() >= 1120.0 {
@@ -3143,7 +3147,7 @@ impl App {
                 .max_height(max_height)
                 .show(ui, |ui| {
                     // Derive all tile edges from one grid so rounding cannot wrap the third card.
-                    let count = self.catalog.presets.len() + 1;
+                    let count = visible.len() + 1;
                     let rows = count.div_ceil(3) as f32;
                     let gap = theme::GAP;
                     let width = ui.available_width();
@@ -3187,8 +3191,8 @@ impl App {
                         apply_original = true;
                     }
 
-                    // Cards 1..14: Editorial portrait covers (or live current-photo thumbs when toggled)
-                    for (index, preset) in self.catalog.presets.iter().enumerate() {
+                    for (slot,&index) in visible.iter().enumerate() {
+                        let preset=&self.catalog.presets[index];
                         let from_pack = self.catalog.packs.iter().any(|pack| {
                             pack.enabled && pack.presets.iter().any(|item| item.id == preset.id)
                         });
@@ -3204,15 +3208,15 @@ impl App {
                         };
                         let is_selected = enabled
                             && !is_clean
-                            && self.active_portrait_preset.as_deref() == Some(preset.id.as_str());
-                        let rect = tile_rect(index + 1);
+                            && self.gallery_current() == Some(preset.id.as_str());
+                        let rect = tile_rect(slot + 1);
                         let resp = ui.interact(rect, ui.make_persistent_id(("wp", index)), sense);
                         Self::paint_photo_preset_card(
                             ui,
                             &preset.id,
                             rect,
                             tex,
-                            &preset.name,
+                            preset.short_name(),
                             from_pack.then_some("包"),
                             is_selected,
                             resp.hovered(),
@@ -3245,14 +3249,11 @@ impl App {
                     }
                     Some(idx) => {
                         let preset = &self.catalog.presets[idx];
-                        let key = format!("wp:{}", preset.id);
+                        let key = format!("wp:{}:{}", preset.id,self.gallery.amount);
                         if self.hover_preview.as_ref().map(|hp| hp.key.as_str()) == Some(key.as_str()) {
                             self.hover_preview_seen_this_frame = true;
-                        } else if let Some(p) = self.photo() {
-                            let mut preview_p = p.params.clone();
-                            if preview_p.apply_preset(preset).is_ok() {
-                                self.note_hover_preview(key, preset.name.clone(), preview_p, None);
-                            }
+                        } else if let Ok(preview_p)=self.gallery_params(preset,self.gallery.amount) {
+                            self.note_hover_preview(key,preset.name.clone(),preview_p,self.photo().and_then(|p|p.cube.clone()));
                         }
                     }
                 }
@@ -3264,21 +3265,7 @@ impl App {
                 self.edit_current("原图预设", false, |p| p.params = Params::default());
                 self.status = "已套用「原图」".into();
             } else if let Some(index) = picked {
-                self.clear_hover_preview();
-                let preset = self.catalog.presets[index].clone();
-                if let Some(photo) = self.photos.get_mut(self.current) {
-                    let before = photo.snapshot(&preset.name);
-                    match photo.params.apply_preset(&preset) {
-                        Ok(()) => {
-                            photo.history.push(before);
-                            photo.mark_recipe_dirty();
-                            self.active_portrait_preset = Some(preset.id.clone());
-                            self.autosave_dirty_at = Some(std::time::Instant::now());
-                            self.status = format!("已应用预设「{}」", preset.name);
-                        }
-                        Err(reason) => self.status = format!("预设失败：{reason}"),
-                    }
-                }
+                self.gallery_apply(index);
             }
         } else {
             // 「我的」user presets tab with real-photo mini-preview & hover live preview
@@ -3379,6 +3366,12 @@ impl App {
             if self.format==Format::Jpg {ui.add(egui::Slider::new(&mut self.quality, 1..=100).text("JPEG 质量"));}
             if self.format==Format::Tiff {ui.checkbox(&mut self.tiff16, "TIFF 16 位");}
             if self.format==Format::Jpg {ui.checkbox(&mut self.keep_exif, "保留 EXIF");}
+            ui.horizontal(|ui| {
+                ui.label("输出色彩空间");
+                for space in [lumacore::io::ColorSpace::Srgb, lumacore::io::ColorSpace::DisplayP3, lumacore::io::ColorSpace::AdobeRgb, lumacore::io::ColorSpace::ProPhotoRgb] {
+                    ui.selectable_value(&mut self.color_space, space, space.label());
+                }
+            });
         }
         let mut limited = self.long_edge.is_some();
         if ui.checkbox(&mut limited, "限制导出长边").changed() {
@@ -3391,6 +3384,10 @@ impl App {
         ui.strong("导出画质增强");
         ui.add(egui::Slider::new(&mut self.deblur, 0..=100).text("轻度去模糊"))
             .on_hover_text("通过亮度反卷积改善轻微柔焦。过高可能放大噪点，建议从 20 开始。");
+        let denoise_available=lumacore::io::denoise::model_path().is_some();
+        ui.add_enabled(denoise_available || self.ai_denoise>0,egui::Slider::new(&mut self.ai_denoise,0..=100).text("AI 降噪"))
+            .on_disabled_hover_text("缺少 models/oidn_rt_ldr_small.onnx");
+        if self.ai_denoise>0 && !denoise_available {ui.colored_label(theme::current(ui.ctx()).status_err,"缺少 AI 降噪模型");}
         let available = lumacore::io::enhance::model_path().is_some();
         ui.add_enabled(available || self.super_resolution,
             egui::Checkbox::new(&mut self.super_resolution, "2× 超分辨率"))

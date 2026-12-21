@@ -177,7 +177,7 @@ impl PackPreset {
         crate::presets::Preset {
             id: self.id.clone(),
             name: if self.name.is_empty() { self.id.clone() } else { self.name.clone() },
-            params: self.params.clone(),
+            params: self.params.clone(), alias:String::new(), regions:Vec::new(),
         }
     }
 }

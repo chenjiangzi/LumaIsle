@@ -9,6 +9,7 @@ mod export;
 mod face_sync;
 mod glass;
 mod gui;
+mod gallery;
 mod histogram;
 mod history;
 mod loader;

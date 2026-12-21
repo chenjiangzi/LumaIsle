@@ -1,19 +1,19 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 人像精修、RAW 调色和可撤销的 AI 工具调用</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/lighting-111.md">测试记录</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/lighting-112.md">测试记录</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
-## 1.11 的三条修图路径
+## 1.12 的三条修图路径
 
 - **按你喜欢的效果试修。** 在「AI 修图 → 本机人像」选择「自动」，程序会实际渲染自然、明透、质感三种风格，每种最多两档。可以逐人查看或跳过。盲选时点「选中并记住」才更新本机偏好，应用到照片还需单独确认。
 - **细修遮挡和碎发。** 在「人像 → 分人精修」按需保护手指、手掌、镜框和镜片。模型漏掉的饰品和手臂可以画入当前人物的「手绘保护区」。在「色彩 → 局部调色」用小范围的碎发选区处理细线，先放大看轮廓。
 - **换衣色或换款。** 局部衣服选区支持「只换衣色 · 保持原款」。从已导入的照片或本次服装参考图取色后，可在同组照片中沿用该色样。要换款或增加物体，可以用选装的本机生成功能，或在核对附件后使用订阅修图。选择本机独立图层时，生成后先检查，点「添加为独立图层」才写入工程。
 
-[查看 1.11 的用法、实测和限制](docs/lighting-111.md)　·　人像预设面板已内置原有14套加55套审美配方　·　[逐项数据](docs/checks-19.json)　·　[星海Photo完整合集审美配方](docs/portrait-study/星海Photo完整提炼报告.md)
+[查看 1.12 的用法、实测和限制](docs/lighting-112.md)　·　人像预设面板已内置原有14套加55套审美配方　·　[逐项数据](docs/checks-19.json)　·　[星海Photo完整合集审美配方](docs/portrait-study/星海Photo完整提炼报告.md)
 
 ### 同一张底图上新增花瓶
 
@@ -25,7 +25,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.11.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.12.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
@@ -41,6 +41,10 @@
 可以试试「只降低天空饱和度，地面不变」「把第一张已选人脸提亮 12，其他人保持不动」「保留当前曲线，把蓝色明度再提高 10」。人像和场景分割依赖本地模型，复杂遮挡与小脸请放大核对。
 
 [工具清单及限制](docs/engineering.md)涵盖 220 个独立数值控件、32 种选区、31 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
+
+## Lightroom 差距补齐进展
+
+当前版本已经完成预设局部蒙版恢复、点颜色多取样、预设强度与收藏搜索、选择性同步、ICC 输出色彩空间和可选 AI 降噪。RAW 仍沿用经过验证的 Rawler 显影路径，传感器级相机配置文件和 HDR 合成继续单独验证。
 
 ## 光影与光线复查
 
@@ -106,7 +110,7 @@ python tools/verify_portrait.py .\LumaIsle.exe
 ## 验证范围
 
 <<<<<<< HEAD
-[1.11 实测](docs/lighting-111.md)记录了五官定向补光、人物/背景分光、参考光线匹配和光线复查，同时保留55套内置人像预设。[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
+[1.11 实测](docs/lighting-112.md)记录了五官定向补光、人物/背景分光、参考光线匹配和光线复查，同时保留55套内置人像预设。[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
 =======
 [1.10 实测](docs/portrait-110.md)记录了55套内置人像预设、公开高分辨率样片回放和保留的本机生成功能。[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
 

@@ -19,6 +19,7 @@ sha2 = "0.10.9"
 arboard = { version = "3.7", default-features = false }
 lumacore = { workspace = true, features = ["ai"] }
 serde_json.workspace = true
+moxcms.workspace = true
 base64 = "0.23"
 ureq = { version = "3", default-features = false }
 eframe = "0.31"

@@ -713,7 +713,7 @@ fn params_for(a: &Value, catalog: &Catalog) -> Result<Value, String> {
         let preset = catalog
             .presets
             .iter()
-            .find(|v| v.id == name || v.name == name)
+            .find(|v| v.matches(name))
             .ok_or("找不到指定预设")?;
         for (key, v) in &preset.params {
             fields[key] = json!(v);
@@ -818,6 +818,9 @@ pub(super) fn execute_pass(
         let index = a["index"].as_u64().unwrap_or(1) as usize - 1;
         match c.name.as_str() {
             "adjust_photo" => {
+                if let Some(preset)=a.get("use_preset").and_then(Value::as_str).and_then(|name|catalog.presets.iter().find(|p|p.matches(name))){
+                    preset.append_regions(&mut o.params,1.)?;
+                }
                 for (k, v) in a["params"].as_object().unwrap() {
                     unique(k.clone())?;
                     if k.starts_with("cg_") {

@@ -113,6 +113,14 @@
       "source": "https://github.com/mantasu/glasses-detector/releases/download/v1.0.0/segmentation_full_tinysegnet_v1.pth",
       "original_sha256": "da025fa4218dbc99877a9c99439a6b3a23c86d62dc5b4581a48842abcced0b6d",
       "converter": "tools/convert_glasses.py"
+    },
+    {
+      "file": "models/rt_ldr_small.onnx",
+      "bytes": 1272337,
+      "sha256": "16436607277968bbca20bb3deac330eeaec349f82b3dadcf2242dd7b2b1b7e0c",
+      "source": "https://github.com/pmndrs/denoiser-weights/tree/24f30f6b04fc6e8c3b1b1993227d230d3a9344f1/models",
+      "license": "Apache-2.0",
+      "notes": "Intel Open Image Denoise RT LDR Small converted ONNX, optional export denoise"
     }
   ],
   "optional": [
