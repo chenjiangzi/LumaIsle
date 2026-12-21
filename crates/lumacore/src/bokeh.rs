@@ -19,14 +19,14 @@ fn value(p: &Params, key: &str, default: f32) -> f32 {
     p.other.get(key).and_then(|v|v.as_f64()).map_or(default,|v|v as f32)
 }
 
-struct Depth {
+pub(crate) struct Depth {
     w: usize,
     h: usize,
     map: Vec<f32>,
 }
 
 impl Depth {
-    fn at(&self,x:f32,y:f32)->f32 {
+    pub(crate) fn at(&self,x:f32,y:f32)->f32 {
         let px=(x*self.w as f32-0.5).clamp(0.,(self.w-1) as f32);
         let py=(y*self.h as f32-0.5).clamp(0.,(self.h-1) as f32);
         let (i,j)=(px as usize,py as usize);
@@ -39,7 +39,7 @@ impl Depth {
     }
 }
 
-fn predict_depth(img:&ImageF) -> Result<Arc<Depth>,String> {
+pub(crate) fn predict_depth(img:&ImageF) -> Result<Arc<Depth>,String> {
     let path=depth_model().ok_or("深度对焦缺少 depth_anything_v2_small.onnx")?;
     let scale=518./img.w.max(img.h) as f32;
     let align=|n:usize| ((n as f32*scale/14.).round() as usize).max(4)*14;

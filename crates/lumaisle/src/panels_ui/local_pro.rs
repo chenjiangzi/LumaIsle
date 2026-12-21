@@ -1,0 +1,106 @@
+use super::*;
+use lumacore::local::{Shape,LocalLayer,Combine};
+use super::local_adjustments::layer_name;
+
+pub(super) fn advanced(ui:&mut egui::Ui,layer:&mut LocalLayer,index:usize,all:&[LocalLayer])->Result<(),String>{
+    if layer.shape==Shape::DepthRange {
+        ui.weak("相对深度   0 远景  ·  100 近景");
+        ui.horizontal(|ui|{
+            for (text,val) in [("远景",[0.,30.]),("中景",[30.,65.]),("近景",[65.,100.])]{
+                if ui.small_button(text).clicked(){layer.advanced.depth=val;}
+            }
+        });
+        ui.add(egui::Slider::new(&mut layer.advanced.depth[0],0.0..=100.).text("远端"));
+        ui.add(egui::Slider::new(&mut layer.advanced.depth[1],0.0..=100.).text("近端"));
+        ui.add(egui::Slider::new(&mut layer.feather,0.0..=100.).text("深度过渡"));
+    }
+    if layer.shape==Shape::ColorRange {
+        ui.checkbox(&mut layer.advanced.point,"点颜色 · 分开限制色相、饱和度与明度");
+        if layer.advanced.point {
+            for (idx,k)in ["色相宽度 °","饱和度宽度","明度宽度"].iter().enumerate(){
+                let max=if idx==0{180.}else{100.};
+                ui.add(egui::Slider::new(&mut layer.advanced.tolerance[idx],1.0..=max).text(*k));
+            }
+        }
+        if layer.sample.is_some(){
+            ui.horizontal_wrapped(|ui|{
+                let mut delete=None;
+                for (i,rgb)in layer.sample_points.iter().enumerate(){
+                    if ui.add(egui::Button::new("×").fill(Color32::from_rgb(rgb[0],rgb[1],rgb[2]))).on_hover_text("删除此样本").clicked(){delete=Some(i);}
+                }
+                if let Some(i)=delete {layer.sample_points.remove(i);}
+                if ui.small_button("仅留当前色").clicked(){layer.sample_points.clear();}
+                if ui.small_button("清空取样").clicked(){layer.sample=None;layer.sample_points.clear();}
+            });
+        }
+    }
+    let mut failure=None;
+    egui::CollapsingHeader::new(format!("蒙版组合 · {}",layer.advanced.components.len())).id_salt(("mask-and",index)).show(ui,|ui|{
+        ui.weak("复制另一选区的形状。原选区可关闭，组合独立保存。");
+        let mut delete=None;
+        for (i,m) in layer.advanced.components.iter_mut().enumerate(){
+            ui.horizontal_wrapped(|ui|{
+                ui.small(layer_name(&m.mask));
+                for (k,n)in [(Combine::Intersect,"交集"),(Combine::Add,"添加"),(Combine::Subtract,"减去")]{ui.selectable_value(&mut m.op,k,n);}
+                if ui.small_button("×").clicked(){delete=Some(i);}
+            });
+        }
+        if let Some(i)=delete{layer.advanced.components.remove(i);}
+        if all.len()<=1 {ui.weak("先添加第二个选区，再回来组合。");}
+        for (i,src)in all.iter().enumerate().filter(|(i,p)|*i!=index && p.advanced.components.is_empty()){
+            ui.horizontal_wrapped(|ui|{
+                ui.small(format!("#{} {}",i+1,layer_name(src)));
+                for (op,n) in [(Combine::Intersect,"∩ 交集"),(Combine::Add,"+ 添加"),(Combine::Subtract,"− 减去")]{
+                    if ui.small_button(n).clicked(){failure=layer.advanced.combine(src,op).err();}
+                }
+            });
+        }
+    });
+    if let Some(e)=failure{return Err(e);}
+    if layer.action!=lumacore::local::Action::Grade{return Ok(());}
+    let a=&mut layer.advanced;
+    egui::CollapsingHeader::new("局部曲线").id_salt(("local-curves",index)).show(ui,|ui|{
+        let id=ui.make_persistent_id("selected-channel");
+        let mut ch=ui.data(|d|d.get_temp::<usize>(id)).unwrap_or_default();
+        widgets::segmented_tabs(ui,&["RGB","红","绿","蓝"],&mut ch);
+        ui.data_mut(|d|d.insert_temp(id,ch));
+        let (rect,response)=ui.allocate_exact_size(Vec2::new(ui.available_width(),112.),Sense::click_and_drag());
+        let painter=ui.painter_at(rect);
+        painter.rect_filled(rect,5.,Color32::from_gray(32));
+        let row=&mut a.curve[ch];
+        if let Some(pos)=response.interact_pointer_pos(){
+            let k=((pos.x-rect.left())*4./rect.width()).round().clamp(0.,4.)as usize;
+            row[k]=((rect.bottom()-pos.y)*100./rect.height()).clamp(0.,100.);
+        }
+        let to=|k:usize,y:f32|Pos2::new(rect.left()+k as f32*rect.width()/4.,rect.bottom()-y*rect.height()/100.);
+        let color=[Color32::WHITE,Color32::LIGHT_RED,Color32::LIGHT_GREEN,Color32::LIGHT_BLUE][ch];
+        painter.line_segment([rect.left_bottom(),rect.right_top()],Stroke::new(1.0_f32,Color32::GRAY));
+        for k in 0..5 {
+            let x=to(k,row[k]);
+            if k>0{painter.line_segment([to(k-1,row[k-1]),x],Stroke::new(1.6_f32,color));}
+            painter.circle_filled(x,3.6,color);
+        }
+        ui.horizontal(|ui|{
+            for v in row.iter_mut(){ui.add(egui::DragValue::new(v).range(0.0..=100.).speed(0.25).max_decimals(1));}
+        });
+        if ui.small_button("复位当前通道").clicked(){*row=[0.,25.,50.,75.,100.];}
+    });
+    egui::CollapsingHeader::new("局部颜色分级").id_salt(("local-wheels",index)).show(ui,|ui|{
+        for (label,w) in [("阴影",&mut a.grade.shadows),("中间调",&mut a.grade.midtones),("高光",&mut a.grade.highlights)]{
+            ui.label(label);
+            ui.add(egui::Slider::new(&mut w.h,0.0..=360.).text("色相"));
+            ui.add(egui::Slider::new(&mut w.s,0.0..=100.).text("饱和度"));
+            ui.add(egui::Slider::new(&mut w.l,0.0..=100.).text("明度"));
+        }
+        ui.add(egui::Slider::new(&mut a.grade.balance,-100.0..=100.).text("平衡"));
+        if ui.small_button("复位分级").clicked(){a.grade=Default::default();}
+    });
+    egui::CollapsingHeader::new("局部黑白场与细节").id_salt(("local-fine",index)).show(ui,|ui|{
+        for (name,val,min)in [("黑色",&mut a.blacks,-100.),("白色",&mut a.whites,-100.),("纹理",&mut a.texture,-100.),
+            ("清晰度",&mut a.clarity,-100.),("去雾",&mut a.dehaze,-100.),("降噪",&mut a.noise,0.),("锐化",&mut a.sharp,0.),
+            ("摩尔纹",&mut a.moire,0.),("紫绿边抑制",&mut a.fringe,0.)]{
+            ui.add(egui::Slider::new(val,min..=100.).text(name));
+        }
+    });
+    Ok(())
+}

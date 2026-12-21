@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 pub(crate) mod local_adjustments;
+mod local_pro;
 mod people;
 pub(crate) mod portrait_light;
 pub(crate) mod light_review;

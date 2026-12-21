@@ -20,6 +20,7 @@ pub mod effects;
 pub mod engine;
 pub mod face;
 pub mod face_restore;
+pub mod framepick;
 #[cfg(feature="ort")]
 pub mod face_match;
 pub mod eyes;

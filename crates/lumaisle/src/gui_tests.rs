@@ -618,6 +618,48 @@
     }
 
     #[test]
+    fn framepick_manifest_imports_paths_metadata_and_skips_missing_items() {
+        let mut app = App::new_with_paths(&GuiArgs::default(), Arc::default(), None, None);
+        let dir = std::env::temp_dir().join(format!("lumaisle-framepick-gui-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let portrait = test_photo_path("portrait.png");
+        let chart = test_photo_path("chart.png");
+        let manifest = dir.join("select.framepick.json");
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "source_dir": "",
+            "items": [
+                {"id":"portrait","edit_path":portrait,"rel_edit_path":"portrait.png","group":7,"best":true,
+                 "pick_reason":"表情自然","ai":{"category":"portrait","scene":"室内","exposure":"normal","quality":88,"reason":"清晰"}},
+                {"id":"chart","edit_path":chart,"group":7,"best":false},
+                {"id":"gone","edit_path":dir.join("missing.jpg"),"group":8,"best":true}
+            ]
+        });
+        std::fs::write(&manifest, serde_json::to_vec(&json).unwrap()).unwrap();
+        assert!(app.open_framepick_manifest(&manifest));
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while (app.photos.len() < 2 || app.loading.1 > 0 || app.framepick_missing.is_some()) && std::time::Instant::now() < deadline {
+            app.loader_poll();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(app.photos.len(), 2);
+        assert_eq!(app.photos[0].framepick.as_ref().unwrap().group, 7);
+        assert!(app.photos[0].framepick.as_ref().unwrap().best);
+        assert_eq!(app.photos[0].framepick.as_ref().unwrap().ai.as_ref().unwrap().quality, 88);
+        assert_eq!(app.photos[1].framepick.as_ref().unwrap().group, 7);
+        assert!(app.status.contains("跳过 1 张"));
+
+        let project = dir.join("portrait.lumaisle.json");
+        app.current = 0;
+        assert!(app.save_project_to(&project));
+        let saved = lumacore::project::Project::load(&project).unwrap();
+        assert_eq!(saved.framepick.unwrap().group, 7);
+        app.shutdown();
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn local_brush_exits_compare_and_restarts_paint_after_erase() {
         let mut app = app_with_two_photos();
         let ctx = egui::Context::default();
@@ -949,6 +991,7 @@
                 cube_name: String::new(),
                 rating: 0,
                 color_tag: None,
+                framepick: None,
             }],
         };
         crate::autosave::save(&file, &session).expect("save");
@@ -1007,6 +1050,7 @@
                     cube_name: String::new(),
                     rating: 0,
                     color_tag: None,
+                    framepick: None,
                 }],
             },
         )

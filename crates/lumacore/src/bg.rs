@@ -122,7 +122,7 @@ pub fn clean_background(img: &ImageF, person: &[f32], repair: &ImageF, strength:
 #[path = "bokeh.rs"]
 mod bokeh;
 pub use bokeh::{depth_model, LENS_KEYS};
-pub(crate) use bokeh::lens_blur;
+pub(crate) use bokeh::{lens_blur,predict_depth,Depth};
 
 /// Blur just the background. Normalize by the blurred background coverage so
 /// skin and dark hair do not bleed into a light wall along the silhouette.

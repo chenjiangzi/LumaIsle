@@ -7,6 +7,8 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::image::{clamp01, ImageF};
+mod advanced;
+pub use advanced::{Advanced,Combine,Component};
 
 #[path = "segmentation.rs"]
 mod segmentation;
@@ -39,6 +41,7 @@ pub enum Shape {
     ColorRange,
     LuminanceRange,
     MagicWand,
+    DepthRange,
     Rectangle,
     Ellipse,
     Lasso,
@@ -88,7 +91,7 @@ impl Shape {
     }
 
     pub fn is_automatic(self) -> bool {
-        matches!(self, Self::Full | Self::Person | Self::Matte) || self.uses_segmentation() || self.uses_mesh() || self.uses_scene()
+        matches!(self, Self::Full | Self::Person | Self::Matte | Self::DepthRange) || self.uses_segmentation() || self.uses_mesh() || self.uses_scene()
     }
 }
 
@@ -141,7 +144,9 @@ pub struct LocalLayer {
     /// Pre-local sRGB sample. Magic Wand also stores x/y to seed a connected area on each image.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sample: Option<[u8; 3]>,
-    /// Additional colour samples. The union is used by Point Color and Magic Wand.
+    #[serde(skip_serializing_if="Advanced::default_value")]
+    pub advanced:Advanced,
+    /// Extra hue samples for colour ranges. Magic Wand uses a spatial seed.
     #[serde(default, skip_serializing_if="Vec::is_empty")]
     pub sample_points: Vec<[u8; 3]>,
     pub range: f32,
@@ -183,7 +188,7 @@ impl Default for LocalLayer {
             action: Action::Grade, backdrop: None, zoom: 100., offset_x: 50., offset_y: 50.,
             opacity: 100., hue: 0.,
             radius: 35.0, feather: 65.0, angle: 90.0, exposure: 0.0,
-            tint: 0.0, shadows: 0.0, highlights: 0.0, sample: None, sample_points: Vec::new(), range: 15.0,
+            tint: 0.0, shadows: 0.0, highlights: 0.0, sample: None, sample_points: Vec::new(), advanced:Default::default(), range: 15.0,
             brush_radius: 6.0, brush_feather: 65.0,
             edge_shift: 0., edge_smooth: 0., edge_feather: 0.,
             include_points:Vec::new(), exclude_points:Vec::new(),
@@ -196,12 +201,12 @@ impl LocalLayer {
     fn active(&self) -> bool {
         self.enabled && (self.shape != Shape::Brush || !self.strokes.is_empty())
             && (!self.shape.is_outline() || self.outline.len()>=if self.shape==Shape::Lasso {3}else{2})
-            && (!self.shape.is_range() || self.sample.is_some())
+            && (!self.shape.is_range() || self.sample.is_some() || self.shape==Shape::ColorRange && !self.sample_points.is_empty())
             && (self.preview_mask || self.opacity > 0. && (self.action != Action::Grade || self.hue != 0.
             || (self.shape==Shape::Clothes && !self.invert && self.fabric.is_some_and(|f|f.amount>0))
             || self.exposure != 0.0 || self.temperature != 0.0
             || self.tint != 0.0 || self.shadows != 0.0 || self.highlights != 0.0
-            || self.saturation != 0.0 || self.contrast != 0.0))
+            || self.saturation != 0.0 || self.contrast != 0.0 || self.advanced.graded()))
     }
 }
 
@@ -317,6 +322,9 @@ struct Prepared {
     transition: f32,
     gain: [f32; 3],
     samples: Vec<[f32; 3]>,
+    point:Option<[f32;3]>,height:usize,
+    depth:Option<std::sync::Arc<crate::bg::Depth>>,band:[f32;2],
+    fine:Option<advanced::Fine>,
     sample_luma: f32,
     range: f32,
     shadows: f32,
@@ -332,7 +340,7 @@ impl Prepared {
         let feather = layer.feather.clamp(0.0, 100.0) * 0.01;
         let range = layer.range.clamp(1.0, 100.0) * 0.01;
         let sample = layer.sample.unwrap_or_default().map(|v| v as f32 / 255.0);
-        let mut samples=layer.sample_points.iter().map(|v|v.map(|x|x as f32/255.0)).collect::<Vec<_>>();
+        let mut samples=layer.sample_points.iter().take(11).map(|v|v.map(|x|x as f32/255.0)).collect::<Vec<_>>();
         if layer.sample.is_some() && !samples.iter().any(|v|v==&sample){samples.push(sample);}
         let transition = match layer.shape {
             Shape::Linear => unit * 100.0,
@@ -362,6 +370,8 @@ impl Prepared {
             radius,
             transition: (transition * feather).max(0.001),
             samples,
+            point:layer.advanced.point.then_some(layer.advanced.tolerance),
+            depth:None,band:layer.advanced.depth.map(|v|clamp01(v/100.)),height:h,fine:None,
             sample_luma: luminance(&sample),
             range,
             shadows: layer.shadows.clamp(-100., 100.) * 0.005,
@@ -388,6 +398,16 @@ impl Prepared {
             Shape::Radial => smooth((self.radius - (dx * dx + dy * dy).sqrt()) / self.transition),
             Shape::Linear => smooth(0.5 - (dx * self.direction[0] + dy * self.direction[1]) / self.transition),
             Shape::Person => clamp01(person),
+            Shape::DepthRange=>{
+                let d=self.depth.as_ref().map_or(0.,|m|m.at(x/self.width as f32,y/self.height as f32));
+                let [a,b]=self.band;
+                let width=(self.transition/self.radius*0.18).max(0.001);
+                smooth((d-a.min(b)+width)/width)*smooth((a.max(b)+width-d)/width)
+            }
+            Shape::ColorRange if self.point.is_some()=>{
+                let nearest=self.samples.iter().map(|s|advanced::point_distance(source,*s,self.point.unwrap())).fold(f32::INFINITY,f32::min);
+                smooth((1.-nearest)*self.range/self.transition)
+            }
             Shape::ColorRange => {
                 let nearest=self.samples.iter().map(|s|((source[0]-s[0]).powi(2)+(source[1]-s[1]).powi(2)+(source[2]-s[2]).powi(2)).sqrt()).fold(f32::INFINITY,f32::min);
                 smooth((self.range - (nearest / 3.0_f32.sqrt())) / self.transition)
@@ -447,6 +467,15 @@ impl Prepared {
         let shift = if tone == 0.0 { 0.0 } else {
             tone * (2.0 * luma - 1.0).powi(2) * 4.0 * luma * (1.0 - luma)
         };
+        if let Some(fine)=&self.fine {
+            let rgb=std::array::from_fn(|k| {
+                let value=(luma+(base[k]-luma)*self.saturation+shift)*self.gain[k];
+                clamp01((value-0.5)*self.contrast+0.5)
+            });
+            let target=fine.apply(rgb,(x as f32+0.5)/self.width as f32,(y as f32+0.5)/self.height as f32);
+            for (c,t) in p.iter_mut().zip(target) {*c+=(t-*c)*weight;}
+            return;
+        }
         for ((c, channel), gain) in p.iter_mut().zip(base).zip(self.gain) {
             let value = (luma + (channel - luma) * self.saturation + shift) * gain;
             let target = clamp01((value - 0.5) * self.contrast + 0.5);
@@ -485,6 +514,10 @@ fn prepare_layers(
         Some(crate::hands::Guard::all(img)?)
     }else{None};
     for (layer, settings) in prepared.iter_mut().zip(layers.iter().filter(|l| l.active())) {
+        if settings.shape==Shape::DepthRange { layer.depth=Some(crate::bg::predict_depth(img)?); }
+        if !settings.preview_mask && settings.action==Action::Grade && settings.advanced.graded(){
+            layer.fine=Some(advanced::Fine::new(img,&settings.advanced));
+        }
         if settings.fabric.is_some() && settings.shape==Shape::Clothes && !settings.invert &&
             settings.action==Action::Grade && settings.include_points.is_empty(){
             // A colour-only change never extends on to bare shoulders.
@@ -511,6 +544,7 @@ fn prepare_layers(
         } else {
             person_selection::prepare(img, layer, settings)?;
         }
+        advanced::compose(img,layer,&settings.advanced.components,model,person)?;
         // The same alpha is used for red overlay, local grading and export.
         // Protect the fingers after all feathering and brush operations.
         if let Some(guard)=hands.as_ref().filter(|h|settings.protect_hands&&!h.is_empty()) {
@@ -554,6 +588,12 @@ fn prepare_layers(
 /// Export exactly the refined selection shown by the mask preview. Effects
 /// (including replacement paths and removal) must not enter the mask.
 pub(crate) fn selection_alpha(img: &ImageF, layer: &LocalLayer, model: Option<&Path>) -> Result<Vec<u8>, String> {
+    let alpha=rasterize(img,layer,model)?;
+    if alpha.iter().all(|&a|a==0){return Err("选区为空，请检查蒙版或用画笔添加区域".into());}
+    Ok(alpha)
+}
+
+fn rasterize(img:&ImageF,layer:&LocalLayer,model:Option<&Path>)->Result<Vec<u8>,String>{
     let mut preview = layer.clone();
     preview.enabled = true;
     preview.preview_mask = true;
@@ -566,7 +606,6 @@ pub(crate) fn selection_alpha(img: &ImageF, layer: &LocalLayer, model: Option<&P
             crate::image::clamp255(a) as u8
         }).collect()
     };
-    if alpha.iter().all(|&a| a == 0) { return Err("选区为空，请检查蒙版或用画笔添加区域".into()); }
     Ok(alpha)
 }
 

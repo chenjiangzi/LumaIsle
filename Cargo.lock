@@ -2340,13 +2340,14 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lumacore"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "ab_glyph",
  "flate2",
  "image",
  "jpeg-encoder",
  "kamadak-exif",
+ "moxcms",
  "moxcms",
  "ort",
  "rawler",
@@ -2358,7 +2359,7 @@ dependencies = [
 
 [[package]]
 name = "lumaisle"
-version = "1.12.0"
+version = "1.13.0"
 dependencies = [
  "arboard",
  "base64",

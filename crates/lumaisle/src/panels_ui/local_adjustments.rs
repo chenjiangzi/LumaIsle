@@ -19,6 +19,8 @@ pub(crate) fn layer_name(layer: &LocalLayer) -> &'static str {
         Shape::Person => "人物",
         Shape::Matte if layer.invert => "精细背景",
         Shape::Matte => "精细人像",
+        Shape::DepthRange => "深度范围",
+        Shape::ColorRange if layer.advanced.point=>"点颜色",
         Shape::ColorRange => "颜色范围",
         Shape::LuminanceRange => "亮度范围",
         Shape::MagicWand => "魔棒选区",
@@ -119,7 +121,7 @@ impl App {
             "全图", "局部碎发", "碎发", "细线", "肩袖", "手指", "衣色", "只换衣色", "选区点修", "选区消除", "换景", "换天空", "换背景", "局部改色", "色相", "不透明度", "透明抠图", "导出蒙版",
             "场景特效", "夕阳", "镜头光晕", "薄雾", "雨丝", "飘雪", "精细抠图", "精细人像", "精细背景", "发丝", "创成式填充", "扩图","订阅","chatgpt","gemini",
             "画笔蒙版", "擦除", "羽化", "曝光", "色温", "饱和度", "对比度", "高光", "阴影", "色调",
-            "颜色范围", "亮度范围", "魔棒选区", "矩形选区", "椭圆选区", "套索选区", "边缘调整", "扩张", "收缩", "平滑",
+            "点颜色","蒙版组合","局部曲线","局部颜色分级","深度范围","颜色范围", "亮度范围", "魔棒选区", "矩形选区", "椭圆选区", "套索选区", "边缘调整", "扩张", "收缩", "平滑",
             "取样", "人像分区", "面部皮肤", "身体皮肤", "头发", "衣服",
             "场景分区", "天空", "草地", "地面", "建筑物", "水面", "沙地", "山体", "岩石",
             "树木", "花卉", "车辆", "动物", "宠物", "猫狗",
@@ -177,7 +179,7 @@ impl App {
         let query=self.panel_query.trim();
         let mut family=ui.ctx().data(|d|d.get_temp::<usize>(family_id)).unwrap_or(0);
         let rows=[
-            &[("精细人像",Shape::Matte,false), ("精细背景",Shape::Matte,true)][..],
+            &[("精细人像",Shape::Matte,false), ("精细背景",Shape::Matte,true),("深度范围",Shape::DepthRange,false),("点颜色",Shape::ColorRange,false)][..],
             &[
                 ("径向", Shape::Radial, false), ("渐变", Shape::Linear, false),
                 ("人物", Shape::Person, false), ("背景", Shape::Person, true),
@@ -231,7 +233,7 @@ impl App {
                 ui.spacing_mut().item_spacing.x = theme::GAP;
                 for &(name, shape, invert) in row {
                     let button = egui::Button::new(name).min_size(Vec2::new(width, theme::CONTROL_H));
-                    let missing = if shape == Shape::Matte && lumacore::onnx::find_model("LUMA_MODNET",&["models/modnet.onnx"], &[]).is_none() {
+                    let missing = if shape==Shape::DepthRange && lumacore::bg::depth_model().is_none(){ Some("缺少深度模型") } else if shape == Shape::Matte && lumacore::onnx::find_model("LUMA_MODNET",&["models/modnet.onnx"], &[]).is_none() {
                         Some("缺少精细抠图模型 modnet.onnx")
                     } else if shape == Shape::Pets && !has_pets {
                         Some("缺少猫狗分区模型 deeplab-pets.onnx")
@@ -249,6 +251,7 @@ impl App {
                         .clicked()
                     {
                         let mut layer = LocalLayer { shape, invert, exposure: if shape == Shape::Full {0.} else if invert { -20.0 } else { 20.0 }, ..Default::default() };
+                        layer.advanced.point=name=="点颜色";
                         if shape == Shape::Brush { layer.radius = 6.0; }
                         if shape == Shape::MagicWand { layer.range = 10.0; }
                         self.edit_current("添加局部调色", false, |p| p.params.local_layers.push(layer));
@@ -534,6 +537,9 @@ impl App {
                     self.edit_current("复位蒙版边缘", false, |p| p.params.local_layers[index] = next.clone());
                 }
             });
+            let previous=next.clone();
+            if let Err(e)=super::local_pro::advanced(ui,&mut next,index,&self.photos[self.current].params.local_layers){self.status=e;}
+            if previous!=next {self.edit_current("局部精调",false,|p|p.params.local_layers[index]=next.clone());}
             control!(opacity, "不透明度", 0., 100., TrackStyle::Standard);
             if next.action != Action::Grade {
                 if !matches!(next.action,Action::Remove|Action::Strands) {
@@ -650,17 +656,21 @@ impl App {
             let sample = source.get(y * source.w + x).map(|c| (c * 255.0).round() as u8);
             self.edit_current("局部蒙版取样", false, |p| {
                 let mask = &mut p.params.local_layers[index];
-                mask.sample = Some(sample);
-                if mask.shape == Shape::ColorRange && !mask.sample_points.iter().any(|v|*v==sample) {
-                    mask.sample_points.push(sample);
+                if mask.shape==Shape::ColorRange {
+                    if let Some(old)=mask.sample.filter(|v|*v!=sample && !mask.sample_points.contains(v)) {
+                        if mask.sample_points.len()>=11 {mask.sample_points.remove(0);}
+                        mask.sample_points.push(old);
+                    }
+                    mask.sample_points.retain(|v|*v!=sample);
                 }
+                mask.sample = Some(sample);
                 if mask.shape == Shape::MagicWand {
                     mask.x = (x as f32 + 0.5) * 100. / source.w as f32;
                     mask.y = (y as f32 + 0.5) * 100. / source.h as f32;
                 }
             });
             self.clear_local_canvas(&response.ctx);
-            self.status = format!("已取样 · RGB {} / {} / {} · 颜色样本 {} 个", sample[0], sample[1], sample[2], self.photo().map(|p|p.params.local_layers[index].sample_points.len()).unwrap_or(0));
+            self.status = format!("已取样 · RGB {} / {} / {} · 颜色样本 {} 个", sample[0], sample[1], sample[2], self.photo().map(|p|1+p.params.local_layers[index].sample_points.len()).unwrap_or(0));
             return;
         }
         if response.drag_started() || response.dragged() || response.clicked() || response.drag_stopped() {

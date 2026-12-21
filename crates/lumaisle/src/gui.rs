@@ -769,6 +769,7 @@ pub(crate) struct Photo {
     lens_match: std::sync::OnceLock<Option<lumacore::crop::lens_db::Setting>>,
     pub(crate) rating: u8,
     pub(crate) color_tag: Option<ColorTag>,
+    pub(crate) framepick: Option<lumacore::framepick::FramepickPhotoMeta>,
     pub(crate) detected_faces: Vec<DetectedFace>,
     pub(crate) active_face_idx: Option<usize>,
     pub(crate) faces_probed: bool,
@@ -849,6 +850,7 @@ impl Photo {
             last_error: None,
             rating: 0,
             color_tag: None,
+            framepick: None,
             detected_faces: Vec::new(),
             active_face_idx: None,
             faces_probed: false,
@@ -1094,6 +1096,9 @@ pub(crate) struct App {
     pub(crate) loader: crate::loader::PhotoLoader,
     pub(crate) folder_watch: crate::watch::FolderWatch,
     pub(crate) loading: (usize, usize),
+    pub(crate) framepick_manifest: Option<PathBuf>,
+    framepick_missing: Option<usize>,
+    pending_framepick: HashMap<PathBuf, VecDeque<lumacore::framepick::FramepickPhotoMeta>>,
     focused_import: bool,
     pub(crate) exporter: crate::export::ExportWorker,
     pub(crate) closing_after_auto_export: bool,
@@ -1323,6 +1328,9 @@ impl App {
             source_cache: crate::loader::SourceCache::new(),
             loader: crate::loader::PhotoLoader::with_update(Some(Arc::clone(&repaint_cb))),
             loading: (0, 0),
+            framepick_manifest: None,
+            framepick_missing: None,
+            pending_framepick: HashMap::new(),
             focused_import: false,
             folder_watch: crate::watch::FolderWatch::default(),
             exporter: crate::export::ExportWorker::with_update(Some(Arc::clone(&repaint_cb))),
@@ -1419,6 +1427,9 @@ impl App {
                 app.note(format!("参数载入失败：{reason}"));
                 app.auto_export = None;
             }
+        }
+        if let Some(path) = &args.import_manifest {
+            app.open_framepick_manifest(path);
         }
         if app.crop_overlay {
             app.crop_before_edit = app.photo().map(|p| p.crop);
@@ -1933,6 +1944,31 @@ impl App {
 
     pub(crate) fn sync_params_to_targets(&mut self) { self.sync_params_to_targets_scoped(0); }
 
+    /// Select and synchronize the photos in the current Framepick similarity group.
+    pub(crate) fn sync_framepick_group(&mut self, index: usize) {
+        let Some(group) = self.photos.get(index).and_then(|p| p.framepick.as_ref()).map(|m| m.group) else {
+            self.status = "当前照片没有拾帧相似组信息".into();
+            return;
+        };
+        if group == 0 {
+            self.status = "当前照片没有有效的拾帧相似组号".into();
+            return;
+        }
+        self.selected.clear();
+        for photo in &self.photos {
+            if photo.framepick.as_ref().is_some_and(|m| m.group == group) {
+                self.selected.insert(photo.id);
+            }
+        }
+        let prev = (self.current < self.photos.len()).then_some(self.current);
+        if self.current != index {
+            self.switch_to(index, prev);
+        }
+        let count = self.selected.len();
+        self.sync_params_to_targets_scoped(0);
+        self.status = format!("已同步拾帧第 {group} 组（{count} 张）");
+    }
+
     pub(crate) fn sync_params_to_targets_scoped(&mut self, scope: u8) {
         let Some(src) = self.photos.get(self.current) else { return };
         let src_id = src.id;
@@ -2146,6 +2182,7 @@ impl App {
             packs: Vec::new(),
             rating: photo.rating,
             color_tag: photo.color_tag.map(|t| t.key().to_string()),
+            framepick: photo.framepick.clone(),
             export: ExportSettings {
                 format: self.format,
                 quality: self.quality,
@@ -2254,6 +2291,7 @@ impl App {
             photo.cube_path = project.cube;
             photo.rating = project.rating.min(5);
             photo.color_tag = project.color_tag.as_deref().and_then(ColorTag::from_key);
+            photo.framepick = project.framepick;
             photo.mark_crop_dirty();
             photo.anchors = project.anchors;
             self.crop_before_edit = self.crop_overlay.then_some(photo.crop);
@@ -2544,7 +2582,21 @@ impl App {
     pub(crate) fn ai_request(&mut self) {
         if !self.can_submit_ai_request() {return;}
         let Some(photo)=self.photo() else{return};
-        let instruction=self.ai_prompt.trim().to_string();
+        let user_instruction=self.ai_prompt.trim().to_string();
+        let instruction=if let Some(meta)=&photo.framepick {
+            let mut hint=Vec::new();
+            if let Some(ai)=&meta.ai {
+                if !ai.category.is_empty(){hint.push(format!("类别={}",ai.category));}
+                if !ai.scene.is_empty(){hint.push(format!("场景={}",ai.scene));}
+                if !ai.exposure.is_empty(){hint.push(format!("曝光={}",ai.exposure));}
+                if ai.quality>0{hint.push(format!("质量={}",ai.quality));}
+                if !ai.reason.is_empty(){hint.push(format!("诊断={}",ai.reason));}
+            }
+            if let Some(reason)=&meta.pick_reason { if !reason.is_empty(){hint.push(format!("选片理由={reason}"));} }
+            if hint.is_empty(){user_instruction.clone()}else{
+                format!("拾帧选片先验（仅作参考，仍以当前画面为准）：{}。用户要求：{}",hint.join("；"),user_instruction)
+            }
+        } else { user_instruction.clone() };
         let guide=self.ai_ref_image.clone();
         let only=match self.layer_scope{
             Some((id,revision,index)) if photo.id==id && photo.recipe_gen==revision =>Some(index),
@@ -2745,6 +2797,63 @@ impl App {
         }
     }
 
+    pub(crate) fn open_framepick_dialog(&mut self) {
+        let picked = rfd::FileDialog::new()
+            .add_filter("拾帧选片清单", &["framepick.json"])
+            .add_filter("JSON", &["json"])
+            .pick_file();
+        if let Some(path) = picked {
+            self.open_framepick_manifest(&path);
+        }
+    }
+
+    /// Imports a Framepick manifest without modifying it.  Each item is queued
+    /// through the normal asynchronous loader and its metadata follows the
+    /// path until the decoded photo arrives.
+    pub(crate) fn open_framepick_manifest(&mut self, path: &Path) -> bool {
+        let manifest = match lumacore::framepick::FramepickManifest::load(path) {
+            Ok(manifest) => manifest,
+            Err(reason) => {
+                self.note(format!("打开拾帧清单失败：{reason}"));
+                return false;
+            }
+        };
+        let mut paths = Vec::new();
+        let mut missing = 0usize;
+        for item in &manifest.items {
+            let resolved = item
+                .resolve_edit_path(path, &manifest.source_dir)
+                .or_else(|| item.resolve_preview_path(path, &manifest.source_dir));
+            let Some(file) = resolved else {
+                missing += 1;
+                continue;
+            };
+            self.pending_framepick
+                .entry(file.clone())
+                .or_default()
+                .push_back(lumacore::framepick::FramepickPhotoMeta::from_item(item, path));
+            paths.push(file);
+        }
+        self.framepick_manifest = Some(path.to_path_buf());
+        self.framepick_missing = (missing > 0).then_some(missing);
+        if !paths.is_empty() {
+            self.focused_import = false;
+            self.loader.submit(paths.clone());
+        }
+        let skipped = if missing == 0 {
+            String::new()
+        } else {
+            format!("，跳过 {missing} 张缺失文件")
+        };
+        self.note(format!(
+            "已读取拾帧清单：准备导入 {} / {} 张{}",
+            paths.len(),
+            manifest.items.len(),
+            skipped
+        ));
+        true
+    }
+
     fn loader_poll(&mut self) {
         for ev in self.loader.drain() {
             match ev {
@@ -2754,7 +2863,14 @@ impl App {
                         continue;
                     }
                     let id = self.alloc_photo_id();
-                    let (photo, source) = Photo::from_loaded(id, *loaded);
+                    let (mut photo, source) = Photo::from_loaded(id, *loaded);
+                    photo.framepick = self
+                        .pending_framepick
+                        .get_mut(&photo.path)
+                        .and_then(VecDeque::pop_front);
+                    if self.pending_framepick.get(&photo.path).is_some_and(VecDeque::is_empty) {
+                        self.pending_framepick.remove(&photo.path);
+                    }
                     self.source_cache.insert(photo.path.clone(), source);
                     let prev = (!self.photos.is_empty() && self.current < self.photos.len()).then_some(self.current);
                     self.log_line(format!("已打开 {}", photo.path.display()));
@@ -2784,6 +2900,9 @@ impl App {
                 }
                 crate::loader::LoadEvent::Finished => {
                     self.focused_import = false;
+                    if let Some(missing) = self.framepick_missing.take() {
+                        self.note(format!("拾帧清单导入完成，跳过 {missing} 张缺失文件"));
+                    }
                 }
             }
         }
@@ -3115,6 +3234,7 @@ impl App {
                 cube_name: p.cube_path.as_deref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
                 rating: p.rating,
                 color_tag: p.color_tag.map(|t| t.key().to_string()),
+                framepick: p.framepick.clone(),
             });
         }
         session.photos.extend(self.restoring.iter().cloned());
@@ -3179,6 +3299,7 @@ impl App {
         photo.cube_path = path;
         photo.rating = saved.rating.min(5);
         photo.color_tag = saved.color_tag.as_deref().and_then(ColorTag::from_key);
+        photo.framepick = saved.framepick;
         photo.mark_crop_dirty();
         photo.anchors = saved.anchors;
         if idx == self.current && self.crop_overlay {
@@ -3729,6 +3850,7 @@ impl App {
             PasteOne(PhotoId),
             PasteSelected,
             SyncFrom(usize, u8),
+            SyncFramepick(usize),
             SetRating(Vec<usize>, u8),
             SetColor(Vec<usize>, Option<ColorTag>),
             ExportOne(usize),
@@ -3771,6 +3893,7 @@ impl App {
                         let is_raw = p.is_raw;
                         let rating = p.rating;
                         let color_tag = p.color_tag;
+                        let framepick = p.framepick.clone();
                         let mark = self.export_marks.get(&id).copied().unwrap_or(0);
                         let multi_ctx = self.selected.len() > 1 && is_selected;
 
@@ -3830,6 +3953,20 @@ impl App {
                                     egui::FontId::proportional(8.5),
                                     theme::BADGE_BETA_FG,
                                 );
+                            }
+                            if let Some(meta) = &framepick {
+                                let label = if meta.group > 0 {
+                                    if meta.best { format!("G{}★", meta.group) } else { format!("G{}", meta.group) }
+                                } else if meta.best { "★".to_string() } else { String::new() };
+                                if !label.is_empty() {
+                                    painter.text(
+                                        Pos2::new(rect.left() + 5.0, rect.top() + 24.0),
+                                        egui::Align2::LEFT_CENTER,
+                                        label,
+                                        egui::FontId::proportional(9.0),
+                                        theme::ACCENT_HOVER,
+                                    );
+                                }
                             }
 
                             // Bottom overlay strip (color dot + stars)
@@ -3927,6 +4064,15 @@ impl App {
                                         ui.close_menu();
                                     }
                                 } else {
+                                    if let Some(meta) = &framepick {
+                                        ui.label(egui::RichText::new(format!("拾帧：{}", meta.summary()))
+                                            .size(11.0).color(pal.text_secondary));
+                                        if meta.group > 0 && ui.button("同步当前参数到同组").clicked() {
+                                            ctx_act = Some(CtxAct::SyncFramepick(index));
+                                            ui.close_menu();
+                                        }
+                                        ui.separator();
+                                    }
                                     if ui.button("复制参数").clicked() {
                                         ctx_act = Some(CtxAct::Copy(index));
                                         ui.close_menu();
@@ -4048,6 +4194,7 @@ impl App {
                     }
                     self.sync_params_to_targets_scoped(scope);
                 }
+                CtxAct::SyncFramepick(idx) => self.sync_framepick_group(idx),
                 CtxAct::SetRating(idxs, star) => {
                     for i in idxs {
                         if let Some(p) = self.photos.get_mut(i) {
@@ -5152,12 +5299,18 @@ impl App {
         let mut images = Vec::new();
         for f in dropped {
             let Some(path) = f.path else { continue };
+            let is_framepick = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.to_ascii_lowercase().ends_with(".framepick.json"));
             let ext = path
                 .extension()
                 .and_then(|e| e.to_str())
                 .map(|s| s.to_ascii_lowercase())
                 .unwrap_or_default();
-            if ext == "cube" {
+            if is_framepick {
+                self.open_framepick_manifest(&path);
+            } else if ext == "cube" {
                 self.load_cube_file(&path);
             } else if ext == "json" {
                 if !self.open_project_file(&path) {
@@ -5440,6 +5593,13 @@ impl App {
                         .clicked()
                     {
                         self.open_project_dialog();
+                    }
+                    if ui
+                        .add(egui::Button::new("拾帧清单").min_size(Vec2::new(70.0, theme::CONTROL_H)))
+                        .on_hover_text("打开 Framepick .framepick.json 选片清单")
+                        .clicked()
+                    {
+                        self.open_framepick_dialog();
                     }
                     if action_button(ui, Icon::Save, "保存工程", false, self.photo().is_some())
                         .on_hover_text("保存为 .json 工程文件（Ctrl+S）")

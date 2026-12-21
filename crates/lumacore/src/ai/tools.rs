@@ -15,6 +15,7 @@ const REGIONS: &[&str] = &[
     "color_range",
     "luminance_range",
     "magic_wand",
+    "depth_range",
     "person",
     "pedestrian",
     "matte",

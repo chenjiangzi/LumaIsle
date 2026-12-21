@@ -8,7 +8,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{crop::Crop, cube::CubeLut, io::ExportSettings, liquify::Liquify, params::Params, reshape::Anchors};
+use crate::{crop::Crop, cube::CubeLut, framepick::FramepickPhotoMeta, io::ExportSettings, liquify::Liquify, params::Params, reshape::Anchors};
 
 /// Longest edge of the working image while editing; the default of the original app.
 pub const DEFAULT_WORKING_PX: u32 = 3000;
@@ -45,6 +45,9 @@ pub struct Project {
     /// 选片色标（red/yellow/green/blue/purple，空时不序列化）
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_tag: Option<String>,
+    /// Optional metadata imported from a Framepick selection manifest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub framepick: Option<FramepickPhotoMeta>,
 }
 
 /// 工程文件里记下的一个扩展包。
@@ -57,7 +60,7 @@ pub struct PackRef {
 
 impl Default for Project {
     fn default() -> Self {
-        Self { version: 1, source: PathBuf::new(), working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None }
+        Self { version: 1, source: PathBuf::new(), working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None }
     }
 }
 

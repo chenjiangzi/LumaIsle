@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use lumacore::{crop::Crop, liquify::Liquify, params::Params, reshape::Anchors};
+use lumacore::{crop::Crop, framepick::FramepickPhotoMeta, liquify::Liquify, params::Params, reshape::Anchors};
 use serde_json::Value;
 
 /// One photo's recipe, without any pixels.
@@ -23,6 +23,7 @@ pub struct SessionPhoto {
     pub cube_name: String,
     pub rating: u8,
     pub color_tag: Option<String>,
+    pub framepick: Option<FramepickPhotoMeta>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -44,6 +45,7 @@ impl Session {
                 "params": p.params, "crop": p.crop, "liquify": p.liquify,
                 "anchors": p.anchors, "cube_name": p.cube_name,
                 "rating": p.rating, "color_tag": p.color_tag,
+                "framepick": p.framepick,
             })).collect::<Vec<_>>(),
         })
     }
@@ -70,6 +72,7 @@ impl Session {
                 cube_name: item.get("cube_name").and_then(Value::as_str).unwrap_or_default().to_string(),
                 rating: item.get("rating").and_then(Value::as_u64).unwrap_or(0).min(5) as u8,
                 color_tag: item.get("color_tag").and_then(Value::as_str).map(String::from),
+                framepick: field!(item, "framepick"),
             });
         }
         Ok(Session { photos })
@@ -117,6 +120,7 @@ mod tests {
                 cube_name: "1.日系薄荷色.cube".to_string(),
                 rating: 4,
                 color_tag: Some("green".to_string()),
+                framepick: None,
             }],
         }
     }

@@ -25,6 +25,9 @@ struct Cli {
     /// 强制只使用 CPU
     #[arg(long,global=true)]
     cpu: bool,
+    /// 从拾帧 Framepick 导入选片清单（只读，不会删除清单）
+    #[arg(long, global = true, value_name = "PATH")]
+    import_manifest: Option<PathBuf>,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -233,6 +236,9 @@ enum Command {
 /// What the window should do when it opens.
 #[derive(Clone, Debug, Default, Args)]
 pub struct GuiArgs {
+    /// 启动时导入 Framepick `.framepick.json` 清单
+    #[arg(skip)]
+    pub import_manifest: Option<PathBuf>,
     /// 打开之前准备的订阅任务，不会自动发送
     #[arg(long)]
     pub edit_task: Option<PathBuf>,
@@ -1706,9 +1712,13 @@ fn face_matches(path:&std::path::Path,person:usize,photos:&[PathBuf])->Result<St
 pub fn run() -> ExitCode {
     let cli = Cli::parse();
     lumacore::onnx::configure_gpu(cli.gpu || !cli.cpu && crate::runtime::prefer_gpu());
+    let import_manifest = cli.import_manifest;
     match cli.command {
-        None => return launch(&GuiArgs::default()),
-        Some(Command::Gui(args)) => return launch(&args),
+        None => return launch(&GuiArgs { import_manifest, ..GuiArgs::default() }),
+        Some(Command::Gui(mut args)) => {
+            if args.import_manifest.is_none() { args.import_manifest = import_manifest; }
+            return launch(&args);
+        }
         Some(Command::Process(args)) => finish(process(args)),
         Some(Command::Batch(args)) => finish(batch_cmd(args)),
         Some(Command::PrepareEdit{common,input,output,selection,preserve_grade,clip,style_image,style_kind,extend,full,prompt}) => finish((|| {
@@ -1836,6 +1846,15 @@ pub fn run() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accepts_framepick_manifest_at_top_level_and_with_gui() {
+        let cli = Cli::try_parse_from(["LumaIsle", "--import-manifest", "pick.framepick.json"]).unwrap();
+        assert_eq!(cli.import_manifest, Some(PathBuf::from("pick.framepick.json")));
+        assert!(cli.command.is_none());
+        let cli = Cli::try_parse_from(["LumaIsle", "gui", "--import-manifest", "pick.framepick.json"]).unwrap();
+        assert_eq!(cli.import_manifest, Some(PathBuf::from("pick.framepick.json")));
+    }
 
     #[test]
     fn process_respects_project_crop_and_overrides_only_explicit_settings() {

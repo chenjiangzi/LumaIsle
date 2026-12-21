@@ -68,7 +68,7 @@ def check(exe, root, server):
     manifest = json.loads(invoke("ai-tools"))
     controls = {s["key"] for s in manifest["controls"]}
     assert len(controls) == 220 and len(manifest["aliases"]) == 10
-    assert len(manifest["regions"]) == 32 and manifest["face_controls"] == 31
+    assert len(manifest["regions"]) == 33 and manifest["face_controls"] == 31
     for skill in ["portrait", "retouch", "color", "makeup", "idphoto", "body"]:
         dry = edit("--dry-run", "--skill", skill)
         assert all(name in dry for name in controls)
