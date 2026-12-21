@@ -78,6 +78,19 @@ macro_rules! define_params {
                 }
             }
 
+            /// Selective sync copies structured curves/grades as well as numbers.
+            /// Missing optional controls must clear previous explicit overrides.
+            pub fn sync_groups(&mut self, source:&Self, groups:&[u8]) {
+                $( if groups.contains(&$sg) { self.$sf.clone_from(&source.$sf); } )*
+                $( if groups.contains(&$fg) { self.$ff=source.$ff; } )*
+                if groups.contains(&20) { self.light_profile.clone_from(&source.light_profile); }
+                let allowed=|k:&str|crate::groups::group_of(k).is_some_and(|g|groups.contains(&g));
+                self.other.retain(|key,_|!allowed(key));
+                for (k,v) in &source.other {
+                    if allowed(k) { self.other.insert(k.clone(),v.clone()); }
+                }
+            }
+
             fn diff_typed_fields(&self, prev: &Params, processed_only: bool, bump: &mut impl FnMut(u8)) {
                 let fdiff = |a: f32, b: f32| a.to_bits() != b.to_bits() && !(a == 0.0 && b == 0.0);
                 $(

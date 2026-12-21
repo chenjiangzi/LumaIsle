@@ -811,7 +811,7 @@ impl Photo {
     }
 
     pub(crate) fn from_loaded(id: PhotoId, loaded: crate::loader::LoadedPhoto) -> (Photo, Arc<io::Source>) {
-        let crate::loader::LoadedPhoto { path, base, source_dims, thumbnail, is_raw, cached_source } = loaded;
+        let crate::loader::LoadedPhoto { path, base, source_dims, thumbnail, is_raw, cached_source, framepick } = loaded;
         let photo = Photo {
             id,
             path,
@@ -850,7 +850,7 @@ impl Photo {
             last_error: None,
             rating: 0,
             color_tag: None,
-            framepick: None,
+            framepick,
             detected_faces: Vec::new(),
             active_face_idx: None,
             faces_probed: false,
@@ -1096,9 +1096,7 @@ pub(crate) struct App {
     pub(crate) loader: crate::loader::PhotoLoader,
     pub(crate) folder_watch: crate::watch::FolderWatch,
     pub(crate) loading: (usize, usize),
-    pub(crate) framepick_manifest: Option<PathBuf>,
-    framepick_missing: Option<usize>,
-    pending_framepick: HashMap<PathBuf, VecDeque<lumacore::framepick::FramepickPhotoMeta>>,
+    pending_manifests: usize,
     focused_import: bool,
     pub(crate) exporter: crate::export::ExportWorker,
     pub(crate) closing_after_auto_export: bool,
@@ -1328,9 +1326,7 @@ impl App {
             source_cache: crate::loader::SourceCache::new(),
             loader: crate::loader::PhotoLoader::with_update(Some(Arc::clone(&repaint_cb))),
             loading: (0, 0),
-            framepick_manifest: None,
-            framepick_missing: None,
-            pending_framepick: HashMap::new(),
+            pending_manifests: 0,
             focused_import: false,
             folder_watch: crate::watch::FolderWatch::default(),
             exporter: crate::export::ExportWorker::with_update(Some(Arc::clone(&repaint_cb))),
@@ -1429,7 +1425,7 @@ impl App {
             }
         }
         if let Some(path) = &args.import_manifest {
-            app.open_framepick_manifest(path);
+            app.enqueue_manifest(path);
         }
         if app.crop_overlay {
             app.crop_before_edit = app.photo().map(|p| p.crop);
@@ -1944,29 +1940,36 @@ impl App {
 
     pub(crate) fn sync_params_to_targets(&mut self) { self.sync_params_to_targets_scoped(0); }
 
-    /// Select and synchronize the photos in the current Framepick similarity group.
     pub(crate) fn sync_framepick_group(&mut self, index: usize) {
-        let Some(group) = self.photos.get(index).and_then(|p| p.framepick.as_ref()).map(|m| m.group) else {
-            self.status = "当前照片没有拾帧相似组信息".into();
-            return;
-        };
-        if group == 0 {
-            self.status = "当前照片没有有效的拾帧相似组号".into();
-            return;
-        }
-        self.selected.clear();
-        for photo in &self.photos {
-            if photo.framepick.as_ref().is_some_and(|m| m.group == group) {
-                self.selected.insert(photo.id);
+        let Some(src)=self.photos.get(index) else {return};
+        let Some(meta)=src.framepick.as_ref().filter(|m|m.group>0) else {return};
+        let group=meta.group;
+        let targets:Vec<_>=self.photos.iter().filter(|p|p.id!=src.id &&
+            p.framepick.as_ref().is_some_and(|m|meta.same_group(m))).map(|p|p.id).collect();
+        let count=self.sync_groups_from(index,&targets,&[15,16,17,18,21],"拾帧同组调色");
+        self.status=format!("拾帧第 {group} 组 · 已同步调色到 {count} 张");
+    }
+
+    fn sync_groups_from(&mut self,index:usize,targets:&[PhotoId],groups:&[u8],label:&str)->usize {
+        let Some(src)=self.photos.get(index) else {return 0};
+        let source=src.params.clone();
+        let cube=(src.cube.clone(),src.cube_name.clone(),src.cube_path.clone());
+        let targets:std::collections::HashSet<_>=targets.iter().copied().collect();
+        let mut changed=0;
+        for photo in self.photos.iter_mut().filter(|p|targets.contains(&p.id)) {
+            let before=photo.snapshot(label);
+            photo.params.sync_groups(&source,groups);
+            if groups.contains(&14) {
+                (photo.cube,photo.cube_name,photo.cube_path)=cube.clone();
             }
+            if photo.params==before.params && photo.cube_path==before.cube_path && photo.cube_name==before.cube_name &&
+                match (&photo.cube,&before.cube){(Some(a),Some(b))=>Arc::ptr_eq(a,b),(None,None)=>true,_=>false} {continue;}
+            photo.history.push(before);
+            photo.mark_recipe_dirty();
+            changed+=1;
         }
-        let prev = (self.current < self.photos.len()).then_some(self.current);
-        if self.current != index {
-            self.switch_to(index, prev);
-        }
-        let count = self.selected.len();
-        self.sync_params_to_targets_scoped(0);
-        self.status = format!("已同步拾帧第 {group} 组（{count} 张）");
+        if changed>0 { self.mark_autosave_dirty(); }
+        changed
     }
 
     pub(crate) fn sync_params_to_targets_scoped(&mut self, scope: u8) {
@@ -1986,20 +1989,7 @@ impl App {
         let count=if scope==0 {
             self.apply_params_to_ids(&targets,&source_params,crop,"同步参数")
         } else {
-            let names: std::collections::HashSet<&str>=lumacore::groups::GROUPS.iter()
-                .find(|(g,_)|*g==scope).map(|(_,n)|n.iter().copied().collect()).unwrap_or_default();
-            let mut count=0;
-            for photo in self.photos.iter_mut().filter(|p|targets.contains(&p.id)) {
-                let before=photo.snapshot("同步选择项");
-                for name in names.iter() {photo.params.set_f32(name,source_params.get_f32(name));}
-                let other_names:Vec<String>=photo.params.other.keys().cloned().collect();
-                for name in other_names {if lumacore::groups::group_of(&name)==Some(scope){
-                    if let Some(value)=source_params.other.get(&name){photo.params.other.insert(name,value.clone());}
-                    else{photo.params.other.remove(&name);}
-                }}
-                photo.history.push(before);photo.mark_recipe_dirty();count+=1;
-            }
-            if count>0{self.mark_autosave_dirty();}count
+            self.sync_groups_from(self.current,&targets,&[scope],"同步选择项")
         };
         self.status = format!("已将当前参数同步到 {count} 张照片");
     }
@@ -2211,7 +2201,7 @@ impl App {
 
     pub(crate) fn open_project_dialog(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("光屿修图工程 / 参数 JSON", &["json"])
+            .add_filter("光屿工程 / 拾帧清单 / 参数 JSON", &["json"])
             .pick_file()
         {
             self.open_project_file(&path);
@@ -2219,6 +2209,7 @@ impl App {
     }
 
     pub(crate) fn open_project_file(&mut self, path: &Path) -> bool {
+        if lumacore::framepick::is_manifest(path) { return self.open_framepick_manifest(path); }
         match self.apply_project_file(path, false, true) {
             Ok(()) => true,
             Err(reason) => {
@@ -2291,7 +2282,11 @@ impl App {
             photo.cube_path = project.cube;
             photo.rating = project.rating.min(5);
             photo.color_tag = project.color_tag.as_deref().and_then(ColorTag::from_key);
-            photo.framepick = project.framepick;
+            if !project.source.as_os_str().is_empty() && project.framepick.is_some() &&
+                (!use_current || photo.path == project.source || std::fs::canonicalize(&photo.path)
+                    .is_ok_and(|src|std::fs::canonicalize(&project.source).ok()==Some(src))) {
+                photo.framepick = project.framepick;
+            }
             photo.mark_crop_dirty();
             photo.anchors = project.anchors;
             self.crop_before_edit = self.crop_overlay.then_some(photo.crop);
@@ -2306,6 +2301,8 @@ impl App {
             self.long_edge = project.export.long_edge;
             self.super_resolution = project.export.super_resolution;
             self.deblur = project.export.deblur.min(100);
+            self.ai_denoise = project.export.ai_denoise.min(100);
+            self.color_space = project.export.color_space;
             self.watermark = crate::watermark::Editor::from_project(project.export.watermark);
         }
         if record {
@@ -2582,21 +2579,7 @@ impl App {
     pub(crate) fn ai_request(&mut self) {
         if !self.can_submit_ai_request() {return;}
         let Some(photo)=self.photo() else{return};
-        let user_instruction=self.ai_prompt.trim().to_string();
-        let instruction=if let Some(meta)=&photo.framepick {
-            let mut hint=Vec::new();
-            if let Some(ai)=&meta.ai {
-                if !ai.category.is_empty(){hint.push(format!("类别={}",ai.category));}
-                if !ai.scene.is_empty(){hint.push(format!("场景={}",ai.scene));}
-                if !ai.exposure.is_empty(){hint.push(format!("曝光={}",ai.exposure));}
-                if ai.quality>0{hint.push(format!("质量={}",ai.quality));}
-                if !ai.reason.is_empty(){hint.push(format!("诊断={}",ai.reason));}
-            }
-            if let Some(reason)=&meta.pick_reason { if !reason.is_empty(){hint.push(format!("选片理由={reason}"));} }
-            if hint.is_empty(){user_instruction.clone()}else{
-                format!("拾帧选片先验（仅作参考，仍以当前画面为准）：{}。用户要求：{}",hint.join("；"),user_instruction)
-            }
-        } else { user_instruction.clone() };
+        let instruction=self.ai_prompt.trim().to_string();
         let guide=self.ai_ref_image.clone();
         let only=match self.layer_scope{
             Some((id,revision,index)) if photo.id==id && photo.recipe_gen==revision =>Some(index),
@@ -2807,75 +2790,44 @@ impl App {
         }
     }
 
-    /// Imports a Framepick manifest without modifying it.  Each item is queued
-    /// through the normal asynchronous loader and its metadata follows the
-    /// path until the decoded photo arrives.
     pub(crate) fn open_framepick_manifest(&mut self, path: &Path) -> bool {
-        let manifest = match lumacore::framepick::FramepickManifest::load(path) {
-            Ok(manifest) => manifest,
-            Err(reason) => {
-                self.note(format!("打开拾帧清单失败：{reason}"));
-                return false;
-            }
-        };
-        let mut paths = Vec::new();
-        let mut missing = 0usize;
-        for item in &manifest.items {
-            let resolved = item
-                .resolve_edit_path(path, &manifest.source_dir)
-                .or_else(|| item.resolve_preview_path(path, &manifest.source_dir));
-            let Some(file) = resolved else {
-                missing += 1;
-                continue;
-            };
-            self.pending_framepick
-                .entry(file.clone())
-                .or_default()
-                .push_back(lumacore::framepick::FramepickPhotoMeta::from_item(item, path));
-            paths.push(file);
+        if !lumacore::framepick::is_manifest(path) {
+            self.note("请打开 .framepick.json 拾帧清单".into());
+            return false;
         }
-        self.framepick_manifest = Some(path.to_path_buf());
-        self.framepick_missing = (missing > 0).then_some(missing);
-        if !paths.is_empty() {
-            self.focused_import = false;
-            self.loader.submit(paths.clone());
-        }
-        let skipped = if missing == 0 {
-            String::new()
-        } else {
-            format!("，跳过 {missing} 张缺失文件")
-        };
-        self.note(format!(
-            "已读取拾帧清单：准备导入 {} / {} 张{}",
-            paths.len(),
-            manifest.items.len(),
-            skipped
-        ));
+        self.enqueue_manifest(path);
         true
+    }
+
+    fn enqueue_manifest(&mut self,path:&Path) {
+        self.pending_manifests += 1;
+        self.loader.submit_manifest(path.to_owned());
+        self.status = "正在读取拾帧清单…".into();
     }
 
     fn loader_poll(&mut self) {
         for ev in self.loader.drain() {
             match ev {
                 crate::loader::LoadEvent::Loaded(loaded) => {
-                    let watched = self.folder_watch.take(&loaded.path);
+                    let watched = loaded.framepick.is_none() && self.folder_watch.take(&loaded.path);
                     if watched && self.photos.iter().any(|p| p.path == loaded.path) {
                         continue;
                     }
                     let id = self.alloc_photo_id();
-                    let (mut photo, source) = Photo::from_loaded(id, *loaded);
-                    photo.framepick = self
-                        .pending_framepick
-                        .get_mut(&photo.path)
-                        .and_then(VecDeque::pop_front);
-                    if self.pending_framepick.get(&photo.path).is_some_and(VecDeque::is_empty) {
-                        self.pending_framepick.remove(&photo.path);
+                    let (photo, source) = Photo::from_loaded(id, *loaded);
+                    let from_list=photo.framepick.is_some();
+                    if from_list {
+                        self.mark_autosave_dirty();
+                        if !self.focused_import {
+                            self.show_filmstrip=true;
+                            self.film_filter=FilmFilter::All;
+                        }
                     }
                     self.source_cache.insert(photo.path.clone(), source);
                     let prev = (!self.photos.is_empty() && self.current < self.photos.len()).then_some(self.current);
                     self.log_line(format!("已打开 {}", photo.path.display()));
                     self.status = format!("已导入 {}", photo.path.file_name().unwrap_or_default().to_string_lossy());
-                    let saved = self.take_restore(&photo.path);
+                    let saved = if from_list {None} else {self.take_restore(&photo.path)};
                     self.photos.push(photo);
                     let last = self.photos.len() - 1;
                     if let Some(saved) = saved {
@@ -2898,11 +2850,11 @@ impl App {
                     }
                     self.note(format!("打开失败：{}：{reason}", path.display()));
                 }
-                crate::loader::LoadEvent::Finished => {
+                crate::loader::LoadEvent::Finished => self.focused_import = false,
+                crate::loader::LoadEvent::ManifestFinished(summary) => {
                     self.focused_import = false;
-                    if let Some(missing) = self.framepick_missing.take() {
-                        self.note(format!("拾帧清单导入完成，跳过 {missing} 张缺失文件"));
-                    }
+                    self.pending_manifests = self.pending_manifests.saturating_sub(1);
+                    self.note(summary);
                 }
             }
         }
@@ -3221,7 +3173,9 @@ impl App {
             if let Some(i) = pending.get_mut(p.path.as_path()).and_then(VecDeque::pop_front) {
                 matched[i] = true;
                 if !p.history.can_undo() && !p.history.can_redo() && !p.is_edited() && p.rating == 0 && p.color_tag.is_none() {
-                    session.photos.push(offered[i].clone());
+                    let mut pending_entry=offered[i].clone();
+                    if p.framepick.is_some(){pending_entry.framepick=p.framepick.clone();}
+                    session.photos.push(pending_entry);
                     continue;
                 }
             }
@@ -3299,7 +3253,7 @@ impl App {
         photo.cube_path = path;
         photo.rating = saved.rating.min(5);
         photo.color_tag = saved.color_tag.as_deref().and_then(ColorTag::from_key);
-        photo.framepick = saved.framepick;
+        if photo.framepick.is_none() { photo.framepick = saved.framepick; }
         photo.mark_crop_dirty();
         photo.anchors = saved.anchors;
         if idx == self.current && self.crop_overlay {
@@ -3317,7 +3271,7 @@ impl App {
             self.flush_autosave();
             return;
         }
-        if self.photos.iter().any(|p| p.is_edited() || p.rating != 0 || p.color_tag.is_some()) {
+        if self.photos.iter().any(|p| p.is_edited() || p.rating != 0 || p.color_tag.is_some() || p.framepick.is_some()) {
             self.mark_autosave_dirty();
         }
         if let Some(path) = self.autosave_path.clone() {
@@ -3893,7 +3847,7 @@ impl App {
                         let is_raw = p.is_raw;
                         let rating = p.rating;
                         let color_tag = p.color_tag;
-                        let framepick = p.framepick.clone();
+                        let framepick = p.framepick.as_ref();
                         let mark = self.export_marks.get(&id).copied().unwrap_or(0);
                         let multi_ctx = self.selected.len() > 1 && is_selected;
 
@@ -4007,7 +3961,20 @@ impl App {
                             }
 
                             // legacy Right-click Context Menu
+                            if let Some(meta)=framepick {
+                                response.clone().on_hover_ui(|ui|{ui.set_max_width(320.);ui.label(meta.detail());});
+                            }
                             response.context_menu(|ui| {
+                                if let Some(meta) = framepick {
+                                    ui.set_max_width(308.);
+                                    ui.label(egui::RichText::new(meta.detail()).size(11.5).color(pal.text_secondary));
+                                    if meta.group > 0 && ui.add_enabled(self.pending_manifests==0,egui::Button::new("将此图调色同步到拾帧同组"))
+                                        .on_hover_text("仅同步白平衡、基础调色、曲线、HSL、颜色分级和校准。保留裁切、图层与个人精修。").clicked() {
+                                        ctx_act = Some(CtxAct::SyncFramepick(index));
+                                        ui.close_menu();
+                                    }
+                                    ui.separator();
+                                }
                                 if multi_ctx {
                                     let n = self.selected.len();
                                     ui.label(egui::RichText::new(format!("已选中 {n} 张照片")).strong().size(11.5));
@@ -4064,15 +4031,6 @@ impl App {
                                         ui.close_menu();
                                     }
                                 } else {
-                                    if let Some(meta) = &framepick {
-                                        ui.label(egui::RichText::new(format!("拾帧：{}", meta.summary()))
-                                            .size(11.0).color(pal.text_secondary));
-                                        if meta.group > 0 && ui.button("同步当前参数到同组").clicked() {
-                                            ctx_act = Some(CtxAct::SyncFramepick(index));
-                                            ui.close_menu();
-                                        }
-                                        ui.separator();
-                                    }
                                     if ui.button("复制参数").clicked() {
                                         ctx_act = Some(CtxAct::Copy(index));
                                         ui.close_menu();
@@ -4082,7 +4040,7 @@ impl App {
                                         ui.close_menu();
                                     }
                                     ui.menu_button("同步选择项", |ui| {
-                                        for (scope,label) in [(0,"全部参数"),(15,"基础调色"),(20,"光影效果"),(2,"皮肤"),(5,"面部精修"),(14,"颜色与滤镜")]{
+                                        for (scope,label) in [(0,"全部参数"),(15,"基础调色"),(16,"曲线"),(17,"HSL"),(18,"颜色分级"),(19,"细节"),(20,"光影效果"),(21,"相机校准"),(2,"皮肤"),(5,"面部精修"),(14,"滤镜")]{
                                             if ui.button(label).clicked(){ctx_act=Some(CtxAct::SyncFrom(index,scope));ui.close_menu();}
                                         }
                                     });
@@ -5284,7 +5242,13 @@ impl App {
     // -----------------------------------------------------------------------
 
     fn handle_dropped_files(&mut self, ctx: &egui::Context) {
-        let dropped = ctx.input(|i| i.raw.dropped_files.clone());
+        let mut dropped = ctx.input(|i| i.raw.dropped_files.clone());
+        dropped.retain(|file| {
+            if let Some(path) = file.path.as_deref().filter(|path|lumacore::framepick::is_manifest(path)) {
+                self.open_framepick_manifest(path);
+                false
+            } else { true }
+        });
         if dropped.is_empty() {
             return;
         }
@@ -5299,18 +5263,12 @@ impl App {
         let mut images = Vec::new();
         for f in dropped {
             let Some(path) = f.path else { continue };
-            let is_framepick = path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.to_ascii_lowercase().ends_with(".framepick.json"));
             let ext = path
                 .extension()
                 .and_then(|e| e.to_str())
                 .map(|s| s.to_ascii_lowercase())
                 .unwrap_or_default();
-            if is_framepick {
-                self.open_framepick_manifest(&path);
-            } else if ext == "cube" {
+            if ext == "cube" {
                 self.load_cube_file(&path);
             } else if ext == "json" {
                 if !self.open_project_file(&path) {
@@ -5594,8 +5552,7 @@ impl App {
                     {
                         self.open_project_dialog();
                     }
-                    if ui
-                        .add(egui::Button::new("拾帧清单").min_size(Vec2::new(70.0, theme::CONTROL_H)))
+                    if action_button(ui, Icon::FolderOpen, if ctx.screen_rect().width()<1160. {"拾帧"}else{"拾帧清单"}, false, true)
                         .on_hover_text("打开 Framepick .framepick.json 选片清单")
                         .clicked()
                     {
@@ -5964,7 +5921,7 @@ impl App {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             } else if !self.screenshot_requested {
-                let ready = self.photo().map_or(true, |p| p.texture.is_some() && !p.is_render_pending(self.working_px))
+                let ready = self.pending_manifests == 0 && self.photo().map_or(true, |p| p.texture.is_some() && !p.is_render_pending(self.working_px))
                     && !self.subscription.busy() && !self.ai_running() && !self.light_review_busy()
                     && !self.culling.as_ref().is_some_and(|review| review.busy());
                 let thumbs_ready = if self.rail_tab == RailTab::Portrait

@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use lumacore::image::ImageF;
+use lumacore::framepick::{FramepickManifest, FramepickPhotoMeta};
 use lumacore::io;
 
 use crate::export::OnUpdate;
@@ -26,6 +27,7 @@ pub const THUMB_EDGE: usize = 144;
 /// One photo finished loading on the background thread.
 pub struct LoadedPhoto {
     pub path: PathBuf,
+    pub framepick: Option<FramepickPhotoMeta>,
     /// Preview-resolution base image (long edge <= the preview edge). Never used for export.
     pub base: Arc<ImageF>,
     pub source_dims: (usize, usize),
@@ -40,6 +42,12 @@ pub enum LoadEvent {
     Loaded(Box<LoadedPhoto>),
     Failed { path: PathBuf, reason: String },
     Finished,
+    ManifestFinished(String),
+}
+
+enum Batch {
+    Photos(Vec<PathBuf>),
+    Manifest(PathBuf),
 }
 
 /// Bounded LRU of full-size sources. At least one entry is always kept, so the active photo
@@ -117,7 +125,7 @@ impl Default for SourceCache {
 
 /// Single-threaded sequential decoder. A bad file is reported and the queue keeps going.
 pub struct PhotoLoader {
-    tx: Option<Sender<Vec<PathBuf>>>,
+    tx: Option<Sender<Batch>>,
     rx: Option<Receiver<LoadEvent>>,
     cancel: Arc<AtomicBool>,
     handle: Option<JoinHandle<()>>,
@@ -138,7 +146,7 @@ impl PhotoLoader {
 
     /// Same as `new`, with a callback that wakes the UI whenever a photo finishes loading.
     pub fn with_update(on_update: Option<OnUpdate>) -> PhotoLoader {
-        let (tx, rx) = mpsc::channel::<Vec<PathBuf>>();
+        let (tx, rx) = mpsc::channel::<Batch>();
         // Each result owns a full-resolution float image. Bound the backlog even
         // when the UI is paused in a file dialog during a large import.
         let (etx, erx) = mpsc::sync_channel::<LoadEvent>(1);
@@ -161,8 +169,17 @@ impl PhotoLoader {
         }
         notify(&self.on_update);
         if let Some(tx) = &self.tx {
-            let _ = tx.send(paths);
+            let _ = tx.send(Batch::Photos(paths));
         }
+    }
+
+    /// Resolve paths on the same worker as decoding so large or disconnected
+    /// albums do not block painting or reorder requests.
+    pub fn submit_manifest(&mut self, path: PathBuf) {
+        if let Some(tx) = &self.tx {
+            let _ = tx.send(Batch::Manifest(path));
+        }
+        notify(&self.on_update);
     }
 
     /// (finished, total) including batches queued during an import.
@@ -224,13 +241,24 @@ impl Drop for PhotoLoader {
 }
 
 fn loader_loop(
-    rx: Receiver<Vec<PathBuf>>,
+    rx: Receiver<Batch>,
     tx: mpsc::SyncSender<LoadEvent>,
     progress: Arc<Mutex<(usize, usize)>>,
     cancel: Arc<AtomicBool>,
     on_update: Option<OnUpdate>,
 ) {
-    while let Ok(paths) = rx.recv() {
+    while let Ok(batch) = rx.recv() {
+        let paths = match batch {
+            Batch::Photos(files) => files,
+            Batch::Manifest(file) => {
+                if cancel.load(Ordering::SeqCst) { return; }
+                let summary = import_manifest(&file, &tx, &progress, &cancel, &on_update)
+                    .unwrap_or_else(|reason| format!("拾帧清单导入失败，{reason}"));
+                if tx.send(LoadEvent::ManifestFinished(summary)).is_err() { return; }
+                notify(&on_update);
+                continue;
+            }
+        };
         if cancel.load(Ordering::SeqCst) {
             return;
         }
@@ -262,6 +290,56 @@ fn loader_loop(
     }
 }
 
+fn import_manifest(
+    file: &Path,
+    tx: &mpsc::SyncSender<LoadEvent>,
+    progress: &Mutex<(usize,usize)>,
+    cancel: &AtomicBool,
+    update: &Option<OnUpdate>,
+) -> Result<String,String> {
+    let file = std::path::absolute(file).map_err(|e|e.to_string())?;
+    let list = FramepickManifest::load(&file)?;
+    let total = list.items.len();
+    if total == 0 { return Ok("拾帧清单为空，未添加照片".into()); }
+    if let Ok(mut p) = progress.lock() {
+        if p.0==p.1 { *p=(0,0); }
+        p.1 += total;
+    }
+    let (mut loaded,mut failed,mut fallback)=(0,0,0);
+    let decode = |path:&Path| std::panic::catch_unwind(||load_one(path))
+        .map_err(|_|"原片解码异常".to_owned()).and_then(|x|x);
+    for item in list.items {
+        if cancel.load(Ordering::Relaxed) {return Err("导入已取消".into());}
+        let edit=item.resolve_edit_path(&file,&list.source_dir);
+        let preview_only=edit.is_none();
+        if let Some(source)=edit.or_else(||item.resolve_preview_path(&file,&list.source_dir)) {
+            let result=decode(&source).or_else(|err|{
+                // Some cameras share an extension but not a supported codec.
+                let preview=item.resolve_raster(&file,&list.source_dir).filter(|p|p!=&source)
+                    .ok_or(err)?;
+                decode(&preview)
+            });
+            if let Ok(mut photo)=result {
+                let mut meta=FramepickPhotoMeta::from_item(&item,&file);
+                meta.exported_at_unix=list.exported_at_unix;
+                meta.used_preview= !photo.is_raw && (preview_only || item.expects_raw() || photo.path!=source);
+                fallback+=usize::from(meta.used_preview);
+                photo.framepick=Some(meta);
+                tx.send(LoadEvent::Loaded(Box::new(photo))).map_err(|_|"窗口已关闭")?;
+                loaded+=1;
+            } else { failed+=1; }
+        }
+        if let Ok(mut p)=progress.lock(){p.0+=1;}
+        notify(update);
+    }
+    let missing=total-loaded-failed;
+    let mut summary=format!("拾帧 · 已导入 {loaded} 张");
+    if missing+failed>0 {summary.push_str(&format!("，跳过 {} 张（缺失或不支持 {missing}，解码失败 {failed}）",missing+failed));}
+    if fallback>0 {summary.push_str(&format!("，改用预览图 {fallback} 张"));}
+    if list.count!=0 && list.count!=total {summary.push_str(&format!("，清单标注 {} 张，实际 {total} 条",list.count));}
+    Ok(summary)
+}
+
 /// Decodes one photo and derives everything the window keeps for it.
 pub fn load_one(path: &Path) -> Result<LoadedPhoto, String> {
     let source = io::load(path).map_err(|e| format!("无法读取 {}：{e}", path.display()))?;
@@ -275,6 +353,7 @@ pub fn prepare_photo(path: PathBuf, source: Arc<io::Source>) -> LoadedPhoto {
     let is_raw = io::is_raw_path(&path);
     LoadedPhoto {
         path,
+        framepick: None,
         base,
         source_dims: dims,
         thumbnail,

@@ -252,6 +252,7 @@ fn create_parent(path: &Path) -> Result<(), String> {
 
 /// Replace an explicit destination only after a complete write in the same directory.
 pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if crate::framepick::is_manifest(path) {return Err("拾帧清单只读，请另选保存文件名".into());}
     use std::sync::atomic::{AtomicUsize, Ordering};
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let seq = NEXT.fetch_add(1, Ordering::Relaxed);

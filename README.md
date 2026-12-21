@@ -25,7 +25,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.13.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.13.1-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
@@ -68,7 +68,7 @@
 
 ## 模型与校验
 
-Windows 便携版含 16 个辅助模型和 CPU 推理库。可选大模型按需下载。查看 [第三方说明](THIRD_PARTY.md) 和 [文件清单](tools/models.json)，按需运行下面的 PowerShell 命令。只做校验不会联网。
+Windows 便携版含 17 个辅助模型和 CPU 推理库。可选大模型按需下载。查看 [第三方说明](THIRD_PARTY.md) 和 [文件清单](tools/models.json)，按需运行下面的 PowerShell 命令。只做校验不会联网。
 
 ```powershell
 .\tools\Models.ps1
@@ -90,7 +90,7 @@ Windows 便携版含 16 个辅助模型和 CPU 推理库。可选大模型按需
 .\LumaIsle.exe --import-manifest "D:\Photos\2024-10-19\select.framepick.json"
 ```
 
-也可以点击窗口顶部的“拾帧清单”，或把 `.framepick.json` 直接拖到窗口。每张照片的相似组号、推荐标记、选片理由和 AI 诊断会保存到照片工程与自动暂存中，缩略图会显示 `G组号` 和推荐星标。右键照片可以把当前参数同步到同一拾帧组。
+也可以点击窗口顶部的“拾帧清单”，或把 `.framepick.json` 直接拖到窗口。每张照片的相似组号、推荐标记、选片理由和 AI 诊断会保存到照片工程与自动暂存中，缩略图会显示 `G组号` 和推荐星标。右键缩略图可以查看诊断，并把该照片的调色同步到同一份清单的同组照片。各张的裁切、图层、评分和精修保持独立。详见[拾帧联动说明](docs/framepick.md)。
 
 ```powershell
 .\LumaIsle.exe ai-tools | Out-Host

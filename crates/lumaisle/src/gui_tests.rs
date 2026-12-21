@@ -639,7 +639,7 @@
         std::fs::write(&manifest, serde_json::to_vec(&json).unwrap()).unwrap();
         assert!(app.open_framepick_manifest(&manifest));
         let deadline = std::time::Instant::now() + Duration::from_secs(20);
-        while (app.photos.len() < 2 || app.loading.1 > 0 || app.framepick_missing.is_some()) && std::time::Instant::now() < deadline {
+        while (app.photos.len() < 2 || app.loading.1 > 0 || app.pending_manifests!=0) && std::time::Instant::now() < deadline {
             app.loader_poll();
             std::thread::sleep(Duration::from_millis(5));
         }
@@ -2803,4 +2803,133 @@
         collect_shape_textures_and_texts(&out.shapes, &mut tids, &mut texts);
         assert!(texts.iter().any(|s| s == "实拍"));
         app.shutdown();
+    }
+
+    #[test]
+    fn framepick_groups_are_scoped_to_the_list_and_preserve_local_edits() {
+        use lumacore::framepick::FramepickPhotoMeta;
+        let mut app = app_with_two_photos();
+        for (idx, p) in app.photos.iter_mut().enumerate() {
+            p.framepick = Some(FramepickPhotoMeta {
+                manifest_path: PathBuf::from(format!("{idx}.framepick.json")),
+                group: 1, best: idx==0, ..Default::default()
+            });
+        }
+        app.photos[0].params.exposure_c = 13.;
+        app.photos[0].params.curve_state = "source-curve".into();
+        app.photos[1].params.local_layers.push(Default::default());
+        app.photos[1].rating=5;
+        app.photos[1].crop.w=0.8;
+        app.paste_with_crop=true;
+        app.selected.insert(app.photos[1].id);
+        let selected=app.selected.clone();
+        let initial=app.photos[1].params.clone();
+        app.sync_framepick_group(0);
+        assert_eq!(app.photos[1].params,initial, "同名组号不能跨清单");
+        assert_eq!(app.selected,selected);
+        app.photos[1].framepick.as_mut().unwrap().manifest_path=PathBuf::from("0.framepick.json");
+        app.sync_framepick_group(0);
+        assert_eq!(app.photos[1].params.exposure_c,13.);
+        assert_eq!(app.photos[1].params.curve_state,"source-curve");
+        assert_eq!(app.photos[1].params.local_layers.len(),1);
+        assert_eq!(app.photos[1].rating,5);
+        assert_eq!(app.photos[1].crop.w,0.8);
+        assert!(!app.photos[1].framepick.as_ref().unwrap().best);
+        app.current=1;
+        app.do_undo();
+        assert_eq!(app.photos[1].params,initial);
+        app.shutdown();
+    }
+
+    #[test]
+    fn framepick_drop_and_startup_isolate_metadata_through_decode_and_recovery() {
+        use std::fs;
+        let dir=std::env::temp_dir().join(format!("lumaisle-fp-drop-{}",std::process::id()));
+        fs::create_dir_all(dir.join("album")).unwrap();
+        let recovered=dir.join("session.json");
+        let file=dir.join("一组.FRAMEPICK.JSON");
+        let second=dir.join("二组.framepick.json");
+        let chart=test_photo_path("chart.png");
+        let preview=dir.join("album/预览.png");
+        fs::copy(&chart,&preview).unwrap();
+        fs::write(dir.join("bad.RW2"),b"corrupt").unwrap();
+        let a=serde_json::json!({"schema_version":1,"source_app":"framepick","exported_at_unix":9,
+            "items":[{"edit_path":"bad.RW2","rel_preview_path":"album/预览.png","group":2,
+                "best":true,"pick_reason":"首选","ai":{"category":"portrait","quality":90,"exposure":"over","scene":"室外","reason":"画面偏亮"}},
+                {"edit_path":"bad.RW2","group":3},{"edit_path":chart,"group":4}]});
+        fs::write(&file,serde_json::to_vec_pretty(&a).unwrap()).unwrap();
+        let b=serde_json::json!({"schema_version":1,"items":[
+            {"edit_path":chart,"group":5},{"edit_path":chart,"group":6}]});
+        fs::write(&second,serde_json::to_vec(&b).unwrap()).unwrap();
+        let bytes=fs::read(&file).unwrap();
+        let mut app=App::new_with_paths(&GuiArgs{import_manifest:Some(file.clone()),..Default::default()}, Arc::default(),None,None);
+        app.autosave_path=Some(recovered.clone());
+        app.loader.submit(vec![chart.clone()]);
+        let ctx=egui::Context::default();
+        let mut input=raw_input_with(0.01,vec![]);
+        input.dropped_files.push(egui::DroppedFile{path:Some(second.clone()),..Default::default()});
+        let _=ctx.run(input,|c|app.handle_dropped_files(c));
+        let drain=|app:&mut App| {
+            let deadline=std::time::Instant::now()+Duration::from_secs(25);
+            while (app.pending_manifests!=0 || app.photos.len()<5) && std::time::Instant::now()<deadline {
+                app.loader_poll();std::thread::sleep(Duration::from_millis(5));
+            }
+            assert_eq!(app.pending_manifests,0);
+            assert_eq!(app.photos.len(),5,"{}",app.status);
+            assert_eq!(app.photos.iter().map(|p|p.framepick.as_ref().map(|m|m.group)).collect::<Vec<_>>(),
+                vec![Some(2),Some(4),None,Some(5),Some(6)]);
+        };
+        drain(&mut app);
+        assert_eq!(app.photos[0].path,preview);
+        let m=app.photos[0].framepick.clone().unwrap();
+        assert!(m.used_preview && m.best && m.detail().contains("首选") && m.detail().contains("室外"));
+        assert!(app.log.lock().unwrap().iter().any(|s|s.contains("解码失败 1")&&s.contains("预览图 1")));
+        app.flush_autosave();
+        assert!(recovered.is_file());
+        assert!(!app.save_project_to(&file));
+        assert_eq!(fs::read(&file).unwrap(),bytes);
+        let doc=dir.join("saved.lumaisle.json");
+        // Each arrival batch focuses its first visible item. Save the
+        // explicitly selected fallback image from the first manifest.
+        assert_eq!(app.current,3);
+        app.switch_to(0,Some(app.current));
+        app.ai_denoise=36;
+        app.color_space=lumacore::io::ColorSpace::DisplayP3;
+        assert!(app.save_project_to(&doc));
+        app.shutdown();
+        let mut session=App::new_with_paths(&GuiArgs::default(),Arc::default(),Some(recovered),None);
+        session.restore_autosave();
+        drain(&mut session);
+        assert_eq!(session.photos[0].framepick.as_ref(),Some(&m));
+        session.shutdown();
+        let mut new=App::new_with_paths(&GuiArgs::default(),Arc::default(),None,None);
+        assert!(new.open_project_file(&doc));
+        assert_eq!(new.photos[0].framepick.as_ref(),Some(&m));
+        assert_eq!(new.ai_denoise,36);
+        assert_eq!(new.color_space,lumacore::io::ColorSpace::DisplayP3);
+        new.shutdown();
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn framepick_missing_or_invalid_never_replace_open_edits_or_a_future_summary() {
+        let mut app=app_with_two_photos();
+        app.photos[0].params.saturation_c=43.;
+        let path=std::env::temp_dir().join(format!("missing-list-{}.framepick.json",std::process::id()));
+        for (data,expected) in [(r#"{"schema_version":2,"items":[]}"#,"版本"),
+            (r#"{"schema_version":1,"items":[{"edit_path":"missing.jpg"}]}"#,"跳过 1 张"),
+            (r#"{"schema_version":1,"items":[]}"#,"清单为空"),("not JSON","解析失败")] {
+            std::fs::write(&path,data).unwrap();
+            assert!(app.open_project_file(&path));
+            let deadline=std::time::Instant::now()+Duration::from_secs(5);
+            while app.pending_manifests>0 && std::time::Instant::now()<deadline {
+                app.loader_poll();std::thread::sleep(Duration::from_millis(5));
+            }
+            assert!(app.status.contains(expected),"{}",app.status);
+            assert_eq!(app.photos.len(),2);
+            assert_eq!(app.photos[0].params.saturation_c,43.);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(),data);
+        }
+        app.shutdown();
+        std::fs::remove_file(&path).unwrap();
     }

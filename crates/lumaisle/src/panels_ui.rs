@@ -3835,6 +3835,13 @@ impl App {
                             ("通透冷白皮", "肤色透亮美白，适当去黄提气色，背景保持自然"),
                         ]
                     };
+                    if let Some(hint)=self.photo().and_then(|p|p.framepick.as_ref()).and_then(|m|m.suggestion()) {
+                        if ui.add_enabled(!running && !self.ai_prompt.contains(&hint),egui::Button::new("用拾帧建议"))
+                            .on_hover_text(format!("{hint}\n只填入题材、分数和曝光建议，确认后再提交。")).clicked(){
+                            if !self.ai_prompt.is_empty(){self.ai_prompt.push('\n');}
+                            self.ai_prompt.push_str(&hint);
+                        }
+                    }
                     for &(short, full) in chips {
                         if ui
                             .add_enabled(

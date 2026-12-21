@@ -1709,8 +1709,33 @@ fn face_matches(path:&std::path::Path,person:usize,photos:&[PathBuf])->Result<St
     serde_json::to_string_pretty(&output).map_err(|e|e.to_string())
 }
 
+fn parse_launch(mut argv:Vec<std::ffi::OsString>)->Result<Cli,clap::Error>{
+    if argv.len()==2 && !argv[1].to_string_lossy().starts_with('-') && lumacore::framepick::is_manifest(Path::new(&argv[1])){
+        argv.insert(1,"--import-manifest".into());
+    }
+    let mut cli=Cli::try_parse_from(argv)?;
+    let conflict=||clap::Error::raw(clap::error::ErrorKind::ArgumentConflict,
+        "拾帧清单用于打开照片，请勿同时指定其他命令、图片、工程或自动导出。\n");
+    match &mut cli.command {
+        Some(Command::Gui(args))=>{
+            if args.open.as_deref().is_some_and(lumacore::framepick::is_manifest) {
+                if cli.import_manifest.is_some(){return Err(conflict());}
+                cli.import_manifest=args.open.take();
+            }
+            if cli.import_manifest.is_some() && (args.open.is_some() || args.params.is_some() ||
+                args.export.is_some() || args.edit_task.is_some() || args.queue_dir.is_some() ||
+                args.review_plan.is_some() || args.report.as_ref()==cli.import_manifest.as_ref() ||
+                args.screenshot.as_ref()==cli.import_manifest.as_ref()) {return Err(conflict());}
+        }
+        None=>{},
+        _ if cli.import_manifest.is_some()=>return Err(conflict()),
+        _=>{}
+    }
+    Ok(cli)
+}
+
 pub fn run() -> ExitCode {
-    let cli = Cli::parse();
+    let cli = parse_launch(std::env::args_os().collect()).unwrap_or_else(|e|e.exit());
     lumacore::onnx::configure_gpu(cli.gpu || !cli.cpu && crate::runtime::prefer_gpu());
     let import_manifest = cli.import_manifest;
     match cli.command {
@@ -1852,6 +1877,11 @@ mod tests {
         let cli = Cli::try_parse_from(["LumaIsle", "--import-manifest", "pick.framepick.json"]).unwrap();
         assert_eq!(cli.import_manifest, Some(PathBuf::from("pick.framepick.json")));
         assert!(cli.command.is_none());
+        let parse=|args:&[&str]|parse_launch(args.iter().map(std::ffi::OsString::from).collect());
+        assert!(parse(&["LumaIsle","资料 01.FRAMEPICK.JSON"]).unwrap().import_manifest.is_some());
+        assert!(parse(&["LumaIsle","gui","--open","pick.framepick.json"]).unwrap().import_manifest.is_some());
+        assert!(parse(&["LumaIsle","gui","--import-manifest","m.json","--open","file.jpg"]).is_err());
+        assert!(parse(&["LumaIsle","--import-manifest","m.json","info","a.jpg"]).is_err());
         let cli = Cli::try_parse_from(["LumaIsle", "gui", "--import-manifest", "pick.framepick.json"]).unwrap();
         assert_eq!(cli.import_manifest, Some(PathBuf::from("pick.framepick.json")));
     }

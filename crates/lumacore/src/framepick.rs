@@ -9,13 +9,17 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
 pub struct FramepickManifest {
     pub schema_version: u32,
+    #[serde(default)]
     pub source_app: String,
+    #[serde(default)]
     pub source_version: String,
+    #[serde(default)]
     pub exported_at_unix: u64,
+    #[serde(default)]
     pub source_dir: String,
+    #[serde(default)]
     pub count: usize,
     pub items: Vec<FramepickItem>,
 }
@@ -59,6 +63,8 @@ pub struct FramepickAi {
 #[serde(default)]
 pub struct FramepickPhotoMeta {
     pub manifest_path: PathBuf,
+    pub exported_at_unix: u64,
+    pub used_preview: bool,
     pub id: String,
     pub file_name: String,
     pub group: usize,
@@ -71,6 +77,8 @@ impl FramepickPhotoMeta {
     pub fn from_item(item: &FramepickItem, manifest_path: &Path) -> Self {
         Self {
             manifest_path: manifest_path.to_path_buf(),
+            exported_at_unix: 0,
+            used_preview: false,
             id: item.id.clone(),
             file_name: item.file_name.clone(),
             group: item.group,
@@ -92,115 +100,190 @@ impl FramepickPhotoMeta {
             if !ai.category.is_empty() {
                 parts.push(ai.category.clone());
             }
-            if ai.quality > 0 {
-                parts.push(format!("质量 {}", ai.quality));
-            }
+            parts.push(format!("质量 {}", ai.quality));
+        }
+        if self.used_preview {
+            parts.push("已回退至预览图".into());
         }
         parts.join(" · ")
     }
+
+    pub fn same_group(&self, other: &Self) -> bool {
+        self.group != 0
+            && self.group == other.group
+            && !self.manifest_path.as_os_str().is_empty()
+            && self.manifest_path == other.manifest_path
+            && self.exported_at_unix == other.exported_at_unix
+    }
+
+    pub fn detail(&self) -> String {
+        let mut text = vec![format!("拾帧  {}", self.summary())];
+        if let Some(ai) = &self.ai {
+            for (label, value) in [
+                ("场景", &ai.scene),
+                ("曝光", &ai.exposure),
+                ("诊断", &ai.reason),
+            ] {
+                if !value.is_empty() {
+                    text.push(format!("{label}  {value}"));
+                }
+            }
+        }
+        if let Some(reason) = self.pick_reason.as_deref().filter(|r| !r.is_empty()) {
+            text.push(format!("推荐理由  {reason}"));
+        }
+        text.join("\n")
+    }
+
+    /// Only allow enumerated values in suggestions. Free-form descriptions
+    /// from the file stay in the local inspector, even in preview mode.
+    pub fn suggestion(&self) -> Option<String> {
+        let ai = self.ai.as_ref()?;
+        let subject = match ai.category.as_str() {
+            "portrait" => "人像",
+            "landscape" => "风景",
+            "food" => "美食",
+            "architecture" => "建筑",
+            "street" => "街头",
+            "still_life" => "静物",
+            "pet" => "宠物",
+            _ => "照片",
+        };
+        let exposure = match ai.exposure.as_str() {
+            "over" => "可能偏亮，请检查高光并适当压低亮部",
+            "under" => "可能偏暗，请核对主体亮度，适当提亮阴影",
+            _ => "请保留画面原有的明暗关系",
+        };
+        Some(format!(
+            "拾帧建议 · {subject}，质量 {} 分。{exposure}，以当前画面为准。",
+            ai.quality.min(100)
+        ))
+    }
+}
+
+pub fn is_manifest(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|p| p.to_str())
+        .is_some_and(|s| s.to_ascii_lowercase().ends_with(".framepick.json"))
+}
+
+fn raster(path: &Path) -> bool {
+    path.extension().and_then(|s| s.to_str()).is_some_and(|s| {
+        matches!(
+            s.to_ascii_lowercase().as_str(),
+            "jpg" | "jpeg" | "png" | "tif" | "tiff" | "webp" | "bmp"
+        )
+    })
+}
+
+fn resolve(
+    abs: &str,
+    rel: &str,
+    list: &Path,
+    base: &str,
+    supported: fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    let direct = Path::new(abs);
+    let eligible = |path: &Path| supported(path) && path.is_file();
+    if direct.is_absolute() && eligible(direct) {
+        return Some(direct.to_owned());
+    }
+    let parent = list.parent()?;
+    let source = parent.join(base);
+    // Never try a relative filename against the process working directory.
+    for name in [rel, abs] {
+        let name = Path::new(name);
+        if !name.components().all(|c| {
+            matches!(
+                c,
+                std::path::Component::Normal(_) | std::path::Component::CurDir
+            )
+        }) {
+            continue;
+        }
+        if name.as_os_str().is_empty() {
+            continue;
+        }
+        let near = parent.join(name);
+        if eligible(&near) {
+            return Some(near);
+        }
+        if !base.is_empty() {
+            let candidate = source.join(name);
+            if eligible(&candidate) {
+                return Some(candidate);
+            }
+        }
+    }
+    None
 }
 
 impl FramepickItem {
-    /// Resolve the edit source.  An existing RAW path wins over a JPG/PNG edit
-    /// path, then the manifest-relative and source-directory-relative paths are
-    /// tried.  This keeps the import RAW-first even when an older exporter put
-    /// the preview in `edit_path`.
-    pub fn resolve_edit_path(&self, manifest_path: &Path, source_dir: &str) -> Option<PathBuf> {
-        if let Some(raw) = self.raw_path.as_deref().filter(|p| !p.is_empty()) {
-            if let Some(path) = resolve_relative(raw, manifest_path, source_dir) {
-                return Some(path);
-            }
-        }
-        let mut candidates = Vec::new();
-        if let Some(raw) = self.raw_path.as_deref().filter(|p| !p.is_empty()) {
-            candidates.push(raw);
-        }
-        if !self.edit_path.is_empty() {
-            candidates.push(self.edit_path.as_str());
-        }
-        if !self.rel_edit_path.is_empty() {
-            candidates.push(self.rel_edit_path.as_str());
-        }
-        resolve_candidates(&candidates, &self.rel_edit_path, manifest_path, source_dir)
+    pub fn resolve_edit_path(&self, list: &Path, base: &str) -> Option<PathBuf> {
+        // V1 puts the RAW in edit_path. Older producers might put a JPEG
+        // there and specify the preferred original only in raw_path.
+        let raw = crate::io::is_raw_path;
+        resolve(&self.edit_path, "", list, base, raw)
+            .or_else(|| {
+                self.raw_path
+                    .as_deref()
+                    .and_then(|p| resolve(p, "", list, base, raw))
+            })
+            .or_else(|| resolve("", &self.rel_edit_path, list, base, raw))
+            .or_else(|| resolve(&self.edit_path, &self.rel_edit_path, list, base, raster))
     }
-
-    pub fn resolve_preview_path(&self, manifest_path: &Path, source_dir: &str) -> Option<PathBuf> {
-        let mut candidates = Vec::new();
-        if !self.preview_path.is_empty() {
-            candidates.push(self.preview_path.as_str());
-        }
-        if !self.rel_preview_path.is_empty() {
-            candidates.push(self.rel_preview_path.as_str());
-        }
-        resolve_candidates(
-            &candidates,
+    pub fn resolve_raster(&self, list: &Path, base: &str) -> Option<PathBuf> {
+        resolve(&self.edit_path, &self.rel_edit_path, list, base, raster).or_else(|| {
+            resolve(
+                &self.preview_path,
+                &self.rel_preview_path,
+                list,
+                base,
+                raster,
+            )
+        })
+    }
+    pub fn resolve_preview_path(&self, list: &Path, base: &str) -> Option<PathBuf> {
+        resolve(
+            &self.preview_path,
             &self.rel_preview_path,
-            manifest_path,
-            source_dir,
+            list,
+            base,
+            |p| raster(p) || crate::io::is_raw_path(p),
         )
     }
-}
-
-fn resolve_candidates(
-    candidates: &[&str],
-    relative: &str,
-    manifest_path: &Path,
-    source_dir: &str,
-) -> Option<PathBuf> {
-    for candidate in candidates {
-        let path = PathBuf::from(candidate);
-        if !candidate.is_empty() && path.is_file() {
-            return Some(path);
-        }
+    pub fn expects_raw(&self) -> bool {
+        self.is_raw_only
+            || self.raw_path.as_ref().is_some_and(|p| !p.is_empty())
+            || [&self.edit_path, &self.rel_edit_path]
+                .iter()
+                .any(|p| !p.is_empty() && !raster(Path::new(p)))
     }
-    if !relative.is_empty() {
-        if let Some(dir) = manifest_path.parent() {
-            let path = dir.join(relative);
-            if path.is_file() {
-                return Some(path);
-            }
-        }
-        if !source_dir.is_empty() {
-            let path = Path::new(source_dir).join(relative);
-            if path.is_file() {
-                return Some(path);
-            }
-        }
-    }
-    None
-}
-
-fn resolve_relative(value: &str, manifest_path: &Path, source_dir: &str) -> Option<PathBuf> {
-    let path = Path::new(value);
-    if path.is_absolute() {
-        return None;
-    }
-    if let Some(dir) = manifest_path.parent() {
-        let near = dir.join(path);
-        if near.is_file() {
-            return Some(near);
-        }
-    }
-    if !source_dir.is_empty() {
-        let from_src = Path::new(source_dir).join(path);
-        if from_src.is_file() {
-            return Some(from_src);
-        }
-    }
-    None
 }
 
 impl FramepickManifest {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let bytes =
-            std::fs::read(path).map_err(|e| format!("无法读取选片清单 {}：{e}", path.display()))?;
+        use std::io::Read;
+        const LIMIT: u64 = 64 * 1024 * 1024;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)
+            .and_then(|f| f.take(LIMIT + 1).read_to_end(&mut bytes))
+            .map_err(|e| format!("无法读取选片清单 {}，{e}", path.display()))?;
+        if bytes.len() as u64 > LIMIT {
+            return Err("清单超过 64 MiB，请拆分后导入".into());
+        }
+        let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
         let manifest: Self =
-            serde_json::from_slice(&bytes).map_err(|e| format!("选片清单不是有效 JSON：{e}"))?;
+            serde_json::from_slice(bytes).map_err(|e| format!("选片清单解析失败，{e}"))?;
         if manifest.schema_version != 1 {
             return Err(format!(
-                "不支持的 Framepick 清单版本 {}，当前只支持 schema_version=1",
+                "不支持的拾帧清单版本 {}，当前支持版本 1",
                 manifest.schema_version
             ));
+        }
+        if !manifest.source_app.is_empty() && !manifest.source_app.eq_ignore_ascii_case("framepick")
+        {
+            return Err("清单来源不属于拾帧".into());
         }
         Ok(manifest)
     }
@@ -283,5 +366,82 @@ mod tests {
         assert!(FramepickManifest::load(&path).is_err());
         assert_eq!(fs::read(&path).unwrap(), bytes);
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn relocated_album_never_resolves_through_unrelated_working_files() {
+        let dir = temp_dir("moved");
+        let path = dir.join("选片.framepick.json");
+        let src = dir.join("相册");
+        fs::create_dir_all(&src).unwrap();
+        let mut i = FramepickItem {
+            edit_path: "gone.RW2".into(),
+            rel_edit_path: "x.RW2".into(),
+            rel_preview_path: "x.jpg".into(),
+            ..Default::default()
+        };
+        fs::write(src.join("x.RW2"), b"master").unwrap();
+        fs::write(src.join("x.jpg"), b"preview").unwrap();
+        assert_eq!(i.resolve_edit_path(&path, "相册"), Some(src.join("x.RW2")));
+        assert_eq!(
+            i.resolve_preview_path(&path, "相册"),
+            Some(src.join("x.jpg"))
+        );
+        fs::write(dir.join("x.RW2"), b"near").unwrap();
+        assert_eq!(i.resolve_edit_path(&path, "相册"), Some(dir.join("x.RW2")));
+        i.raw_path = Some("相册/x.RW2".into());
+        assert_eq!(i.resolve_edit_path(&path, ""), Some(src.join("x.RW2")));
+        i.raw_path = None;
+        i.rel_edit_path = "../x.RW2".into();
+        i.edit_path = "test-photos/portrait.png".into();
+        assert!(i.resolve_edit_path(&path, "相册").is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn diagnostic_text_and_paths_are_not_treated_as_ai_instructions() {
+        let meta = FramepickPhotoMeta {
+            manifest_path: "private/list.framepick.json".into(),
+            group: 2,
+            pick_reason: Some("private reason".into()),
+            ai: Some(FramepickAi {
+                category: "portrait".into(),
+                exposure: "under".into(),
+                quality: 84,
+                reason: "private diagnostic".into(),
+                scene: "private scene".into(),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let hint = meta.suggestion().unwrap();
+        assert!(!hint.contains("private") && hint.contains("人像") && hint.contains("偏暗"));
+        assert!(meta.detail().contains("private diagnostic"));
+        let other = FramepickPhotoMeta {
+            exported_at_unix: 23,
+            ..meta.clone()
+        };
+        assert!(!meta.same_group(&other));
+    }
+
+    #[test]
+    fn handles_utf8_bom_unknown_fields_and_fails_closed_on_unrelated_documents() {
+        let root = temp_dir("bom");
+        let path = root.join("选片.framepick.json");
+        fs::write(
+            &path,
+            "\u{feff}{\"schema_version\":1,\"extra\":true,\"items\":[]}",
+        )
+        .unwrap();
+        assert!(FramepickManifest::load(&path).is_ok());
+        for v in [
+            r#"{"schema_version":1}"#,
+            r#"{"schema_version":1,"source_app":"notFramepick","items":[]}"#,
+            r#"{"items":[]}"#,
+        ] {
+            fs::write(&path, v).unwrap();
+            assert!(FramepickManifest::load(&path).is_err());
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 }
