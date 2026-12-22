@@ -1,0 +1,1086 @@
+{
+  "version": "1.15.0",
+  "generated": "2026-12-22",
+  "summary": {
+    "publicSamples": 53,
+    "multiPersonSamples": 26,
+    "autoReviewedPhotos": 30,
+    "autoReviewedFaces": 50.0,
+    "replayedProjects": 30,
+    "outsideFaceBoxPixels": 0.0,
+    "conservativeSkips": 23
+  },
+  "presets": {
+    "builtin": 55,
+    "testedRuns": 185,
+    "testedPhotos": 4,
+    "exactReplayRuns": 185
+  },
+  "superResolution": {
+    "samples": 7,
+    "meanMae": 1.8154,
+    "meanFastMae": 2.3868,
+    "meanEdgeError": 4.0965,
+    "results": [
+      {
+        "id": "n05",
+        "original": [
+          5464,
+          7285
+        ],
+        "input": [
+          425,
+          329
+        ],
+        "fastMae": 4.68834,
+        "realMae": 3.78706,
+        "realSeconds": 64.48,
+        "peakMiB": 861
+      },
+      {
+        "id": "c01",
+        "original": [
+          3648,
+          5472
+        ],
+        "input": [
+          614,
+          351
+        ],
+        "fastMae": 1.54819,
+        "realMae": 1.09419,
+        "realSeconds": 132.76,
+        "peakMiB": 872
+      },
+      {
+        "id": "c03",
+        "original": [
+          5392,
+          3592
+        ],
+        "input": [
+          615,
+          461
+        ],
+        "fastMae": 1.98965,
+        "realMae": 1.51179,
+        "realSeconds": 272.94,
+        "peakMiB": 876
+      },
+      {
+        "id": "n06",
+        "original": [
+          3571,
+          5356
+        ],
+        "input": [
+          502,
+          399
+        ],
+        "fastMae": 1.45964,
+        "realMae": 0.99534,
+        "realSeconds": 133.6,
+        "peakMiB": 862
+      },
+      {
+        "id": "p18",
+        "original": [
+          3654,
+          3061
+        ],
+        "input": [
+          397,
+          387
+        ],
+        "fastMae": 3.35963,
+        "realMae": 2.70714,
+        "realSeconds": 65.85,
+        "peakMiB": 862
+      },
+      {
+        "id": "n13",
+        "original": [
+          2235,
+          3353
+        ],
+        "input": [
+          379,
+          305
+        ],
+        "fastMae": 1.69124,
+        "realMae": 1.30232,
+        "realSeconds": 60.95,
+        "peakMiB": 861
+      },
+      {
+        "id": "n11",
+        "original": [
+          3016,
+          4524
+        ],
+        "input": [
+          519,
+          446
+        ],
+        "fastMae": 1.97122,
+        "realMae": 1.30977,
+        "realSeconds": 280.14,
+        "peakMiB": 862
+      }
+    ]
+  },
+  "raw": {
+    "samples": 2,
+    "sourceUnchanged": true,
+    "results": [
+      {
+        "case": 1,
+        "size": [
+          6000,
+          4000
+        ],
+        "seconds": 82.33,
+        "mae": 2.83651,
+        "flatResidualBefore": 1.66384,
+        "flatResidualAfter": 0.60882,
+        "edgeBefore": 53.0038,
+        "edgeAfter": 34.30436
+      },
+      {
+        "case": 2,
+        "size": [
+          4000,
+          6000
+        ],
+        "seconds": 74.82,
+        "mae": 2.28777,
+        "flatResidualBefore": 1.46191,
+        "flatResidualAfter": 0.50664,
+        "edgeBefore": 58.96638,
+        "edgeAfter": 28.6949
+      }
+    ]
+  },
+  "verification": {
+    "coreTests": 378,
+    "appTests": 179,
+    "ignoredTests": 5,
+    "verifyLab": "passed",
+    "verifyFramepick": "passed",
+    "verifyAssistant": "passed",
+    "offlineQueue": "passed",
+    "browserProof": "passed",
+    "portraitNoiseComparison": "passed",
+    "seriesMeter": "passed"
+  },
+  "limitations": [
+    "测试照片均为公开素材，本报告不包含原图文件或本机路径。",
+    "实机相机快门未触发，使用模拟 HTTP 响应验证状态检查和拒绝重复请求。",
+    "Lightroom 目录验证使用只读合成目录，真实私有目录仍需用户自行核对。",
+    "RealPLKSR 为 CPU 选装模型，高分辨率整图会明显耗时，默认快速模式仍保留。",
+    "未通过置信度、脸部面积或遮挡检查的照片会保留原样，不能把自动跳过视为模型失败。"
+  ],
+  "samples": [
+    {
+      "id": "mix01",
+      "dimensions": [
+        9128,
+        2601
+      ],
+      "title": "China team for Volleyball.jpg",
+      "author": "Jeffrey Ng",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:China_team_for_Volleyball.jpg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix04",
+      "dimensions": [
+        4912,
+        3264
+      ],
+      "title": "China national volleyball team at the 2012 Summer Olympics (7913914604).jpg",
+      "author": "cdephotos",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:China_national_volleyball_team_at_the_2012_Summer_Olympics_%287913914604%29.jpg",
+      "group": true,
+      "autoFaces": 2,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix05",
+      "dimensions": [
+        4912,
+        3264
+      ],
+      "title": "China national volleyball team at the 2012 Summer Olympics (7913853124).jpg",
+      "author": "cdephotos",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:China_national_volleyball_team_at_the_2012_Summer_Olympics_%287913853124%29.jpg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix13",
+      "dimensions": [
+        1897,
+        3095
+      ],
+      "title": "Fan Bingbing at the 73 Berlin International Film Festival 2023.jpg",
+      "author": "Elena Ternovaja Alternative names Lumelena Description photographer and Wikimedian Location of birth Odesa Authority file : Q110906093 creator QS:P170,Q110906093",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_the_73_Berlin_International_Film_Festival_2023.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix16",
+      "dimensions": [
+        5000,
+        4000
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 18.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_18.jpg",
+      "group": true,
+      "autoFaces": 3,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix17",
+      "dimensions": [
+        3439,
+        4299
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 13.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_13.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix18",
+      "dimensions": [
+        3157,
+        2105
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 15.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_15.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix19",
+      "dimensions": [
+        4451,
+        2967
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 17.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_17.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix20",
+      "dimensions": [
+        3438,
+        4298
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 11.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_11.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix21",
+      "dimensions": [
+        3460,
+        4325
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 10.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_10.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix22",
+      "dimensions": [
+        2975,
+        2380
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 14.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_14.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix23",
+      "dimensions": [
+        3451,
+        4314
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 12.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_12.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix24",
+      "dimensions": [
+        4284,
+        3427
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 06.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_06.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix25",
+      "dimensions": [
+        2697,
+        4045
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 03.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_03.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix26",
+      "dimensions": [
+        4659,
+        3727
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 08.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_08.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix27",
+      "dimensions": [
+        3861,
+        2574
+      ],
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 04.jpg",
+      "author": "Quejaytee",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_04.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix30",
+      "dimensions": [
+        3772,
+        2514
+      ],
+      "title": "Open Make Up For Ever 2013 - Team - China, Jiangsu - 06.jpg",
+      "author": "Pierre-Yves Beaudouin",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Open_Make_Up_For_Ever_2013_-_Team_-_China%2C_Jiangsu_-_06.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix31",
+      "dimensions": [
+        3569,
+        2379
+      ],
+      "title": "Open Make Up For Ever 2013 - Team - China, Jiangsu - 01.jpg",
+      "author": "Pierre-Yves Beaudouin",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Open_Make_Up_For_Ever_2013_-_Team_-_China%2C_Jiangsu_-_01.jpg",
+      "group": true,
+      "autoFaces": 3,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix32",
+      "dimensions": [
+        2865,
+        3347
+      ],
+      "title": "Qin Haiyang (CHN) 2023.jpg",
+      "author": "喂！三点多啦，做么鬼！",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Qin_Haiyang_%28CHN%29_2023.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix37",
+      "dimensions": [
+        2136,
+        3216
+      ],
+      "title": "China Badminton Team.jpg",
+      "author": "Vinqui",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:China_Badminton_Team.jpg",
+      "group": true,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "mix38",
+      "dimensions": [
+        2640,
+        3408
+      ],
+      "title": "TOTAL BWF World Champs 2015 Day 2 Huang Yaqiong.jpg",
+      "author": "Griff88",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:TOTAL_BWF_World_Champs_2015_Day_2_Huang_Yaqiong.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "mix39",
+      "dimensions": [
+        3216,
+        2136
+      ],
+      "title": "China Badminton Team 2.jpg",
+      "author": "Vinqui",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:China_Badminton_Team_2.jpg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "cn01",
+      "dimensions": [
+        4201,
+        2801
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": true,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "cn02",
+      "dimensions": [
+        4048,
+        2699
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": true,
+      "autoFaces": 6,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "cn05",
+      "dimensions": [
+        3637,
+        2425
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": true,
+      "autoFaces": 3,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "cn10",
+      "dimensions": [
+        4944,
+        3296
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": true,
+      "autoFaces": 2,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "cn11",
+      "dimensions": [
+        4789,
+        3193
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "cn12",
+      "dimensions": [
+        4833,
+        3222
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "cn17",
+      "dimensions": [
+        2574,
+        3861
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "cn19",
+      "dimensions": [
+        2109,
+        3163
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "cn22",
+      "dimensions": [
+        4909,
+        3273
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": true,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "red01",
+      "dimensions": [
+        4000,
+        6000
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "red03",
+      "dimensions": [
+        4000,
+        6000
+      ],
+      "title": null,
+      "author": null,
+      "license": null,
+      "licenseUrl": null,
+      "source": null,
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "c01",
+      "dimensions": [
+        3648,
+        5472
+      ],
+      "title": "中国双人滑组合室内合影",
+      "author": "David W. Carmichael",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Peng%2C_Jin_-_2018_GPF.jpg",
+      "group": true,
+      "autoFaces": 2,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "c02",
+      "dimensions": [
+        5392,
+        3592
+      ],
+      "title": "中国冰舞双人直立动作",
+      "author": "YantsImages",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+      "group": true,
+      "autoFaces": 2,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "c03",
+      "dimensions": [
+        5392,
+        3592
+      ],
+      "title": "中国冰舞双人托举动作",
+      "author": "YantsImages",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "group": true,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "c06",
+      "dimensions": [
+        4716,
+        3116
+      ],
+      "title": "中国球员参观展台",
+      "author": "Vinqui",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Chinese_Team.jpg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "c08",
+      "dimensions": [
+        3888,
+        2592
+      ],
+      "title": "中国女子冰壶队场间交流",
+      "author": "Tracy Bains",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_Curling_W_2010.jpg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "n03",
+      "dimensions": [
+        8256,
+        5504
+      ],
+      "title": "金博洋 · 冰上跳跃",
+      "author": "YantsImages",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Boyang_Jin_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "n05",
+      "dimensions": [
+        5464,
+        7285
+      ],
+      "title": "辛芷蕾 · 室外侧光特写",
+      "author": "Harald Krichel",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei-9522.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "n06",
+      "dimensions": [
+        3571,
+        5356
+      ],
+      "title": "辛芷蕾 · 白裙与奖杯",
+      "author": "LucaFazPhoto",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-5.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "n11",
+      "dimensions": [
+        3016,
+        4524
+      ],
+      "title": "辛芷蕾 · 奖杯侧面人像",
+      "author": "LucaFazPhoto",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-7.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "n13",
+      "dimensions": [
+        2235,
+        3353
+      ],
+      "title": "樊振东 · 2016 世乒赛挥拍",
+      "author": "Xiaoyu Tang",
+      "license": "CC BY-SA 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_WTTC2016_3.jpg",
+      "group": false,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "p18",
+      "dimensions": [
+        3654,
+        3061
+      ],
+      "title": "王景春 · 男演员人像",
+      "author": "Harald Krichel",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Wang_Jingchun-2121.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "p31",
+      "dimensions": [
+        2412,
+        2933
+      ],
+      "title": "姚晨 · 柏林电影节",
+      "author": "Elena Ternovaja",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Chen_Yao_at_Berlinale_2025.jpg",
+      "group": false,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "w01",
+      "dimensions": [
+        5392,
+        3592
+      ],
+      "title": "Wenjing Sui and Cong Han of China at the 2026 Winter Olympics by YantsImages 01.jpg",
+      "author": "YantsImages",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Wenjing_Sui_and_Cong_Han_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "w02",
+      "dimensions": [
+        4772,
+        3181
+      ],
+      "title": "Ma Long & teammates ATTC 2017.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC_2017.jpeg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "w03",
+      "dimensions": [
+        4215,
+        2810
+      ],
+      "title": "Ma Long & teammates ATTC2017 4.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC2017_4.jpeg",
+      "group": true,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "w09",
+      "dimensions": [
+        4836,
+        3224
+      ],
+      "title": "Ma Long & teammates WTTC2016 2.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_WTTC2016_2.jpeg",
+      "group": true,
+      "autoFaces": 3,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "w43",
+      "dimensions": [
+        3750,
+        2500
+      ],
+      "title": "Fang Bo Liu Guoliang WTTC2016.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Fang_Bo_Liu_Guoliang_WTTC2016.jpeg",
+      "group": true,
+      "autoFaces": 1,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    },
+    {
+      "id": "w45",
+      "dimensions": [
+        4687,
+        3125
+      ],
+      "title": "Xu Xin Liu Guoliang WTTC2016 3.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_Liu_Guoliang_WTTC2016_3.jpeg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "w46",
+      "dimensions": [
+        3472,
+        2315
+      ],
+      "title": "Zhang Jike Liu Guoliang ATTC2017 7.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Jike_Liu_Guoliang_ATTC2017_7.jpeg",
+      "group": true,
+      "autoFaces": 0,
+      "replayed": false,
+      "outsidePixels": 0,
+      "status": "conservative-skip"
+    },
+    {
+      "id": "w47",
+      "dimensions": [
+        4588,
+        3059
+      ],
+      "title": "China MNT WTTC2016 6.jpeg",
+      "author": "XIAOYU TANG",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:China_MNT_WTTC2016_6.jpeg",
+      "group": true,
+      "autoFaces": 4,
+      "replayed": true,
+      "outsidePixels": 0,
+      "status": "auto-reviewed"
+    }
+  ]
+}
