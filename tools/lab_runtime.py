@@ -54,7 +54,7 @@ def build(cache, output):
                     if name.name in {"pythonw.exe","python.cat","python313._pth"}:
                         continue
                 elif (name.parts[0] in ("numpy", "PIL", "cv2") and
-                      ("tests" in name.parts or name.suffix in (".pyi",".h",".hpp",".a",".lib") or
+                      ("tests" in name.parts or name.parts[:2] == ("numpy","testing") or name.suffix in (".pyi",".h",".hpp",".a",".lib") or
                        name.name.startswith("opencv_videoio_ffmpeg") or name.parts[:2]==("cv2","data") and name.suffix==".xml")):
                     continue
                 target = output / name
