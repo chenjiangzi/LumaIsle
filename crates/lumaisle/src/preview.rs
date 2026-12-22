@@ -387,7 +387,7 @@ impl EngineWorkerState {
             return Err("预览请求已过期".to_string());
         }
         let rendered = PreviewFrame::from_image_f(&shown);
-        if req.params.local_layers.iter().any(|l| l.shape.is_range() || l.shape==lumacore::local::Shape::DepthRange) {
+        if !req.params.local_layers.is_empty() {
             let input = engine.cached(lumacore::groups::LOCAL_ADJUSTMENTS - 1);
             let mut state = probe.shared.state.lock().unwrap_or_else(|e| e.into_inner());
             state.range_input = input.as_ref().map(|img| (key, Arc::downgrade(img)));

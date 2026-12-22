@@ -24,6 +24,7 @@ pub struct SessionPhoto {
     pub cube_name: String,
     pub rating: u8,
     pub variant:u32,
+    pub metadata:lumacore::xmp::Metadata,
     pub color_tag: Option<String>,
     pub framepick: Option<FramepickPhotoMeta>,
 }
@@ -46,7 +47,7 @@ impl Session {
                 "path": p.path.to_string_lossy(),
                 "raw":p.raw, "params": p.params, "crop": p.crop, "liquify": p.liquify,
                 "anchors": p.anchors, "cube_name": p.cube_name,
-                "variant":p.variant,"rating": p.rating, "color_tag": p.color_tag,
+                "metadata":p.metadata,"variant":p.variant,"rating": p.rating, "color_tag": p.color_tag,
                 "framepick": p.framepick,
             })).collect::<Vec<_>>(),
         })
@@ -74,6 +75,7 @@ impl Session {
                 anchors: field!(item, "anchors"),
                 cube_name: item.get("cube_name").and_then(Value::as_str).unwrap_or_default().to_string(),
                 variant:field!(item,"variant"),
+                metadata:field!(item,"metadata"),
                 rating: item.get("rating").and_then(Value::as_u64).unwrap_or(0).min(5) as u8,
                 color_tag: item.get("color_tag").and_then(Value::as_str).map(String::from),
                 framepick: field!(item, "framepick"),
@@ -124,6 +126,7 @@ mod tests {
                 anchors: None,
                 cube_name: "1.日系薄荷色.cube".to_string(),
                 variant:0,
+                metadata:Default::default(),
                 rating: 4,
                 color_tag: Some("green".to_string()),
                 framepick: None,

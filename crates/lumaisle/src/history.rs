@@ -24,6 +24,8 @@ pub struct EditSnapshot {
     pub label: String,
     pub params: Params,
     pub raw: lumacore::raw::Settings,
+    pub metadata:lumacore::xmp::Metadata,
+    pub curation:Option<(u8,Option<crate::gui::ColorTag>)>,
     pub crop: Crop,
     pub cube_name: String,
     pub cube_path: Option<std::path::PathBuf>,
@@ -38,7 +40,7 @@ impl EditSnapshot {
     /// Same edit state? `CubeLut` and `ImageF` have no `PartialEq`, so their handles are
     /// compared by pointer identity, which is what "did the edit change it" means here.
     pub fn same_as(&self, other: &EditSnapshot) -> bool {
-        self.raw == other.raw && self.params == other.params
+        self.metadata==other.metadata && self.raw == other.raw && self.params == other.params
             && self.crop == other.crop
             && self.cube_name == other.cube_name
             && self.cube_path == other.cube_path
@@ -140,17 +142,19 @@ impl EditHistory {
     }
 
     /// Steps back. `current` is the live state, which becomes the redo target.
-    pub fn undo(&mut self, current: EditSnapshot) -> Option<EditSnapshot> {
+    pub fn undo(&mut self, mut current: EditSnapshot) -> Option<EditSnapshot> {
         self.pending = None;
         let previous = self.undo.pop()?;
+        if previous.curation.is_none(){current.curation=None;}
         self.redo.push(current);
         Some(previous)
     }
 
     /// Steps forward again. `current` is the live state, which becomes the undo target.
-    pub fn redo(&mut self, current: EditSnapshot) -> Option<EditSnapshot> {
+    pub fn redo(&mut self, mut current: EditSnapshot) -> Option<EditSnapshot> {
         self.pending = None;
         let next = self.redo.pop()?;
+        if next.curation.is_none(){current.curation=None;}
         self.undo.push(current);
         Some(next)
     }
@@ -167,6 +171,7 @@ mod tests {
             label: label.to_string(),
             params,
             raw: Default::default(),
+            metadata:Default::default(),curation:None,
             crop: Crop::FULL,
             cube_name: String::new(),
             cube_path: None,

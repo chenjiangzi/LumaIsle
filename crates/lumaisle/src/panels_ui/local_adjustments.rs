@@ -270,6 +270,8 @@ impl App {
             ui.weak("选择区域后可调色、消除、换景、添加特效或导出透明抠图");
             return;
         }
+        if self.mask_organizer(ui,selection,index) {return;}
+        let layers=&self.photos[self.current].params.local_layers;
         let old_index = index;
         let mut remove = false;
         let mut next = layers[index].clone();
@@ -280,7 +282,7 @@ impl App {
                 .selected_text(format!("{} · {}", index + 1, label(&next)))
                 .show_ui(ui, |ui| {
                     for (i, layer) in layers.iter().enumerate() {
-                        let suffix = if layer.enabled { "" } else { "（关）" };
+                        let suffix = if layer.folder_hidden{"（组隐藏）"}else if layer.enabled { "" } else { "（关）" };
                         ui.selectable_value(&mut index, i, format!("{} · {}{suffix}", i + 1, label(layer)));
                     }
                 });
@@ -300,6 +302,7 @@ impl App {
             return;
         }
         ui.ctx().data_mut(|d| d.insert_temp(selection, index));
+        self.mask_statistics(ui,index);
         let mut duplicate=false;
         ui.horizontal(|ui|{
             ui.add(egui::TextEdit::singleline(&mut next.name).char_limit(32).desired_width((ui.available_width()-76.).max(75.)).hint_text(layer_name(&self.photos[self.current].params.local_layers[index])));

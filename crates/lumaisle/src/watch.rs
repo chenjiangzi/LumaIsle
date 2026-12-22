@@ -10,7 +10,7 @@ use eframe::egui;
 use crate::gui::App;
 use crate::theme;
 
-pub(crate) const PLAIN: &[&str] = &["jpg", "jpeg", "png", "tif", "tiff", "webp", "bmp", "psd", "psb"];
+pub(crate) const PLAIN: &[&str] = &["jpg", "jpeg", "png", "tif", "tiff", "webp", "bmp", "psd", "psb","hdr"];
 
 fn supported(path: &Path) -> bool {
     path.extension().and_then(|s| s.to_str()).is_some_and(|ext| PLAIN.iter().any(|p| ext.eq_ignore_ascii_case(p)))

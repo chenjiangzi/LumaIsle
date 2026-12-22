@@ -1,13 +1,26 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 人像精修、RAW 调色和可撤销的 AI 工具调用</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/development-114.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/development-115.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
-## 1.14 的三条修图路径
+## 1.15 主要变化
+
+| 要做的事 | 在哪里找 |
+| --- | --- |
+| 处理包围曝光、全景、HDR 全景，校正建筑线条 | 摄影 → 合成 |
+| 打开拾帧清单，批量校正曝光或肤色 | 顶栏「拾帧」与底片右键「组照匹配」 |
+| 留住发丝，检查局部肤色和曝光 | 色彩 → 局部调色、示波器与曝光警告 |
+| 编辑、交换 XMP 和署名信息，保存虚拟副本和相册 | 摄影 → XMP、目录、筛选 |
+| 对比 AI 降噪处理，选用输出锐化 | 设置 → 导出 |
+| 检查打印色域，导出多页 PDF | 摄影 → 软打样、排版 |
+
+[本版说明与已知限制](docs/development-115.md)　·　[可复现的本地回归](tools/verify_lab.py)　·　[公开人像和合照测试记录](docs/regression-115.json)
+
+## 三条人像修图路径
 
 - **按你喜欢的效果试修。** 在「AI 修图 → 本机人像」选择「自动」，程序会实际渲染自然、明透、质感三种风格，每种最多两档。可以逐人查看或跳过。盲选时点「选中并记住」才更新本机偏好，应用到照片还需单独确认。
 - **细修遮挡和碎发。** 在「人像 → 分人精修」按需保护手指、手掌、镜框和镜片。模型漏掉的饰品和手臂可以画入当前人物的「手绘保护区」。在「色彩 → 局部调色」用小范围的碎发选区处理细线，先放大看轮廓。
@@ -25,7 +38,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.14.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的模型、运行库与扩展文件夹。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.15.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
@@ -51,7 +64,7 @@
 
 [1.14 详细用法与边界](docs/development-114.md)　·　[拾帧协议和入口](docs/framepick.md)　·　[公开试片与测量数据](docs/regression-114.json)
 
-普通精修在 sRGB 工作空间处理。宽色域母版只使用 RAW 显影。DCP 提供部分三通道配置支持。全景、HDR 多张合成、完整的 XMP/ACR 互通和打印打样仍未提供。
+普通精修在 sRGB 工作空间处理。宽色域母版只使用 RAW 显影。DCP 提供部分三通道配置支持。多张合成、软打样和打印排版在摄影工具中处理。XMP 可交换常用调色和元数据，Adobe 专有蒙版和旧版本数据库之间的完整互通尚未验证。
 
 ## 光影与光线复查
 
@@ -117,7 +130,7 @@ python tools/verify_assistant.py target/release/LumaIsle.exe
 python tools/verify_framepick.py target/release/LumaIsle.exe
 ```
 
-模型和运行库未提交进 Git。可以把新编译的程序放入便携包根目录运行，或把包中的 `models`、`runtime`、`yunet.onnx` 和未配对的 `LumaIsleChrome` 放到程序旁。助手的离线验证脚本只用 Python 标准库，自建回环服务，运行时无需真实账号。人像与图层检查另需 Python 3.11+、Pillow 和 NumPy。把可执行文件路径换成自己的便携版位置，末尾可加本地照片。
+模型和运行库未提交进 Git。可以把新编译的程序放入便携包根目录运行，或把包中的 `models`、`runtime`、`lab`、`yunet.onnx` 和未配对的 `LumaIsleChrome` 放到程序旁。助手的离线验证脚本只用 Python 标准库，自建回环服务，运行时无需真实账号。人像与图层检查另需 Python 3.11+、Pillow 和 NumPy。把可执行文件路径换成自己的便携版位置，末尾可加本地照片。
 
 ```powershell
 python tools/verify_portrait.py .\LumaIsle.exe
@@ -125,14 +138,10 @@ python tools/verify_portrait.py .\LumaIsle.exe
 
 ## 验证范围
 
-<<<<<<< HEAD
-[1.11 实测](docs/lighting-112.md)记录了五官定向补光、人物/背景分光、参考光线匹配和光线复查，同时保留55套内置人像预设。[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
-=======
-[1.10 实测](docs/portrait-110.md)记录了55套内置人像预设、公开高分辨率样片回放和保留的本机生成功能。[1.8 实测](docs/portrait-18.md)包括人像选档、蒙版和图层权限。[1.7 测试记录](docs/validation.md)保留了 [199 个控件的像素结果](docs/control-checks.json) 和 [14 项模型任务](docs/model-checks.json)。[交互式对比文件](docs/lab/index.html)可在下载后离线打开。用户需要自己核实最终构图、肤色和选区。不同模型、网关版本和光照下，返回动作可能变化。
+[1.15 使用与验收](docs/development-115.md)涵盖合成、打印、相机显影、目录和文件交换。[1.14 显影与交付](docs/development-114.md)、[1.12 光线复查](docs/lighting-112.md)、[1.10 人像预设](docs/portrait-110.md)、[1.8 试修与图层](docs/portrait-18.md)和[早期工具验证](docs/validation.md)保留各版本当时的测量条件。[控件数据](docs/control-checks.json)和[模型任务](docs/model-checks.json)可与[本机对比页](docs/lab/index.html)一起查阅。
 
 ## 许可协议
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](./LICENSE)
 
 本项目原创源代码与文档采用 [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）发布。项目中引用的第三方算法、模型、数据与运行库保留其各自原有许可，详见 [第三方组件说明](THIRD_PARTY.md) 与 `crates/lumacore/licenses/`。
->>>>>>> origin/main

@@ -54,6 +54,8 @@ pub struct Project {
     pub framepick: Option<FramepickPhotoMeta>,
     #[serde(default,skip_serializing_if="zero_variant")]
     pub variant:u32,
+    #[serde(default,skip_serializing_if="crate::xmp::Metadata::empty")]
+    pub metadata:crate::xmp::Metadata,
 }
 
 /// 工程文件里记下的一个扩展包。
@@ -66,7 +68,7 @@ pub struct PackRef {
 
 impl Default for Project {
     fn default() -> Self {
-        Self { version: 1, raw:Default::default(), source: PathBuf::new(), working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None, variant:0 }
+        Self { version: 1, raw:Default::default(), source: PathBuf::new(), working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None, variant:0,metadata:Default::default() }
     }
 }
 

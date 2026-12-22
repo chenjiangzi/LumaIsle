@@ -171,6 +171,125 @@ fn shoulder(p: [f32; 3], strength: f32) -> [f32; 3] {
     p.map(|v| v * compressed / peak)
 }
 
+// Adjust camera levels before rawler subtracts black and normalises the mosaic.
+// Shifting each calibration entry preserves inter-channel differences.
+fn set_levels(
+    black: &mut rawler::rawimage::BlackLevel,
+    white: &mut rawler::rawimage::WhiteLevel,
+    black_offset: i16,
+    white_offset: i16,
+) -> Result<(), String> {
+    let mut b = black.clone();
+    let mut w = white.clone();
+    if b.levels.is_empty() || w.0.is_empty() {
+        return Err("无法获取相机的黑白电平".into());
+    }
+    for level in &mut b.levels {
+        let n = i64::from(level.n) + i64::from(black_offset) * i64::from(level.d);
+        if level.d == 0 || n < 0 || n > i64::from(u32::MAX) {
+            return Err("黑电平偏移后超出可用范围".into());
+        }
+        level.n = n as u32;
+    }
+    for level in &mut w.0 {
+        *level = level
+            .checked_add_signed(i32::from(white_offset))
+            .ok_or("白电平偏移后超出可用范围")?;
+    }
+    if b.as_bayer_array()
+        .iter()
+        .zip(w.as_bayer_array())
+        .any(|(black, white)| white <= *black + 1.)
+    {
+        return Err("白电平必须高于所有对应的黑电平".into());
+    }
+    *black = b;
+    *white = w;
+    Ok(())
+}
+
+fn linear_rgb(
+    plane: &[f32],
+    width: usize,
+    x: usize,
+    y: usize,
+    green_horizontal: usize,
+    channel: usize,
+) -> [f32; 3] {
+    let pos = y * width + x;
+    let west = if x > 0 { pos - 1 } else { pos + 1 };
+    let east = if x + 1 < width { pos + 1 } else { pos - 1 };
+    let north = if y > 0 {
+        -(width as isize)
+    } else {
+        width as isize
+    };
+    let south = if pos + width < plane.len() {
+        width as isize
+    } else {
+        -(width as isize)
+    };
+    let adjacent = |p: usize| {
+        (plane[p.wrapping_add_signed(north)] + plane[p.wrapping_add_signed(south)]) * 0.5
+    };
+    let mut result = [0.; 3];
+    let horizontal = (plane[west] + plane[east]) * 0.5;
+    let vertical = adjacent(pos);
+    if channel == 1 {
+        result[green_horizontal] = horizontal;
+        result[2 - green_horizontal] = vertical;
+    } else {
+        result[1] = (horizontal + vertical) * 0.5;
+        result[2 - channel] = (adjacent(west) + adjacent(east)) * 0.5;
+    }
+    result[channel] = plane[pos];
+    result
+}
+
+fn bilinear(raw: &RawImage) -> Result<Intermediate, String> {
+    let (RawPhotometricInterpretation::Cfa(cfg), RawImageData::Float(plane)) =
+        (&raw.photometric, &raw.data)
+    else {
+        return Err("双线性去马赛克需要已归一化的 Bayer 原片".into());
+    };
+    let (width, height) = (raw.width, raw.height);
+    let (x0, y0, w, h) = raw
+        .crop_area
+        .or(raw.active_area)
+        .map_or((0, 0, width, height), |area| {
+            (area.p.x, area.p.y, area.d.w, area.d.h)
+        });
+    if raw.fuji_rotation_width.is_some()
+        || width < 2
+        || height < 2
+        || w == 0
+        || h == 0
+        || x0.saturating_add(w) > width
+        || y0.saturating_add(h) > height
+        || width.checked_mul(height) != Some(plane.len())
+    {
+        return Err("当前传感器的裁切或旋转方式不支持双线性去马赛克".into());
+    }
+    let mut data = vec![[0.; 3]; w * h];
+    data.par_chunks_mut(w).enumerate().for_each(|(j, row)| {
+        let y = y0 + j;
+        for (i, p) in row.iter_mut().enumerate() {
+            let x = x0 + i;
+            *p = linear_rgb(
+                plane,
+                width,
+                x,
+                y,
+                cfg.cfa.color_at(y, x + 1),
+                cfg.cfa.color_at(y, x),
+            );
+        }
+    });
+    Ok(Intermediate::ThreeColor(
+        rawler::pixarray::Color2D::new_with(data, w, h),
+    ))
+}
+
 pub(crate) fn develop(
     raw: &mut RawImage,
     settings: &Settings,
@@ -186,11 +305,20 @@ pub(crate) fn develop(
     let mut pipe = RawDevelop::default();
     pipe.steps
         .retain(|s| !matches!(s, Step::Calibrate | Step::WhiteBalance | Step::SRgb));
-    if settings.denoise != 0 {
+    let calibrate_levels = settings.black_offset != 0 || settings.white_offset != 0;
+    if settings.denoise != 0 || settings.neural != 0 || calibrate_levels || settings.bilinear {
         if !matches!(&raw.photometric,RawPhotometricInterpretation::Cfa(cfg) if cfg.sensor==SensorType::Bayer && cfg.cfa.is_rgb())
             || raw.cpp != 1
         {
-            return Err("传感器降噪只适用于 RGB Bayer 原片，请将 RAW 降噪设为 0".into());
+            return Err("自定义去马赛克、感光电平与传感器降噪只适用于 RGB Bayer 原片".into());
+        }
+        if calibrate_levels {
+            set_levels(
+                &mut raw.blacklevel,
+                &mut raw.whitelevel,
+                settings.black_offset,
+                settings.white_offset,
+            )?;
         }
         raw.apply_scaling()
             .map_err(|e| format!("传感器黑白电平校正失败，{e}"))?;
@@ -201,15 +329,23 @@ pub(crate) fn develop(
         if raw.width.checked_mul(raw.height) != Some(plane.len()) {
             return Err("RAW 尺寸异常".into());
         }
-        bayer(plane, raw.width, raw.height, settings.denoise);
+        if settings.neural == 0 {
+            bayer(plane, raw.width, raw.height, settings.denoise);
+        }
     }
-    let Intermediate::ThreeColor(mut rgb) = pipe
-        .develop_intermediate(raw)
-        .map_err(|e| format!("RAW 去马赛克失败，{e}"))?
-    else {
+    let developed = if settings.bilinear {
+        bilinear(raw)?
+    } else {
+        pipe.develop_intermediate(raw)
+            .map_err(|e| format!("RAW 去马赛克失败，{e}"))?
+    };
+    let Intermediate::ThreeColor(mut rgb) = developed else {
         return Err("此配置目前支持三色传感器，请恢复相机默认显影".into());
     };
     let w = rgb.dim().w;
+    if settings.neural != 0 {
+        super::neural::process(raw, rgb.pixels_mut(), w, settings.neural)?;
+    }
     let gains = calibrate.gains;
     let ev = settings.exposure_ev.exp2();
     let t = settings.recovery as f32 * 0.01;
@@ -240,6 +376,37 @@ pub(crate) fn develop(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sensor_level_offsets_preserve_colour_and_reject_invalid_calibration() {
+        use rawler::rawimage::{BlackLevel, WhiteLevel};
+        let mut b = BlackLevel::new(&[15u32, 16, 17, 18], 2, 2, 1);
+        let mut w = WhiteLevel::new(vec![4095]);
+        set_levels(&mut b, &mut w, -3, 18).unwrap();
+        assert_eq!(b.as_bayer_array(), [12., 13., 14., 15.]);
+        assert_eq!(w.as_bayer_array(), [4113.; 4]);
+        let expected = (b.clone(), w.clone());
+        assert!(set_levels(&mut b, &mut w, -13, 1).is_err());
+        assert!(set_levels(&mut b, &mut w, 50, -4090).is_err());
+        assert_eq!((b, w), expected);
+    }
+    #[test]
+    fn bilinear_preserves_all_bayer_phases_at_odd_edges() {
+        let (w, h) = (7, 5);
+        for phase in 0..4 {
+            let channel = |x: usize, y: usize| ((x + phase) % 2) + ((y + phase / 2) % 2);
+            let raw = (0..w * h)
+                .map(|i| [0.1, 0.4, 0.9][channel(i % w, i / w)])
+                .collect::<Vec<_>>();
+            for y in 0..h {
+                for x in 0..w {
+                    assert_eq!(
+                        linear_rgb(&raw, w, x, y, channel(x + 1, y), channel(x, y)),
+                        [0.1, 0.4, 0.9]
+                    );
+                }
+            }
+        }
+    }
     #[test]
     fn raw_denoise_preserves_cfa_and_real_edges() {
         let mut src = (0..48 * 40)

@@ -28,6 +28,9 @@ pub const THUMB_EDGE: usize = 144;
 pub struct LoadedPhoto {
     pub path: PathBuf,
     pub framepick: Option<FramepickPhotoMeta>,
+    pub capture: lumacore::capture::Capture,
+    pub catalog: Option<Box<lumacore::project::Project>>,
+    pub catalog_lut:Option<Arc<lumacore::cube::CubeLut>>,
     /// Preview-resolution base image (long edge <= the preview edge). Never used for export.
     pub base: Arc<ImageF>,
     pub source_dims: (usize, usize),
@@ -43,11 +46,13 @@ pub enum LoadEvent {
     Failed { path: PathBuf, reason: String },
     Finished,
     ManifestFinished(String),
+    CatalogFinished(usize,usize),
 }
 
 enum Batch {
     Photos(Vec<PathBuf>),
     Manifest(PathBuf),
+    Catalog(Vec<lumacore::project::Project>),
 }
 
 /// Bounded LRU of full-size sources. At least one entry is always kept, so the active photo
@@ -175,6 +180,13 @@ impl PhotoLoader {
 
     /// Resolve paths on the same worker as decoding so large or disconnected
     /// albums do not block painting or reorder requests.
+    pub fn submit_catalog(&mut self,records:Vec<lumacore::project::Project>){
+        if let Some(tx)=&self.tx{
+            let _=tx.send(Batch::Catalog(records));
+        }
+        notify(&self.on_update);
+    }
+
     pub fn submit_manifest(&mut self, path: PathBuf) {
         if let Some(tx) = &self.tx {
             let _ = tx.send(Batch::Manifest(path));
@@ -250,6 +262,30 @@ fn loader_loop(
     while let Ok(batch) = rx.recv() {
         let paths = match batch {
             Batch::Photos(files) => files,
+            Batch::Catalog(records)=>{
+                let mut imported=0;
+                let n=records.len();
+                if let Ok(mut p)=progress.lock(){if p.0==p.1{*p=(0,0);}p.1+=n;}
+                for doc in records {
+                    if cancel.load(Ordering::Acquire){return;}
+                    let path=doc.source.clone();
+                    if let Ok(Ok(mut photo))=std::panic::catch_unwind(||{
+                        let lut=doc.cube.as_deref().map(lumacore::cube::CubeLut::load).transpose()?;
+                        let mut photo=load_one(&path)?;
+                        photo.catalog_lut=lut.map(Arc::new);
+                        Ok::<_,String>(photo)
+                    }){
+                        photo.catalog=Some(Box::new(doc));
+                        if tx.send(LoadEvent::Loaded(Box::new(photo))).is_err(){return;}
+                        imported+=1;
+                    }
+                    if let Ok(mut p)=progress.lock(){p.0+=1;}
+                    notify(&on_update);
+                }
+                if tx.send(LoadEvent::CatalogFinished(imported,n-imported)).is_err(){return;}
+                notify(&on_update);
+                continue;
+            }
             Batch::Manifest(file) => {
                 if cancel.load(Ordering::SeqCst) { return; }
                 let summary = import_manifest(&file, &tx, &progress, &cancel, &on_update)
@@ -352,8 +388,11 @@ pub fn prepare_photo(path: PathBuf, source: Arc<io::Source>) -> LoadedPhoto {
     let thumbnail = PreviewFrame::from_image_f(&base.fit_within(THUMB_EDGE));
     let is_raw = io::is_raw_path(&path);
     LoadedPhoto {
+        capture: lumacore::capture::Capture::read(&path),
         path,
         framepick: None,
+        catalog: None,
+        catalog_lut:None,
         base,
         source_dims: dims,
         thumbnail,

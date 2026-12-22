@@ -12,6 +12,11 @@ pub struct Settings {
     pub exposure_ev: f32,
     pub recovery: u8,
     pub denoise: u8,
+    pub neural: u8,
+    /// Signed offsets from camera levels, in original sensor code values.
+    pub black_offset: i16,
+    pub white_offset: i16,
+    pub bilinear: bool,
     pub dcp: Option<PathBuf>,
     /// Optional profile look table and tone curve, separate from calibration.
     pub look: bool,
@@ -26,8 +31,15 @@ impl Settings {
             || !(-5.0..=5.0).contains(&self.exposure_ev)
             || self.recovery > 100
             || self.denoise > 100
+            || self.neural > 100
         {
             return Err("RAW 参数超出范围".into());
+        }
+        if self.neural != 0 && self.denoise != 0 {
+            return Err("快速 RAW 降噪与 RawNIND 请只选一种".into());
+        }
+        if !(-512..=512).contains(&self.black_offset) || !(-8192..=8192).contains(&self.white_offset) {
+            return Err("感光黑白电平偏移超出范围".into());
         }
         if self.look && self.dcp.is_none() {
             return Err("请先选择 DCP 相机配置".into());
@@ -37,7 +49,19 @@ impl Settings {
 }
 
 #[cfg(feature = "raw")]
+mod neural;
+#[cfg(feature = "raw")]
 mod profile;
+pub fn neural_model() -> Option<PathBuf> {
+    #[cfg(feature = "ort")]
+    {
+        crate::onnx::find_model("LUMA_RAWNIND_MODEL", &["models/rawnind-bayer.onnx"], &[])
+    }
+    #[cfg(not(feature = "ort"))]
+    {
+        None
+    }
+}
 #[cfg(feature = "raw")]
 mod sensor;
 #[cfg(feature = "raw")]

@@ -41,6 +41,8 @@ pub struct FramepickItem {
     pub best: bool,
     pub pick_reason: Option<String>,
     pub ai: Option<FramepickAi>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub exif: Option<crate::capture::Capture>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -71,6 +73,8 @@ pub struct FramepickPhotoMeta {
     pub best: bool,
     pub pick_reason: Option<String>,
     pub ai: Option<FramepickAi>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub exif: Option<crate::capture::Capture>,
 }
 
 impl FramepickPhotoMeta {
@@ -85,6 +89,7 @@ impl FramepickPhotoMeta {
             best: item.best,
             pick_reason: item.pick_reason.clone(),
             ai: item.ai.clone(),
+            exif: item.exif.clone(),
         }
     }
 
@@ -323,6 +328,24 @@ mod tests {
         assert_eq!(m.items[0].ai.as_ref().unwrap().quality, 91);
         assert_eq!(m.items[0].pick_reason.as_deref(), Some("表情自然"));
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn capture_metadata_survives_manifest_and_project_roundtrip(){
+        let doc:FramepickManifest=serde_json::from_str(r#"{"schema_version":1,"source_app":"framepick","items":[{"best":true,"group":42,
+           "exif":{"taken_at_unix":1700000000,"iso":800,"exposure_s":0.004,"f_number":2.8,"camera":"DC-S5","focal_mm":28.0},
+           "ai":{"category":"portrait","reason":"逆光","exposure":"under","scene":"窗边","quality":83},"pick_reason":"清晰"}]}"#).unwrap();
+        let meta=FramepickPhotoMeta::from_item(&doc.items[0],Path::new("旅拍.framepick.json"));
+        let mut project=crate::project::Project::default();
+        project.framepick=Some(meta.clone());
+        let serialized=serde_json::to_vec(&project).unwrap();
+        let decoded:crate::project::Project=serde_json::from_slice(&serialized).unwrap();
+        let back=decoded.framepick.unwrap();
+        assert_eq!(back,meta);
+        assert!(back.best&&back.group==42);
+        assert!(back.exif.unwrap().capture_stops().is_some());
+        assert_eq!(back.ai.unwrap().scene,"窗边");
+        assert_eq!(back.pick_reason.as_deref(),Some("清晰"));
     }
 
     #[test]

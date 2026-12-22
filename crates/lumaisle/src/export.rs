@@ -58,6 +58,8 @@ impl BatchExport {
             export.quality=quality;
             export.keep_exif=false;
             export.super_resolution=false;
+            export.realplksr=false;
+            if export.output_sharpen!=io::OutputSharpen::Off {export.output_sharpen=io::OutputSharpen::Screen;}
             export.tiff_16_bit=false;
             export.long_edge=Some(edge);
             jobs.push(extra);

@@ -7,11 +7,13 @@ license-file.workspace = true
 description = "Local editing and rendering engine for LumaIsle"
 
 [dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 ab_glyph = "0.2"
 serde.workspace = true
 serde_json.workspace = true
+xml-rs = "0.8.29"
 moxcms.workspace = true
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp", "bmp"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff", "webp", "bmp", "hdr"] }
 jpeg-encoder = "0.7"
 rayon = "1"
 flate2 = "1"

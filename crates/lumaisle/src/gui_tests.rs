@@ -94,8 +94,11 @@
                 tiff_16_bit: false,
                 long_edge: None,
                 super_resolution: false,
+                realplksr:false,
                 deblur: 0,
                 ai_denoise: 0,
+                portrait_protect:false,
+                output_sharpen:Default::default(),
                 keep_exif: false,
                 color_space: lumacore::io::ColorSpace::Srgb,
                 watermark: None,
@@ -983,7 +986,7 @@
         params.exposure_c = 61.0;
         let session = crate::autosave::Session {
             photos: vec![crate::autosave::SessionPhoto {
-                raw:Default::default(),variant:0,
+                raw:Default::default(),variant:0,metadata:Default::default(),
                 path: app.photos[0].path.clone(),
                 params,
                 crop: Crop { x: 0.1, y: 0.1, w: 0.8, h: 0.8, ..Crop::FULL },
@@ -1043,7 +1046,7 @@
             &file,
             &crate::autosave::Session {
                 photos: vec![crate::autosave::SessionPhoto {
-                    raw:Default::default(),variant:0,
+                    raw:Default::default(),variant:0,metadata:Default::default(),
                     path: PathBuf::from("/mnt/c/x.jpg"),
                     params,
                     crop: Crop::FULL,
@@ -2808,6 +2811,49 @@
     }
 
     #[test]
+    fn follow_changes_one_control_only_and_disarms_on_selection_change(){
+        let mut app=app_with_two_photos();
+        app.current=0;
+        app.photos[1].params.sediao_c=22.;
+        app.selected.insert(app.photos[1].id);
+        app.set_sync_follow(true);
+        app.finish_sync_slider("exposure_c","曝光",35.);
+        app.finish_sync_slider("guided_filter_v","磨皮",75.);
+        assert_eq!(app.photos[1].params.exposure_c,35.);
+        assert_eq!(app.photos[1].params.sediao_c,22.);
+        assert_eq!(app.photos[1].params.get_f32("guided_filter_v"),0.);
+        app.selected.clear();
+        app.finish_sync_slider("exposure_c","曝光",50.);
+        assert!(app.auto_sync.is_none());
+        assert_eq!(app.photos[1].params.exposure_c,35.);
+        app.current=1;
+        app.do_undo();
+        assert_eq!(app.photos[1].params.exposure_c,0.);
+    }
+    #[test]
+    fn selective_white_balance_and_exposure_protect_each_other(){
+        let mut app=app_with_two_photos();
+        app.current=0;
+        app.photos[0].params.sewn_c=-24.;
+        app.photos[0].params.sediao_c=35.;
+        app.photos[0].params.exposure_c=17.;
+        app.photos[1].params.contrast_c=8.;
+        app.photos[1].params.exposure_c=5.;
+        app.photos[1].params.local_layers.push(Default::default());
+        app.selected.insert(app.photos[1].id);
+        app.sync_params_to_targets_scoped(250);
+        let p=&app.photos[1].params;
+        assert_eq!((p.sewn_c,p.sediao_c,p.exposure_c,p.contrast_c),(-24.,35.,5.,8.));
+        app.sync_params_to_targets_scoped(251);
+        let p=&app.photos[1].params;
+        assert_eq!((p.sewn_c,p.sediao_c,p.exposure_c,p.contrast_c),(-24.,35.,17.,8.));
+        assert_eq!(p.local_layers.len(),1);
+        app.current=1;
+        app.do_undo();
+        assert_eq!(app.photos[1].params.exposure_c,5.);
+    }
+
+    #[test]
     fn framepick_groups_are_scoped_to_the_list_and_preserve_local_edits() {
         use lumacore::framepick::FramepickPhotoMeta;
         let mut app = app_with_two_photos();
@@ -3069,4 +3115,29 @@
         let job=app.export_job(0,"depth.png".into()).unwrap();
         assert!(!job.options.params.local_layers[0].preview_depth);
         app.shutdown();
+    }
+
+    #[test]
+    #[ignore = "requires the packaged CPU models and a licensed portrait"]
+    fn noise_inspection_matches_pixels_from_full_export() {
+        let path=std::path::PathBuf::from(std::env::var_os("LUMAISLE_QA_PORTRAIT").unwrap());
+        let source=lumacore::io::load(&path).unwrap();
+        let mut opts=BatchOptions::default();
+        crate::runtime::ModelRegistry::global().apply_to(&mut opts);
+        opts.working_px=1440;
+        opts.params.exposure_c=6.;
+        opts.crop.flip_h=true;
+        opts.export.format=lumacore::io::Format::Png;
+        opts.export.ai_denoise=75;
+        opts.export.long_edge=Some(1319);
+        opts.export.portrait_protect=true;
+        let (before,after)=lumacore::batch::denoise_comparison(&source,&opts,[0.5,0.5],291).unwrap();
+        assert_ne!(before.to_u8(),after.to_u8());
+        let full=lumacore::batch::render(&source,&opts).unwrap();
+        let pixels=lumacore::io::decode(&full.bytes).unwrap().img;
+        let center=pixels.crop(pixels.w/2-145,pixels.h/2-145,291,291);
+        assert_eq!(center.to_u8(),after.to_u8());
+        opts.export.portrait_protect=false;
+        let (_,plain)=lumacore::batch::denoise_comparison(&source,&opts,[0.5,0.5],291).unwrap();
+        assert_ne!(after.to_u8(),plain.to_u8());
     }

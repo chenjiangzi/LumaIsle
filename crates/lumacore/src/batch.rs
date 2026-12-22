@@ -143,7 +143,7 @@ fn working_edge(w: usize, h: usize, working_px: u32, limit: Option<u32>) -> Resu
 
 // CLI exports consume freshly loaded images. Release the old full-resolution
 // buffer as soon as a crop, resize, or effect produces a replacement.
-fn render_cow(mut work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, options: &BatchOptions, reuse_owned_skin: bool) -> Result<Rendered, String> {
+fn prepare_work<'a>(mut work:Cow<'a,crate::image::ImageF>,options:&BatchOptions)->Result<Cow<'a,crate::image::ImageF>,String>{
     let aspect = work.w as f32 / work.h.max(1) as f32;
     if options.crop.fits(aspect) && !options.crop.is_identity() {
         work = Cow::Owned(options.crop.apply(&work));
@@ -152,6 +152,33 @@ fn render_cow(mut work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, opti
     if work.w.max(work.h) > max_working {
         work = Cow::Owned(work.fit_within(max_working));
     }
+    Ok(work)
+}
+fn render_before_output<'a>(work:Cow<'a,crate::image::ImageF>,options:&BatchOptions,reuse_owned_skin:bool)->Result<Cow<'a,crate::image::ImageF>,String>{
+    let processed = engine::process_cow(work, &options.params, &engine::Assets { cube: options.cube.clone(), texture_model: options.texture_model.clone(), hair_model: options.hair_model.clone(), facemesh_model: options.facemesh_model.clone(), bg_model: options.bg_model.clone(), reference: options.reference.clone() }, 1.0, &options.liquify, options.anchors.as_ref(), reuse_owned_skin)?;
+    let sized = match options.export.long_edge.map(|edge| edge.max(1) as usize) {
+        Some(edge) if processed.w.max(processed.h) > edge => Cow::Owned(processed.fit_within(edge)),
+        _ => processed,
+    };
+    Ok(sized)
+}
+
+pub fn denoise_comparison(source:&Source,options:&BatchOptions,center:[f32;2],edge:usize)->Result<(crate::image::ImageF,crate::image::ImageF),String>{
+    let work=prepare_work(Cow::Borrowed(&source.img),options)?;
+    let img=render_before_output(work,options,false)?;
+    let extent=|n:usize,c:f32|{
+        let size=edge.clamp(16,640).min(n);
+        let start=((c.clamp(0.,1.)*n as f32) as usize).saturating_sub(size/2).min(n-size);
+        (start,size)
+    };
+    let (x,w)=extent(img.w,center[0]);
+    let (y,h)=extent(img.h,center[1]);
+    let denoised=io::denoise::apply_region(&img,options.export.ai_denoise,options.export.portrait_protect,[x,y,w,h])?;
+    Ok((img.crop(x,y,w,h),denoised))
+}
+
+fn render_cow(work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, options: &BatchOptions, reuse_owned_skin: bool) -> Result<Rendered, String> {
+    let work=prepare_work(work,options)?;
     if let Some(target) = options.selection {
         if options.export.format != io::Format::Png {
             return Err("导出蒙版或透明抠图请选择 PNG 文件".into());
@@ -171,11 +198,7 @@ fn render_cow(mut work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, opti
     if options.export.format == io::Format::Psd {
         return layered_psd(work,options,reuse_owned_skin);
     }
-    let processed = engine::process_cow(work, &options.params, &engine::Assets { cube: options.cube.clone(), texture_model: options.texture_model.clone(), hair_model: options.hair_model.clone(), facemesh_model: options.facemesh_model.clone(), bg_model: options.bg_model.clone(), reference: options.reference.clone() }, 1.0, &options.liquify, options.anchors.as_ref(), reuse_owned_skin)?;
-    let sized = match options.export.long_edge.map(|edge| edge.max(1) as usize) {
-        Some(edge) if processed.w.max(processed.h) > edge => Cow::Owned(processed.fit_within(edge)),
-        _ => processed,
-    };
+    let sized=render_before_output(work,options,reuse_owned_skin)?;
     let exif = exif.map(io::upright_exif_segment);
     let (width, height) = io::enhance::dimensions(sized.w, sized.h, &options.export)?;
     let bytes = io::encode_cow(sized, &options.export, exif.as_deref())?;
@@ -225,7 +248,7 @@ fn layered_psd(work:Cow<'_,crate::image::ImageF>, o:&BatchOptions, reuse:bool) -
     let assets=engine::Assets{cube:o.cube.clone(),texture_model:o.texture_model.clone(),hair_model:o.hair_model.clone(),
         facemesh_model:o.facemesh_model.clone(),bg_model:o.bg_model.clone(),reference:o.reference.clone()};
     let mut frame=engine::process_cow(work,&p,&assets,1.,&o.liquify,o.anchors.as_ref(),reuse)?;
-    let post=o.export.watermark.is_some() || o.export.ai_denoise>0 || o.export.super_resolution || o.export.deblur>0 || frame.w.max(frame.h)>limit;
+    let post=o.export.watermark.is_some() || o.export.output_sharpen!=io::OutputSharpen::Off || o.export.ai_denoise>0 || o.export.super_resolution || o.export.deblur>0 || frame.w.max(frame.h)>limit;
     let edited=(!layers.is_empty() || post).then(||rgb(&frame));
     crate::layers::apply(&mut frame,&layers)?;
     if frame.w.max(frame.h)>limit {frame=Cow::Owned(frame.fit_within(limit));}
@@ -238,7 +261,7 @@ pub fn is_image(path: &Path) -> bool {
     crate::io::is_raw_path(path)
         || matches!(
             path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(),
-            Some("jpg" | "jpeg" | "jfif" | "png" | "tif" | "tiff" | "webp" | "bmp" | "psd" | "psb")
+            Some("jpg" | "jpeg" | "jfif" | "png" | "tif" | "tiff" | "webp" | "bmp" | "psd" | "psb" | "hdr")
         )
 }
 

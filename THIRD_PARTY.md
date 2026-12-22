@@ -40,3 +40,9 @@ Windows 构建依赖的版本和许可见发行包内 `licenses/Rust-components.
 ## 相机显影与色彩管理
 
 显影复用 [Rawler 0.8.0](https://github.com/dnglab/dnglab/tree/main/rawler) 的相机数据、黑白电平归一化、去马赛克、矩阵与白点转换。读写配置使用 [kamadak-exif](https://github.com/kamadak/exif-rs) 和 [moxcms](https://github.com/awxkee/moxcms)。Bayer 降噪、按相邻像素重建高光、三通道 DCP 校准、HSV 表插值和组照测量由光屿实现。验证用的 [RawTherapee 相机配置](https://github.com/RawTherapee/RawTherapee/tree/ed85e6628fdc7a7ef305cb8c32c7075f70111abf/rtdata/dcpprofiles) 未随本软件分发。用户按需选择自己持有的配置文件。
+
+## 摄影工具与选装模型
+
+- 光屿 1.15 使用 [CPython Windows embeddable](https://www.python.org/downloads/windows/)、[OpenCV](https://github.com/opencv/opencv)、[NumPy](https://github.com/numpy/numpy) 和 [Pillow](https://github.com/python-pillow/Pillow) 的公开二进制文件。版本、来源、文件大小与 SHA-256 固定在 [运行时清单](tools/lab-runtime.json)。相应通知保存在便携包的 `lab/LICENSE.txt`、`lab/cv2` 和 `lab/*.dist-info`。SQLite 用于本地目录，Little CMS 用于打样。
+- [xml-rs](https://github.com/netvl/xml-rs) 解析 XMP，[Chrono](https://github.com/chronotope/chrono) 进行拍摄时间运算。参考 [Adobe XMP 规范](https://developer.adobe.com/xmp/docs/)、[LightCraft 目录映射](https://github.com/storytold/lightcraft/blob/d3c346be05d374ff5a0dc8dc5492ad90442251d2/crates/engine/src/lightroom_catalog.rs) 与 [LUMIX Remote 接口](https://github.com/sapoepsilon/lumix-remote/blob/985977636202bdeff5acaea82444c914834b1e1f/server/app.py)。未捆绑其他修图程序、相机服务器或 Adobe 配置。
+- [选装模型安装器](tools/install_photo_models.py)从 [darktable-ai](https://github.com/darktable-org/darktable-ai/releases/tag/release-5.6.0) 提取指定权重。模型、包和文件分别核对摘要，分发版不含这两个权重。[RawNIND](https://github.com/darktable-org/darktable-ai/blob/26df71e4969bde11464eca52828a77d249e5bbe0/models/rawdenoise-nind/model.yaml) 由 Benoit Brummer 提供，上游标注 GPL-3.0。[RealPLKSR](https://github.com/darktable-org/darktable-ai/blob/26df71e4969bde11464eca52828a77d249e5bbe0/models/upscale-realplksr/model.yaml) 由 Dongheon Lee 等提出，上游标注 MIT。模型仍按各自的许可使用，不改用光屿源码许可。

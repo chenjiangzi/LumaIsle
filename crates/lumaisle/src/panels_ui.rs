@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 pub(crate) mod local_adjustments;
 mod local_pro;
+mod mask_organizer;
+pub(crate) mod mask_stats;
 mod people;
 pub(crate) mod portrait_light;
 pub(crate) mod light_review;
@@ -104,6 +106,14 @@ impl App {
         if outcome.drag_stopped {
             let now = photo.snapshot(label);
             photo.history.end_drag(&now);
+        }
+        if self.auto_sync.is_some()&&self.rail_tab==RailTab::Color{
+            if outcome.changed{self.sync_slider_draft=Some((key.to_string(),new_value));}
+            if outcome.discrete_change||outcome.drag_stopped{
+                if let Some((_,v))=self.sync_slider_draft.take().filter(|(k,_)|k==key){
+                    self.finish_sync_slider(key,label,v);
+                }
+            }
         }
     }
 
@@ -1391,6 +1401,16 @@ impl App {
         if query.is_empty() {
             let hist = self.photos.get(self.current).and_then(|p| p.histogram.as_ref());
             crate::histogram::show(ui, hist, &mut self.histogram_channels);
+        }
+        self.check_sync_follow();
+        if self.auto_sync.is_some()||!self.selected.is_empty(){
+            let count=self.selected.iter().filter(|&&id| self.photo().is_some_and(|p|p.id!=id)).count();
+            let mut follow=self.auto_sync.is_some();
+            if ui.add_enabled(count>0&&self.hidden_selected_count()==0,egui::Checkbox::new(&mut follow,format!("跟随调色 · 已选 {count} 张")))
+                .on_hover_text("只同步刚改动的基础调色、HSL、细节、光影和校准滑杆。切换照片或更改选择后停止，可逐张撤销。")
+                .on_disabled_hover_text("请用 Ctrl 多选目标照片，并排除隐藏项").changed(){
+                self.set_sync_follow(follow);
+            }
         }
         if query.is_empty() || "示波器 矢量 rgb 波形 裁切警告".contains(&query){
             if ui.checkbox(&mut self.scopes.open,"示波器与曝光警告").changed() {ui.ctx().request_repaint();}
@@ -3288,6 +3308,7 @@ impl App {
                 }
             });
             ui.add_space(5.0);
+            if ui.small_button("批量导入 XMP 预设…").clicked(){self.xmp_import_presets();}
             let mut apply_id: Option<String> = None;
             let mut remove_id: Option<String> = None;
             let mut hovered_user_id: Option<String> = None;
@@ -3328,14 +3349,22 @@ impl App {
                 if self.hover_preview.as_ref().map(|hp| hp.key.as_str()) == Some(key.as_str()) {
                     self.hover_preview_seen_this_frame = true;
                 } else if let Some(item) = self.user_presets.presets.iter().find(|p| p.id == uid).cloned() {
-                    self.note_hover_preview(key, item.name, item.params, None);
+                    let mut preview=item.params;
+                    if let (Some(sidecar),Some(p))=(item.sidecar.as_ref(),self.photo()){
+                        preview=p.params.clone();
+                        let _=sidecar.merge_tone(&mut preview,&mut p.raw.clone(),false);
+                    }
+                    self.note_hover_preview(key,item.name,preview,None);
                 }
             }
             if let Some(id) = apply_id {
                 self.clear_hover_preview();
                 if let Some(item) = self.user_presets.presets.iter().find(|p| p.id == id).cloned() {
                     self.active_portrait_preset = None;
-                    self.edit_current(&item.name, false, |p| p.params = item.params.clone());
+                    if let Some(edit)=&item.sidecar{
+                        if let Some(p)=self.photo_mut(){if let Err(e)=p.merge_xmp(edit,false){self.note(e);return;}}
+                        self.mark_autosave_dirty();
+                    }else{self.edit_current(&item.name, false, |p| p.params = item.params.clone());}
                     self.status = format!("已应用自定义预设「{}」", item.name);
                 }
             }
@@ -3389,17 +3418,32 @@ impl App {
         }
         ui.separator();
         ui.strong("导出画质增强");
+        if ui.button("摄影工具 · 合成 / 打样 / XMP…").clicked(){self.lab.open=true;self.show_settings_window=false;}
         ui.add(egui::Slider::new(&mut self.deblur, 0..=100).text("轻度去模糊"))
             .on_hover_text("通过亮度反卷积改善轻微柔焦。过高可能放大噪点，建议从 20 开始。");
         let denoise_available=lumacore::io::denoise::model_path().is_some();
         ui.add_enabled(denoise_available || self.ai_denoise>0,egui::Slider::new(&mut self.ai_denoise,0..=100).text("AI 降噪"))
             .on_disabled_hover_text("缺少 models/rt_ldr_small.onnx");
+        if denoise_available {self.noise_comparison(ui);}
         if self.ai_denoise>0 && !denoise_available {ui.colored_label(theme::current(ui.ctx()).status_err,"缺少 AI 降噪模型");}
         if self.ai_denoise>0 && denoise_available {ui.weak("在输出尺寸逐块降噪，保护细线与点光源。整张高分辨率照片可能耗时较长。");}
+        ui.horizontal_wrapped(|ui|{
+            use lumacore::io::OutputSharpen::*;
+            ui.label("输出锐化");
+            for v in [Off,Screen,Matte,Glossy]{ui.selectable_value(&mut self.output_sharpen,v,v.label());}
+        });
+        if self.output_sharpen!=lumacore::io::OutputSharpen::Off{
+            ui.small("缩放完成后锐化，保护高光与平滑区。额外网络版和小样使用屏幕模式。");
+        }
         let available = lumacore::io::enhance::model_path().is_some();
         ui.add_enabled(available || self.super_resolution,
             egui::Checkbox::new(&mut self.super_resolution, "2× 超分辨率"))
             .on_disabled_hover_text("缺少 models/super-resolution-10.onnx");
+        if self.super_resolution{
+            let full=lumacore::io::enhance::real_model().is_some();
+            ui.add_enabled(full||self.realplksr,egui::Checkbox::new(&mut self.realplksr,"精细模式 · RealPLKSR")).on_disabled_hover_text("缺少可选 RealPLKSR x2 权重");
+            if self.realplksr{ui.weak("精细模式逐块计算 RGB，CPU 处理大图耗时较长，建议先试小样。");}
+        }
         if self.super_resolution && !available {
             ui.colored_label(theme::current(ui.ctx()).status_err, "缺少超分辨率模型，请补齐或取消勾选");
         } else if self.super_resolution {

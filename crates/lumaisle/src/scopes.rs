@@ -15,7 +15,58 @@ pub(crate) struct Scopes {
     texture: Option<egui::TextureHandle>,
     overlay: Option<egui::TextureHandle>,
     counts: [f32; 2],
+    last: Option<std::sync::Arc<egui::ColorImage>>,
+    region: Option<Region>,
+    measured: Option<Region>,
 }
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Region {
+    center: [f32; 2],
+    size: u8,
+}
+impl Default for Region {
+    fn default() -> Self {
+        Self {
+            center: [0.5, 0.5],
+            size: 25,
+        }
+    }
+}
+impl Region {
+    fn bounds(self, [w, h]: [usize; 2]) -> [usize; 4] {
+        let span = |n: usize, v: f32| {
+            let s = (n * self.size as usize / 100).clamp(1, n);
+            let i = ((v * n as f32).round() as usize)
+                .saturating_sub(s / 2)
+                .min(n - s);
+            (i, s)
+        };
+        let (x, r) = span(w, self.center[0]);
+        let (y, b) = span(h, self.center[1]);
+        [x, y, r, b]
+    }
+    fn pixels(self, src: &egui::ColorImage) -> egui::ColorImage {
+        let [x, y, w, h] = self.bounds(src.size);
+        let mut pixels = Vec::with_capacity(w * h);
+        for line in src.pixels.chunks_exact(src.width()).skip(y).take(h) {
+            pixels.extend_from_slice(&line[x..x + w]);
+        }
+        egui::ColorImage {
+            size: [w, h],
+            pixels,
+        }
+    }
+    fn on(self, rect: Rect, dims: [usize; 2]) -> Rect {
+        let [x, y, w, h] = self.bounds(dims);
+        let dx = rect.width() / dims[0] as f32;
+        let dy = rect.height() / dims[1] as f32;
+        Rect::from_min_size(
+            rect.min + egui::vec2(x as f32 * dx, y as f32 * dy),
+            egui::vec2(w as f32 * dx, h as f32 * dy),
+        )
+    }
+}
+
 fn flags(c: Color32) -> (bool, bool) {
     (
         c.r().max(c.g()).max(c.b()) >= 254,
@@ -87,21 +138,38 @@ fn samples(p: &egui::ColorImage, mode: usize) -> (egui::ColorImage, [f32; 2]) {
 }
 
 impl Scopes {
-    pub fn set_panel(&mut self,panel:Option<&str>){
-        self.open=matches!(panel,Some("示波器"|"波形"|"分量"));
-        self.mode=match panel{Some("波形")=>2,Some("分量")=>3,_=>0};
+    pub fn set_panel(&mut self, panel: Option<&str>) {
+        self.open = matches!(panel, Some("示波器" | "波形" | "分量"));
+        self.mode = match panel {
+            Some("波形") => 2,
+            Some("分量") => 3,
+            _ => 0,
+        };
     }
     pub fn ingest(&mut self, ctx: &egui::Context, frame: RenderSpec, image: &egui::ColorImage) {
         self.overlay = None;
         if !self.open {
             self.texture = None;
             self.frame = None;
+            self.last = None;
             return;
         }
+        let shared = std::sync::Arc::new(image.clone());
+        self.last = Some(shared.clone());
+        self.frame = Some(frame);
+        self.refresh(ctx, &shared);
+    }
+    fn refresh(&mut self, ctx: &egui::Context, full: &egui::ColorImage) {
+        if full.width() == 0 || full.height() == 0 {
+            return;
+        }
+        let part = self.region.map(|region| region.pixels(full));
+        self.measured = self.region;
+        let image = part.as_ref().unwrap_or(full);
         let (pixels, counts) = samples(image, self.mode);
         self.counts = counts;
         self.texture = Some(ctx.load_texture("scopes", pixels, egui::TextureOptions::LINEAR));
-        self.frame = Some(frame);
+        self.overlay = None;
         if self.clipping {
             let mut mask = egui::ColorImage::new(image.size, Color32::TRANSPARENT);
             for (dst, src) in mask.pixels.iter_mut().zip(&image.pixels) {
@@ -116,7 +184,26 @@ impl Scopes {
         }
     }
     pub fn paint(&self, painter: &egui::Painter, target: Rect, spec: Option<RenderSpec>) {
-        if self.open && self.clipping && self.frame == spec {
+        if self.open && self.frame == spec && spec.is_some() {
+            let target = match (self.measured, self.last.as_ref()) {
+                (Some(r), Some(img)) => {
+                    let roi = r.on(target, img.size);
+                    painter.rect_stroke(
+                        roi,
+                        2.,
+                        Stroke::new(2.0_f32, Color32::from_black_alpha(136)),
+                        egui::StrokeKind::Outside,
+                    );
+                    painter.rect_stroke(
+                        roi,
+                        2.,
+                        Stroke::new(1.2_f32, Color32::WHITE),
+                        egui::StrokeKind::Inside,
+                    );
+                    roi
+                }
+                _ => target,
+            };
             if let Some(t) = &self.overlay {
                 painter.image(
                     t.id(),
@@ -183,15 +270,62 @@ impl App {
             return;
         }
         let spec = self.photo().and_then(|p| p.rendered_spec);
+        let miniature = self
+            .photo()
+            .and_then(|p| p.texture.as_ref())
+            .map(|t| (t.id(), t.size()));
         let panel = &mut self.scopes;
-        let old = (panel.mode, panel.clipping);
+        let old = (panel.mode, panel.clipping, panel.region);
         ui.horizontal_wrapped(|ui| {
             for (i, label) in ["矢量", "亮度", "RGB", "分量"].into_iter().enumerate() {
                 ui.selectable_value(&mut panel.mode, i, label);
             }
         });
+        ui.horizontal(|ui| {
+            let mut active = panel.region.is_some();
+            if ui
+                .checkbox(&mut active, "局部")
+                .on_hover_text("在缩略图上点击或拖动取样框，统计与警告仅限框内")
+                .changed()
+            {
+                panel.region = active.then(Region::default);
+            }
+            if let Some(region) = &mut panel.region {
+                ui.add(egui::Slider::new(&mut region.size, 3..=90).suffix("%"));
+            }
+        });
+        if let (Some(area), Some((id, dims))) = (&mut panel.region, miniature) {
+            let scale = (ui.available_width() / dims[0] as f32).min(125. / dims[1] as f32);
+            let (r, response) = ui.allocate_exact_size(
+                egui::vec2(dims[0] as f32 * scale, dims[1] as f32 * scale),
+                egui::Sense::click_and_drag(),
+            );
+            if let Some(pointer) = response
+                .interact_pointer_pos()
+                .filter(|_| response.clicked() || response.dragged())
+            {
+                let at = (pointer - r.min) / r.size();
+                area.center = [at.x.clamp(0., 1.), at.y.clamp(0., 1.)]
+            }
+            let pen = ui.painter_at(r);
+            pen.image(
+                id,
+                r,
+                Rect::from_min_max(Pos2::ZERO, egui::pos2(1., 1.)),
+                Color32::WHITE,
+            );
+            pen.rect_stroke(
+                area.on(r, dims),
+                2.,
+                Stroke::new(1.5_f32, Color32::WHITE),
+                egui::StrokeKind::Inside,
+            );
+        }
         if let Some(tex) = panel.texture.as_ref().filter(|_| panel.frame == spec) {
-            let width = ui.available_width().min(290.).min((ui.ctx().screen_rect().height()-392.).max(154.));
+            let width = ui
+                .available_width()
+                .min(290.)
+                .min((ui.ctx().screen_rect().height() - 392.).max(154.));
             let (r, _) = ui.allocate_exact_size(
                 Vec2::new(width, width * tex.size_vec2().y / tex.size_vec2().x),
                 egui::Sense::hover(),
@@ -219,10 +353,15 @@ impl App {
                     .on_hover_text("仅作色相参考。保留环境色和不同肤色的自然差异。");
             }
         });
-        if old != (panel.mode, panel.clipping) {
-            panel.frame = None;
-            panel.texture = None;
-            panel.overlay = None;
+        if old != (panel.mode, panel.clipping, panel.region) {
+            if let Some(image) = panel.last.clone().filter(|_| panel.frame == spec) {
+                panel.refresh(ui.ctx(), &image);
+                ui.ctx().request_repaint();
+            } else {
+                panel.frame = None;
+                panel.texture = None;
+                panel.overlay = None;
+            }
         }
         if spec.is_some() && panel.frame != spec {
             if let Some(p) = self.photos.get_mut(self.current) {
@@ -236,6 +375,20 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn region_clamps_at_image_edges_and_excludes_outside_highlights() {
+        let mut image = egui::ColorImage::new([8, 4], Color32::from_gray(126));
+        image.pixels[0] = Color32::WHITE;
+        let mut area = Region {
+            center: [1., 1.],
+            size: 50,
+        };
+        assert_eq!(area.bounds(image.size), [4, 2, 4, 2]);
+        assert_eq!(samples(&area.pixels(&image), 0).1, [0., 0.]);
+        area.center = [0., 0.];
+        assert_eq!(samples(&area.pixels(&image), 3).1, [12.5, 0.]);
+        assert_eq!(area.bounds([1, 1]), [0, 0, 1, 1]);
+    }
     #[test]
     fn scopes_report_black_white_and_neutral_vector() {
         let mut image = egui::ColorImage::new([3, 1], Color32::BLACK);

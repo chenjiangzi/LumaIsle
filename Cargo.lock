@@ -2340,14 +2340,14 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lumacore"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "ab_glyph",
+ "chrono",
  "flate2",
  "image",
  "jpeg-encoder",
  "kamadak-exif",
- "moxcms",
  "moxcms",
  "ort",
  "rawler",
@@ -2355,11 +2355,12 @@ dependencies = [
  "serde",
  "serde_json",
  "ureq",
+ "xml-rs",
 ]
 
 [[package]]
 name = "lumaisle"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "arboard",
  "base64",
@@ -2370,6 +2371,7 @@ dependencies = [
  "lumacore",
  "moxcms",
  "rfd",
+ "serde",
  "serde_json",
  "sha2",
  "ureq",

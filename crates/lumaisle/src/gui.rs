@@ -737,6 +737,7 @@ pub(crate) struct Photo {
     pub(crate) source_dims: (usize, usize),
     pub(crate) thumbnail: Option<crate::preview::PreviewFrame>,
     pub(crate) is_raw: bool,
+    pub(crate) capture: lumacore::capture::Capture,
     pub(crate) raw:lumacore::raw::Settings,
     pub(crate) developed:lumacore::raw::Settings,
     pub(crate) mem_source: Option<Arc<io::Source>>,
@@ -773,6 +774,7 @@ pub(crate) struct Photo {
     pub(crate) color_tag: Option<ColorTag>,
     pub(crate) framepick: Option<lumacore::framepick::FramepickPhotoMeta>,
     pub(crate) variant:u32,
+    pub(crate) metadata:lumacore::xmp::Metadata,
     pub(crate) detected_faces: Vec<DetectedFace>,
     pub(crate) active_face_idx: Option<usize>,
     pub(crate) faces_probed: bool,
@@ -813,10 +815,27 @@ impl Photo {
         crop
     }
 
+    pub(crate) fn shooting(&self)->lumacore::capture::Capture{
+        self.capture.clone().with_fallback(self.framepick.as_ref().and_then(|m|m.exif.as_ref()))
+    }
+
     pub(crate) fn from_loaded(id: PhotoId, loaded: crate::loader::LoadedPhoto) -> (Photo, Arc<io::Source>) {
-        let crate::loader::LoadedPhoto { path, base, source_dims, thumbnail, is_raw, cached_source, framepick } = loaded;
+        let crate::loader::LoadedPhoto { path, base, source_dims, thumbnail, is_raw, cached_source, framepick,catalog,catalog_lut,capture } = loaded;
         let mut photo = Photo::from_preview(id,path,is_raw,source_dims,Some(thumbnail),base);
+        photo.capture=capture;
         photo.framepick=framepick;
+        if let Some(doc)=catalog{
+            photo.params=doc.params;photo.crop=doc.crop;photo.raw=doc.raw;
+            photo.variant=doc.variant;photo.rating=doc.rating.min(5);
+            photo.color_tag=doc.color_tag.as_deref().and_then(ColorTag::from_key);
+            photo.metadata=doc.metadata;
+            photo.framepick=doc.framepick;
+            photo.liquify=doc.liquify;
+            photo.anchors=doc.anchors;
+            photo.cube_name=doc.cube.as_deref().and_then(Path::file_stem).unwrap_or_default().to_string_lossy().into_owned();
+            photo.cube_path=doc.cube;
+            photo.cube=catalog_lut;
+        }
         (photo,cached_source)
     }
 
@@ -828,6 +847,7 @@ impl Photo {
             thumbnail,
             is_raw,
             raw:Default::default(),
+            capture:Default::default(),
             developed:Default::default(),
             mem_source: None,
             base,
@@ -863,6 +883,7 @@ impl Photo {
             color_tag: None,
             framepick:None,
             variant:0,
+            metadata:Default::default(),
             detected_faces: Vec::new(),
             active_face_idx: None,
             faces_probed: false,
@@ -877,6 +898,8 @@ impl Photo {
         crate::history::EditSnapshot {
             label: label.to_string(),
             raw:self.raw.clone(),
+            metadata:self.metadata.clone(),
+            curation:None,
             params: self.params.clone(),
             crop: self.crop,
             cube_name: self.cube_name.clone(),
@@ -892,6 +915,8 @@ impl Photo {
     pub(crate) fn apply_snapshot(&mut self, snap: crate::history::EditSnapshot) {
         let crop_changed = snap.crop != self.crop;
         self.raw = snap.raw;
+        self.metadata=snap.metadata;
+        if let Some((rating,color_tag))=snap.curation{self.rating=rating;self.color_tag=color_tag;}
         self.params = snap.params;
         self.crop = snap.crop;
         self.cube_name = snap.cube_name;
@@ -913,7 +938,7 @@ impl Photo {
         if self.variant==0{String::new()}else{format!("-V{}",self.variant)}
     }
 
-    fn is_edited(&self) -> bool {
+    pub(crate) fn is_edited(&self) -> bool {
         !self.raw.neutral() || self.params != Params::default()
             || self.crop != Crop::FULL
             || !self.cube_name.is_empty()
@@ -1024,8 +1049,13 @@ pub(crate) struct App {
     pub(crate) color_space: lumacore::io::ColorSpace,
     pub(crate) long_edge: Option<u32>,
     pub(crate) super_resolution: bool,
+    pub(crate) realplksr:bool,
     pub(crate) deblur: u8,
     pub(crate) ai_denoise: u8,
+    pub(crate) portrait_protect:bool,
+    pub(crate) noise_proof:crate::noise_proof::Review,
+    pub(crate) mask_stats:crate::panels_ui::mask_stats::Meter,
+    pub(crate) output_sharpen:lumacore::io::OutputSharpen,
     pub(crate) log: Arc<Mutex<Vec<String>>>,
     pub(crate) auto_export: Option<PathBuf>,
     pub(crate) auto_screenshot: Option<PathBuf>,
@@ -1040,6 +1070,8 @@ pub(crate) struct App {
     pub(crate) repaint_ctx: Arc<OnceLock<egui::Context>>,
     brand_icon: Option<egui::TextureHandle>,
     pub(crate) raw_ui:crate::raw_ui::Development,
+    pub(crate) lab:crate::lab::Workbench,
+    pub(crate) sidecar:crate::sidecar::Panel,
     pub(crate) series:Option<crate::series::Review>,
     pub(crate) repair: crate::repair_ui::RepairTool,
     pub(crate) brush_mode: bool,
@@ -1090,6 +1122,9 @@ pub(crate) struct App {
     pub(crate) histogram_channels: HistogramChannels,
     pub(crate) scopes:crate::scopes::Scopes,
     pub(crate) film_filter: FilmFilter,
+    pub(crate) library:crate::library::Library,
+    pub(crate) auto_sync:Option<(PhotoId,std::collections::BTreeSet<PhotoId>)>,
+    pub(crate) sync_slider_draft:Option<(String,f32)>,
     pub(crate) film_sort: FilmSort,
     pub(crate) film_thumb_size: FilmThumbSize,
     pub(crate) culling: Option<crate::culling::Review>,
@@ -1246,8 +1281,13 @@ impl App {
             color_space: lumacore::io::ColorSpace::Srgb,
             long_edge: None,
             super_resolution: false,
+            realplksr:false,
             deblur: 0,
             ai_denoise: 0,
+            noise_proof: Default::default(),
+            mask_stats:Default::default(),
+            portrait_protect:false,
+                output_sharpen:Default::default(),
             log,
             auto_export: args.export.clone(),
             auto_screenshot: args.screenshot.clone(),
@@ -1262,6 +1302,8 @@ impl App {
             repaint_ctx,
             brand_icon: None,
             raw_ui:Default::default(),
+            lab:Default::default(),
+            sidecar:Default::default(),
             series:None,
             repair: crate::repair_ui::RepairTool::new(rail_tab == RailTab::Repair),
             brush_mode: false,
@@ -1321,6 +1363,9 @@ impl App {
             histogram_channels: HistogramChannels::default(),
             scopes:Default::default(),
             film_filter: FilmFilter::All,
+            library:Default::default(),
+            auto_sync:None,
+            sync_slider_draft:None,
             film_sort: FilmSort::ImportOrder,
             film_thumb_size: FilmThumbSize::Medium,
             culling: None,
@@ -1416,6 +1461,7 @@ impl App {
         };
         app.raw_ui.expand=args.panel.as_deref()==Some("RAW");
         app.scopes.set_panel(args.panel.as_deref());
+        app.lab.from_panel(args.panel.as_deref());
         if !app.catalog.problems.is_empty() || !app.catalog.conflicts.is_empty() {
             app.note(format!(
                 "扩展包：{} 条问题（运行 `LumaIsle packs` 看详情）",
@@ -1434,8 +1480,11 @@ impl App {
         if let Some(path) = &args.open {
             let id = app.alloc_photo_id();
             match Photo::open(id, path) {
-                Ok((photo, source)) => {
+                Ok((mut photo, source)) => {
                     app.note(format!("已打开 {}", path.display()));
+                    if args.params.is_none(){
+                        if let Err(e)=app.raw_ui.configure(&mut photo){app.note(e);}
+                    }
                     app.source_cache.insert(path.to_path_buf(), source);
                     app.photos.push(photo);
                 }
@@ -1868,12 +1917,15 @@ impl App {
     // Filmstrip filtering, ratings, color tags, selection, and sync
     // -----------------------------------------------------------------------
 
+    fn film_visible(&self,p:&Photo)->bool{
+        self.film_filter.matches(p.rating,p.color_tag)&&self.library.active.accepts(p)
+    }
     pub(crate) fn visible_indices(&self) -> Vec<usize> {
         let mut out: Vec<usize> = self
             .photos
             .iter()
             .enumerate()
-            .filter(|(_, p)| self.film_filter.matches(p.rating, p.color_tag))
+            .filter(|(_, p)| self.film_visible(p))
             .map(|(i, _)| i)
             .collect();
         match self.film_sort {
@@ -1901,7 +1953,7 @@ impl App {
     pub(crate) fn hidden_selected_count(&self) -> usize {
         self.photos
             .iter()
-            .filter(|p| self.selected.contains(&p.id) && !self.film_filter.matches(p.rating, p.color_tag))
+            .filter(|p| self.selected.contains(&p.id) && !self.film_visible(p))
             .count()
     }
 
@@ -1953,14 +2005,47 @@ impl App {
         self.reconcile_current_with_filter();
     }
 
-    fn reconcile_current_with_filter(&mut self) {
-        if self.photos.is_empty() || self.photo().is_some_and(|p| self.film_filter.matches(p.rating, p.color_tag)) {
+    pub(crate) fn reconcile_current_with_filter(&mut self) {
+        if self.photos.is_empty() || self.photo().is_some_and(|p| self.film_visible(p)) {
             return;
         }
         let next = self.visible_indices().first().copied().unwrap_or(NO_CURRENT_PHOTO);
         if next != self.current {
             let prev = (self.current < self.photos.len()).then_some(self.current);
             self.switch_to(next, prev);
+        }
+    }
+
+    pub(crate) fn set_sync_follow(&mut self,on:bool){
+        self.sync_slider_draft=None;
+        self.auto_sync=if on&&self.hidden_selected_count()==0{
+            self.photo().filter(|p|self.selected.iter().any(|s|*s!=p.id))
+                .map(|p|(p.id,self.selected.clone()))
+        }else{None};
+    }
+    pub(crate) fn check_sync_follow(&mut self){
+        if self.auto_sync.as_ref().is_some_and(|(src,set)|self.photo().is_none_or(|p|p.id!=*src)
+            ||&self.selected!=set||self.hidden_selected_count()!=0){
+            self.set_sync_follow(false);
+        }
+    }
+    pub(crate) fn finish_sync_slider(&mut self,key:&str,label:&str,value:f32){
+        self.check_sync_follow();
+        let Some((src,ids))=&self.auto_sync else{return};
+        if !matches!(lumacore::groups::group_of(key),Some(15|17|19|20|21)){return;}
+        let mut total=0;
+        for p in self.photos.iter_mut().filter(|p|p.id!=*src&&ids.contains(&p.id)){
+            let before=p.snapshot(&format!("跟随 · {label}"));
+            set_param(&mut p.params,key,value);
+            if p.params!=before.params{
+                p.history.push(before);
+                p.mark_recipe_dirty();
+                total+=1;
+            }
+        }
+        if total!=0{
+            self.status=format!("跟随调色 · {label} · {total} 张");
+            self.mark_autosave_dirty();
         }
     }
 
@@ -1984,7 +2069,11 @@ impl App {
         let mut changed=0;
         for photo in self.photos.iter_mut().filter(|p|targets.contains(&p.id)) {
             let before=photo.snapshot(label);
-            photo.params.sync_groups(&source,groups);
+            match groups{
+                [250]=>{photo.params.sewn_c=source.sewn_c;photo.params.sediao_c=source.sediao_c;}
+                [251]=>photo.params.exposure_c=source.exposure_c,
+                _=>photo.params.sync_groups(&source,groups),
+            }
             if groups.contains(&14) {
                 (photo.cube,photo.cube_name,photo.cube_path)=cube.clone();
             }
@@ -2184,8 +2273,7 @@ impl App {
         }
     }
 
-    pub(crate) fn save_project_to(&mut self, path: &Path) -> bool {
-        let Some(photo) = self.photos.get(self.current) else { return false };
+    pub(crate) fn project_snapshot(&self,photo:&Photo)->lumacore::project::Project {
         let mut project = lumacore::project::Project {
             version: 1,
             raw:photo.raw.clone(),
@@ -2201,20 +2289,30 @@ impl App {
             color_tag: photo.color_tag.map(|t| t.key().to_string()),
             framepick: photo.framepick.clone(),
             variant:photo.variant,
+            metadata:photo.metadata.clone(),
             export: ExportSettings {
                 format: self.format,
                 quality: self.quality,
                 tiff_16_bit: self.tiff16,
                 long_edge: self.long_edge,
                 super_resolution: self.super_resolution,
+                realplksr:self.realplksr,
                 deblur: self.deblur,
                 ai_denoise: self.ai_denoise,
+                portrait_protect:self.portrait_protect,
+                output_sharpen:self.output_sharpen,
                 keep_exif: self.keep_exif,
                 color_space: self.color_space,
                 watermark: self.watermark.snapshot(),
             },
         };
         project.record_packs(&self.catalog);
+        project
+    }
+
+    pub(crate) fn save_project_to(&mut self, path: &Path) -> bool {
+        let Some(photo) = self.photos.get(self.current) else { return false };
+        let project=self.project_snapshot(photo);
         match project.save(path) {
             Ok(()) => {
                 self.note(format!("工程已保存：{}", path.display()));
@@ -2229,7 +2327,7 @@ impl App {
 
     pub(crate) fn open_project_dialog(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("光屿工程 / 拾帧清单 / 参数 JSON", &["json"])
+            .add_filter("工程 · 拾帧清单 · XMP · 照片目录", &["json","xmp","acr","lrcat","lumalib"])
             .pick_file()
         {
             self.open_project_file(&path);
@@ -2237,6 +2335,8 @@ impl App {
     }
 
     pub(crate) fn open_project_file(&mut self, path: &Path) -> bool {
+        if path.extension().is_some_and(|e|e.eq_ignore_ascii_case("xmp")||e.eq_ignore_ascii_case("acr")){self.read_sidecar(path);return true;}
+        if path.extension().is_some_and(|e|e.eq_ignore_ascii_case("lrcat")||e.eq_ignore_ascii_case("lumalib")){self.open_lr_catalog(path.to_owned());return true;}
         if lumacore::framepick::is_manifest(path) { return self.open_framepick_manifest(path); }
         match self.apply_project_file(path, false, true) {
             Ok(()) => true,
@@ -2310,6 +2410,7 @@ impl App {
             photo.cube = cube;
             photo.cube_name = cube_name;
             photo.cube_path = project.cube;
+            photo.metadata=project.metadata;
             photo.rating = project.rating.min(5);
             photo.color_tag = project.color_tag.as_deref().and_then(ColorTag::from_key);
             if !project.source.as_os_str().is_empty() && project.framepick.is_some() &&
@@ -2320,7 +2421,8 @@ impl App {
             photo.mark_crop_dirty();
             photo.anchors = project.anchors;
             self.crop_before_edit = self.crop_overlay.then_some(photo.crop);
-            if !self.film_filter.matches(photo.rating, photo.color_tag) {
+            if !self.film_filter.matches(photo.rating, photo.color_tag)||!self.library.active.accepts(photo) {
+                self.library.active=Default::default();
                 self.film_filter = FilmFilter::All;
             }
             self.working_px = project.working_px;
@@ -2330,8 +2432,11 @@ impl App {
             self.keep_exif = project.export.keep_exif;
             self.long_edge = project.export.long_edge;
             self.super_resolution = project.export.super_resolution;
+            self.realplksr=project.export.realplksr;
             self.deblur = project.export.deblur.min(100);
             self.ai_denoise = project.export.ai_denoise.min(100);
+            self.portrait_protect=project.export.portrait_protect;
+            self.output_sharpen=project.export.output_sharpen;
             self.color_space = project.export.color_space;
             self.watermark = crate::watermark::Editor::from_project(project.export.watermark);
         }
@@ -2840,18 +2945,20 @@ impl App {
         for ev in self.loader.drain() {
             match ev {
                 crate::loader::LoadEvent::Loaded(loaded) => {
-                    let watched = loaded.framepick.is_none() && self.folder_watch.take(&loaded.path);
+                    let catalog=loaded.catalog.is_some();
+                    let watched = !catalog && loaded.framepick.is_none() && self.folder_watch.take(&loaded.path);
                     if watched && self.photos.iter().any(|p| p.path == loaded.path) {
                         continue;
                     }
                     let id = self.alloc_photo_id();
-                    let (photo, source) = Photo::from_loaded(id, *loaded);
-                    let from_list=photo.framepick.is_some();
+                    let (mut photo, source) = Photo::from_loaded(id, *loaded);
+                    let from_list=catalog||photo.framepick.is_some();
                     if from_list {
                         self.mark_autosave_dirty();
                         if !self.focused_import {
                             self.show_filmstrip=true;
                             self.film_filter=FilmFilter::All;
+                            self.library.active=Default::default();
                         }
                     }
                     self.source_cache.insert(photo.path.clone(), source);
@@ -2859,12 +2966,15 @@ impl App {
                     self.log_line(format!("已打开 {}", photo.path.display()));
                     self.status = format!("已导入 {}", photo.path.file_name().unwrap_or_default().to_string_lossy());
                     let saved = if from_list {None} else {self.take_restore(&photo.path)};
+                    if !catalog&&saved.is_none(){
+                        if let Err(err)=self.raw_ui.configure(&mut photo){self.note(err);}
+                    }
                     self.photos.push(photo);
                     let last = self.photos.len() - 1;
                     if let Some(saved) = saved {
                         self.restore_recipe(last, saved);
                     }
-                    let visible = self.film_filter.matches(self.photos[last].rating, self.photos[last].color_tag);
+                    let visible = self.film_visible(&self.photos[last]);
                     // Only focus the first visible arrival. Later files must not reset a user's zoom or selection.
                     if visible && ((!watched && !self.focused_import) || prev.is_none()) {
                         self.switch_to(last, prev);
@@ -2882,6 +2992,10 @@ impl App {
                     self.note(format!("打开失败：{}：{reason}", path.display()));
                 }
                 crate::loader::LoadEvent::Finished => self.focused_import = false,
+                crate::loader::LoadEvent::CatalogFinished(done,failed)=>{
+                    self.focused_import=false;
+                    self.note(format!("目录 · 已载入 {done} 张，原片或滤镜读取失败 {failed} 张"));
+                }
                 crate::loader::LoadEvent::ManifestFinished(summary) => {
                     self.focused_import = false;
                     self.pending_manifests = self.pending_manifests.saturating_sub(1);
@@ -2906,8 +3020,11 @@ impl App {
                 tiff_16_bit: self.tiff16,
                 long_edge: self.long_edge,
                 super_resolution: self.super_resolution,
+                realplksr:self.realplksr,
                 deblur: self.deblur,
                 ai_denoise: self.ai_denoise,
+                portrait_protect:self.portrait_protect,
+                output_sharpen:self.output_sharpen,
                 keep_exif: self.keep_exif,
                 color_space: self.color_space,
                 watermark: self.watermark.snapshot(),
@@ -3033,7 +3150,8 @@ impl App {
 
     fn step_history(&mut self, redo: bool) {
         let Some(photo) = self.photos.get_mut(self.current) else { return };
-        let current = photo.snapshot("当前状态");
+        let mut current = photo.snapshot("当前状态");
+        current.curation=Some((photo.rating,photo.color_tag));
         let target = if redo { photo.history.redo(current) } else { photo.history.undo(current) };
         match target {
             Some(snap) => {
@@ -3123,6 +3241,7 @@ impl App {
         copy.rating=p.rating;
         copy.color_tag=p.color_tag;
         copy.framepick=p.framepick.clone();
+        copy.capture=p.capture.clone();
         let prev=self.current;
         self.photos.push(copy);
         self.switch_to(self.photos.len()-1,Some(prev));
@@ -3159,6 +3278,7 @@ impl App {
     }
 
     pub(crate) fn switch_to(&mut self, next: usize, prev: Option<usize>) {
+        if prev!=Some(next){self.auto_sync=None;self.sync_slider_draft=None;}
         self.current = next;
         self.zoom = 1.0;
         self.pan = Vec2::ZERO;
@@ -3246,6 +3366,7 @@ impl App {
                 color_tag: p.color_tag.map(|t| t.key().to_string()),
                 framepick: p.framepick.clone(),
                 variant:p.variant,
+                metadata:p.metadata.clone(),
             });
         }
         session.photos.extend(self.restoring.iter().cloned());
@@ -3312,6 +3433,7 @@ impl App {
         photo.rating = saved.rating.min(5);
         photo.color_tag = saved.color_tag.as_deref().and_then(ColorTag::from_key);
         photo.variant=saved.variant;
+        photo.metadata=saved.metadata;
         if photo.framepick.is_none() { photo.framepick = saved.framepick; }
         photo.mark_crop_dirty();
         photo.anchors = saved.anchors;
@@ -3723,10 +3845,18 @@ impl App {
             // Filter dropdown (全部 / 未评分 / 1-5★ / 无色标 / 5 color tags)
             let mut next_filter = self.film_filter;
             egui::ComboBox::from_id_salt("filmstrip-filter")
-                .selected_text(self.film_filter.label())
+                .selected_text(if self.library.active.active(){"组合筛选".to_string()}else{self.film_filter.label()})
                 .width(86.0)
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut next_filter, FilmFilter::All, "全部图片");
+                    if ui.selectable_value(&mut next_filter, FilmFilter::All, "全部图片").clicked() {
+                        self.library.active=Default::default();
+                        self.reconcile_current_with_filter();
+                    }
+                    if ui.button("组合筛选与智能收藏…").clicked(){
+                        self.library.draft=self.library.active.clone();
+                        self.lab.from_panel(Some("智能收藏"));
+                        ui.close_menu();
+                    }
                     ui.separator();
                     ui.selectable_value(&mut next_filter, FilmFilter::Unrated, "未评分");
                     for s in 1..=5u8 {
@@ -3852,6 +3982,7 @@ impl App {
                         .color(pal.status_warn),
                 );
                 if ui.small_button("显示全部").clicked() {
+                    self.library.active=Default::default();
                     self.set_film_filter(FilmFilter::All);
                 }
             });
@@ -4027,6 +4158,7 @@ impl App {
                                 response.clone().on_hover_ui(|ui|{ui.set_max_width(320.);ui.label(meta.detail());});
                             }
                             response.context_menu(|ui| {
+                                if ui.button("摄影工具…").clicked(){self.lab.open=true;ui.close_menu();}
                                 if ui.button("创建虚拟副本").clicked(){
                                     ctx_act=Some(CtxAct::VirtualCopy(index));ui.close_menu();
                                 }
@@ -4109,7 +4241,7 @@ impl App {
                                         ui.close_menu();
                                     }
                                     ui.menu_button("同步选择项", |ui| {
-                                        for (scope,label) in [(0,"全部参数"),(15,"基础调色"),(16,"曲线"),(17,"HSL"),(18,"颜色分级"),(19,"细节"),(20,"光影效果"),(21,"相机校准"),(2,"皮肤"),(5,"面部精修"),(14,"滤镜")]{
+                                        for (scope,label) in [(0,"全部参数"),(15,"基础调色"),(250,"仅色温和色调"),(251,"仅曝光"),(16,"曲线"),(17,"HSL"),(18,"颜色分级"),(19,"细节"),(20,"光影效果"),(21,"相机校准"),(2,"皮肤"),(5,"面部精修"),(14,"滤镜")]{
                                             if ui.button(label).clicked(){ctx_act=Some(CtxAct::SyncFrom(index,scope));ui.close_menu();}
                                         }
                                     });
@@ -4978,7 +5110,7 @@ impl App {
     }
 
     fn canvas_top_context_pill(&mut self, ctx: &egui::Context, canvas_rect: Rect) {
-        if self.subscription.open || self.show_ai_controls {return;}
+        if self.subscription.open || self.show_ai_controls || self.lab.open {return;}
         if self.show_settings_window || self.show_task_center || self.save_preset_dialog.is_some() {
             return;
         }
@@ -5140,7 +5272,7 @@ impl App {
     }
 
     fn canvas_bottom_hud(&mut self, ctx: &egui::Context, canvas_rect: Rect) {
-        if self.subscription.open || self.show_ai_controls {return;}
+        if self.subscription.open || self.show_ai_controls || self.lab.open {return;}
         if self.show_settings_window || self.show_task_center || self.save_preset_dialog.is_some() {
             return;
         }
@@ -5342,7 +5474,11 @@ impl App {
                 .and_then(|e| e.to_str())
                 .map(|s| s.to_ascii_lowercase())
                 .unwrap_or_default();
-            if ext == "cube" {
+            if matches!(ext.as_str(),"xmp"|"acr"){
+                self.read_sidecar(&path);
+            } else if matches!(ext.as_str(),"lrcat"|"lumalib"){
+                self.open_lr_catalog(path);
+            } else if ext == "cube" {
                 self.load_cube_file(&path);
             } else if ext == "json" {
                 if !self.open_project_file(&path) {
@@ -5538,6 +5674,7 @@ impl App {
         self.handle_dropped_files(ctx);
         self.loader_poll();
         if !self.closing_after_auto_export { self.raw_tick(ctx); }
+        self.lab_tick(ctx);
         self.poll_studio(ctx);
         if let Some(rx)=self.psd_import.take() {
             match rx.try_recv() {
@@ -5564,7 +5701,7 @@ impl App {
         self.faces_poll();
         self.poll_meter(ctx);
         self.autosave_tick();
-        if self.series.is_none() && self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open && self.light_review.is_none() {
+        if !self.lab.open && self.series.is_none() && self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open && self.light_review.is_none() {
             self.handle_shortcuts(ctx);
         }
         self.preview_poll(ctx);
@@ -5640,6 +5777,9 @@ impl App {
                         self.save_project_dialog();
                     }
 
+                    if ctx.screen_rect().width()>=1110. && ui.button("摄影工具").on_hover_text("合成、打印、旁车、目录和联机拍摄").clicked() {
+                        self.lab.open=true;
+                    }
                     let (can_undo, can_redo, undo_label, redo_label) = self
                         .photo()
                         .map(|p| {
@@ -5832,10 +5972,13 @@ impl App {
                         }
                     }
 
-                    // Bottom-pinned quick tools: AI Magic + Save Preset
+                    // Leave room for every visible shortcut, including on small windows.
                     let avail = ui.available_height();
-                    ui.add_space((avail - 2.0 * 44.0 - theme::GAP).max(0.0));
-                    if widgets::rail_icon_button(ui, Icon::AiMagic, "AI", "打开/关闭 AI 指令栏", self.show_ai_controls).clicked() {
+                    let show_ai=avail>=3.*(44.+theme::GAP);
+                    let buttons=if show_ai{3.}else{2.};
+                    ui.add_space((avail-buttons*(44.+theme::GAP)).max(0.));
+                    if widgets::rail_icon_button(ui, Icon::FolderOpen, "摄影", "合成 · 打印 · 旁车 · 目录 · 联机", self.lab.open).clicked(){self.lab.open=!self.lab.open;}
+                    if show_ai && widgets::rail_icon_button(ui, Icon::AiMagic, "AI", "打开/关闭 AI 指令栏", self.show_ai_controls).clicked() {
                         self.show_ai_controls = !self.show_ai_controls;
                     }
                     if widgets::rail_icon_button(ui, Icon::SavePreset, "存预设", "保存当前参数为我的预设", self.save_preset_dialog.is_some()).clicked() {
@@ -5962,6 +6105,7 @@ impl App {
 
         // Finalize hover preview timer, schedule background preset thumbs & latest preview render
         self.series_window(ctx);
+        self.photo_lab(ctx);
         self.update_hover_preview_timer(ctx);
         self.preset_thumbs_schedule();
         self.preview_schedule();

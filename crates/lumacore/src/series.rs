@@ -208,6 +208,20 @@ impl Reading {
     }
 }
 
+// The basic exposure control multiplies gamma-encoded pixels by 2^(0.0095*x).
+// Convert a nominal linear-light stop to this slider, then re-measure the render.
+const SLIDER_PER_EV: f32 = 1. / (2.2 * 0.0095);
+pub fn effective_ev(
+    capture: &crate::capture::Capture,
+    settings: &BatchOptions,
+    raw: bool,
+) -> Option<f32> {
+    let ev = capture.capture_stops()?
+        + settings.params.exposure_c / SLIDER_PER_EV
+        + if raw { settings.raw.exposure_ev } else { 0. };
+    ev.is_finite().then_some(ev)
+}
+
 #[derive(Default)]
 pub struct Proposal {
     pub change: Match,
@@ -231,6 +245,54 @@ impl Reading {
         strength: u8,
     ) -> Result<Proposal, String> {
         let change = self.correction(standard, exposure, skin);
+        self.check_trial(standard, base, options, change, exposure, skin, strength)
+    }
+
+    /// EXIF matching is explicit. Missing values never fall back to visual
+    /// metering. Skin corrections can be requested independently.
+    pub fn camera_trial(
+        &self,
+        standard: &Self,
+        base: &ImageF,
+        options: &BatchOptions,
+        delta: Option<f32>,
+        skin: bool,
+        strength: u8,
+    ) -> Result<Proposal, String> {
+        let mut change = self.correction(standard, false, skin);
+        if let Some(stops) = delta.filter(|n| n.is_finite()) {
+            let slider = options.params.exposure_c;
+            change.exposure =
+                (slider + (stops * SLIDER_PER_EV).clamp(-75., 75.)).clamp(-100., 100.) - slider;
+            if change.exposure.abs() < 0.1 {
+                change.exposure = 0.;
+            }
+            if skin && self.skin.is_some() && standard.skin.is_some() {
+                change.skin_exposure = (change.skin_exposure - 0.38 * change.exposure)
+                    .clamp(-9., 9.)
+                    .round();
+            }
+        }
+        self.check_trial(
+            standard,
+            base,
+            options,
+            change,
+            delta.is_some(),
+            skin,
+            strength,
+        )
+    }
+    fn check_trial(
+        &self,
+        standard: &Self,
+        base: &ImageF,
+        options: &BatchOptions,
+        change: Match,
+        exposure: bool,
+        skin: bool,
+        strength: u8,
+    ) -> Result<Proposal, String> {
         if !change.active() || strength == 0 {
             return Ok(Proposal::default());
         }
@@ -271,6 +333,37 @@ impl Reading {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn metadata_match_includes_existing_edits_and_rechecks_actual_brightness() {
+        let cap = crate::capture::Capture {
+            iso: Some(400),
+            exposure_s: Some(0.004),
+            f_number: Some(4.),
+            ..Default::default()
+        };
+        let mut opt = BatchOptions::default();
+        let ev = effective_ev(&cap, &opt, false).unwrap();
+        opt.raw.exposure_ev = 1.;
+        opt.params.exposure_c = -SLIDER_PER_EV;
+        assert!((effective_ev(&cap, &opt, true).unwrap() - ev).abs() < 0.00001);
+        assert!((effective_ev(&cap, &opt, false).unwrap() - ev + 1.).abs() < 0.00001);
+        let opt = BatchOptions::default();
+        let src = ImageF::from_vec(64, 64, vec![0.3; 64 * 64 * 3]);
+        let from = Reading::rendered(&src, &opt, false).unwrap();
+        let target = gray(0.411);
+        for delta in [None, Some(-1.), Some(0.), Some(f32::NAN)] {
+            assert!(!from
+                .camera_trial(&target, &src, &opt, delta, false, 100)
+                .unwrap()
+                .change
+                .active());
+        }
+        let p = from
+            .camera_trial(&target, &src, &opt, Some(1.), false, 100)
+            .unwrap();
+        assert!((p.change.exposure - SLIDER_PER_EV).abs() < 0.1);
+        assert!(p.measured.unwrap().light > from.light);
+    }
     fn gray(y: f32) -> Reading {
         Reading::from_image(&ImageF::from_vec(12, 18, vec![y; 12 * 18 * 3]), false).unwrap()
     }

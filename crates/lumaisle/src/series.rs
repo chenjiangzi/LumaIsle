@@ -18,7 +18,7 @@ use std::{
     time::Duration,
 };
 
-type Input = (RenderSpec, String, Arc<ImageF>, BatchOptions);
+type Input = (RenderSpec, String, Arc<ImageF>, BatchOptions, Option<f32>);
 struct Row {
     spec: RenderSpec,
     label: String,
@@ -26,6 +26,7 @@ struct Row {
     proposal: Proposal,
     selected: bool,
     scene: usize,
+    camera_delta: Option<f32>,
 }
 pub(crate) struct Review {
     source: PhotoId,
@@ -35,6 +36,7 @@ pub(crate) struct Review {
     cancel: Arc<AtomicBool>,
     total: usize,
     light: bool,
+    camera: bool,
     skin: bool,
     strength: u8,
     similar: bool,
@@ -56,6 +58,7 @@ impl Review {
             cancel: Default::default(),
             total: 0,
             light: true,
+            camera: false,
             skin: false,
             strength: 75,
             similar: false,
@@ -76,11 +79,13 @@ impl Review {
         self.rx = Some(rx);
         let stop = self.cancel.clone();
         let skin = self.skin;
+        let camera = self.camera && self.light;
+        let standard_ev = inputs[0].4;
         let (light, strength) = (self.light, self.strength);
         std::thread::spawn(move || {
             let mut clusters: Vec<Reading> = Vec::new();
             let mut reference = None;
-            for (position, (spec, label, base, options)) in inputs.into_iter().enumerate() {
+            for (position, (spec, label, base, options, ev)) in inputs.into_iter().enumerate() {
                 if stop.load(Ordering::Acquire) {
                     return;
                 }
@@ -104,13 +109,19 @@ impl Review {
                     0
                 };
                 let mut proposal = Proposal::default();
+                let camera_delta = standard_ev.zip(ev).map(|(s, t)| s - t);
                 if position == 0 {
                     reference = reading.as_ref().ok().cloned();
                 } else if let (Some(standard), Ok(from)) = (&reference, &reading) {
                     if stop.load(Ordering::Relaxed) {
                         return;
                     }
-                    match from.trial(standard, &base, &options, light, skin, strength) {
+                    let trial = if camera {
+                        from.camera_trial(standard, &base, &options, camera_delta, skin, strength)
+                    } else {
+                        from.trial(standard, &base, &options, light, skin, strength)
+                    };
+                    match trial {
                         Ok(p) => proposal = p,
                         Err(e) => reading = Err(e),
                     }
@@ -124,6 +135,7 @@ impl Review {
                         proposal,
                         selected,
                         scene,
+                        camera_delta,
                     }))
                     .is_err()
                 {
@@ -218,11 +230,17 @@ impl App {
                 "{}{suffix}",
                 p.path.file_name().unwrap_or_default().to_string_lossy()
             );
+            let options = self.assistant_options_snapshot(p);
+            let ev = lumacore::series::effective_ev(&p.shooting(), &options, p.is_raw);
+            if review.camera && review.light && p.id == src.id && ev.is_none() {
+                return Err("标准照片缺少有效的光圈、快门或 ISO，请改用画面测光".into());
+            }
             data.push((
                 p.current_spec(self.working_px),
                 name,
                 p.base.clone(),
-                self.assistant_options_snapshot(p),
+                options,
+                ev,
             ));
         }
         Ok(data)
@@ -289,7 +307,7 @@ impl App {
         if busy {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
-        egui::Window::new("组照匹配").collapsible(false).resizable(true).default_width(565.).open(&mut open)
+        egui::Window::new("组照匹配").collapsible(false).resizable(true).default_width(655.).open(&mut open)
             .show(ctx,|ui|{
             let src=self.photos.iter().find(|p|p.id==review.source);
             let has_list=src.and_then(|p|p.framepick.as_ref()).is_some_and(|m|m.group>0);
@@ -297,7 +315,7 @@ impl App {
                 ui.strong(format!("标准照片   {}",p.path.file_name().unwrap_or_default().to_string_lossy()));
             }
             ui.add_enabled_ui(!busy,|ui|{
-                let old=(review.scope,review.skin,review.light,review.strength);
+                let old=(review.scope,review.skin,review.light,review.strength,review.camera);
                 ui.horizontal_wrapped(|ui|{
                     if has_list{ui.selectable_value(&mut review.scope,0,"拾帧同组");}
                     ui.selectable_value(&mut review.scope,1,"已选照片");
@@ -309,7 +327,16 @@ impl App {
                     ui.checkbox(&mut review.similar,"只看相似场景");
                     ui.add(egui::Slider::new(&mut review.strength,0..=100).text("力度"));
                 });
-                if old!=(review.scope,review.skin,review.light,review.strength){review.targets.clear();review.reference=None;review.error.clear();}
+                if review.light{
+                    ui.horizontal_wrapped(|ui|{
+                        ui.selectable_value(&mut review.camera,false,"画面测光");
+                        ui.selectable_value(&mut review.camera,true,"匹配拍摄总曝光");
+                    });
+                    if review.camera{
+                        ui.weak("根据光圈、快门、ISO 和已有曝光推算，每张最多约 1.6 EV。照片缺少拍摄参数时跳过曝光，仍可匹配肤色。");
+                    }
+                }
+                if old!=(review.scope,review.skin,review.light,review.strength,review.camera){review.targets.clear();review.reference=None;review.error.clear();}
                 if ui.add_enabled((review.skin||review.light)&&review.strength>0,egui::Button::new("分组、试修并复测")).clicked(){
                     match self.series_inputs(&review){
                         Ok(data)=>review.begin(data,ctx.clone()),
@@ -329,6 +356,9 @@ impl App {
                             ui.horizontal(|ui|{
                                 ui.add_enabled(row.proposal.change.active(),egui::Checkbox::new(&mut row.selected,format!("#{}",row.scene)));
                                 ui.add_sized([150.,20.],egui::Label::new(&row.label).truncate()).on_hover_text(&row.label);
+                                if review.light&&review.camera{
+                                    ui.small(row.camera_delta.map_or_else(||"缺 EXIF".into(),|e|format!("{e:+.2} EV"))).on_hover_text("相对标准照的理论补偿，实际值会受滑杆上限、力度与复测结果限制");
+                                }
                                 match &row.reading {
                                     Ok(r)=>{
                                         let m=&row.proposal.change;
@@ -398,6 +428,7 @@ mod tests {
                     measured: None,
                 },
                 scene: 1,
+                camera_delta: None,
             });
         }
         assert!(app.commit_series(&r).is_err());

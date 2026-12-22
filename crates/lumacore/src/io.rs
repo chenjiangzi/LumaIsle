@@ -16,6 +16,16 @@ pub mod enhance;
 pub mod denoise;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all="snake_case")]
+pub enum OutputSharpen { #[default] Off, Screen, Matte, Glossy }
+impl OutputSharpen{
+    fn disabled(&self)->bool{*self==Self::Off}
+    pub fn label(self)->&'static str {match self{
+        Self::Off=>"关闭",Self::Screen=>"屏幕",Self::Matte=>"哑光纸",Self::Glossy=>"光面纸",
+    }}
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Format {
     #[default]
@@ -85,10 +95,16 @@ pub struct ExportSettings {
     pub long_edge: Option<u32>,
     #[serde(skip_serializing_if = "sr_disabled")]
     pub super_resolution: bool,
+    #[serde(default,skip_serializing_if="sr_disabled")]
+    pub realplksr: bool,
     #[serde(skip_serializing_if = "no_deblur")]
     pub deblur: u8,
     #[serde(skip_serializing_if = "denoise_off")]
     pub ai_denoise: u8,
+    #[serde(default,skip_serializing_if="sr_disabled")]
+    pub portrait_protect:bool,
+    #[serde(default,skip_serializing_if="OutputSharpen::disabled")]
+    pub output_sharpen: OutputSharpen,
     /// Carry the EXIF of the source over to the JPEG
     pub keep_exif: bool,
     pub color_space: ColorSpace,
@@ -98,7 +114,7 @@ pub struct ExportSettings {
 
 impl Default for ExportSettings {
     fn default() -> Self {
-        Self { format: Format::Jpg, quality: 95, tiff_16_bit: false, long_edge: None, super_resolution: false, deblur: 0, ai_denoise: 0, keep_exif: true, color_space: ColorSpace::Srgb, watermark: None }
+        Self { format: Format::Jpg, quality: 95, tiff_16_bit: false, long_edge: None, super_resolution: false,realplksr:false, deblur: 0, ai_denoise: 0, portrait_protect:false,output_sharpen:OutputSharpen::Off, keep_exif: true, color_space: ColorSpace::Srgb, watermark: None }
     }
 }
 
@@ -295,6 +311,17 @@ fn to_image_f(d: DynamicImage) -> ImageF {
     use image::DynamicImage as D;
     let (w, h) = (d.width() as usize, d.height() as usize);
     match d {
+        D::ImageRgb32F(buf)=>{
+            // A Radiance file preserves values above reference white. Use a
+            // display shoulder on load without altering the HDR master.
+            let mut data=buf.into_raw();
+            for rgb in data.chunks_exact_mut(3){
+                let peak=rgb.iter().copied().fold(0.,f32::max);
+                let scale=if peak>0.65{(0.65+(peak-0.65)/(1.+(peak-0.65)/0.35))/peak}else{1.};
+                for x in rgb{*x=crate::color::linear_to_srgb((*x*scale).max(0.));}
+            }
+            ImageF::from_vec(w,h,data)
+        }
         D::ImageRgb8(buf) => ImageF::from_u8(w, h, buf.as_raw()),
         D::ImageRgba8(buf) => {
             let rgb: Vec<u8> = buf.pixels().flat_map(|p| over_white_u8([p[0], p[1], p[2]], p[3])).collect();
@@ -451,10 +478,14 @@ fn denoise_off(x: &u8) -> bool { *x == 0 }
 
 pub(crate) fn finish_frame<'a>(mut frame: std::borrow::Cow<'a, ImageF>, settings: &ExportSettings) -> Result<std::borrow::Cow<'a,ImageF>,String> {
     if settings.ai_denoise>0 {
-        frame=std::borrow::Cow::Owned(denoise::apply(frame.as_ref(),settings.ai_denoise)?);
+        let region=[0,0,frame.w,frame.h];
+        frame=std::borrow::Cow::Owned(denoise::apply_region(frame.as_ref(),settings.ai_denoise,settings.portrait_protect,region)?);
     }
     if settings.super_resolution || settings.deblur > 0 {
         frame = std::borrow::Cow::Owned(enhance::apply(frame, settings)?);
+    }
+    if !settings.output_sharpen.disabled(){
+        enhance::output_sharpen(frame.to_mut(),settings.output_sharpen);
     }
     if let Some(mark) = &settings.watermark {
         mark.apply(frame.to_mut())?;

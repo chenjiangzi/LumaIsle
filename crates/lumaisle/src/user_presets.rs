@@ -13,6 +13,7 @@ pub struct UserPreset {
     pub id: String,
     pub name: String,
     pub params: Params,
+    pub sidecar:Option<lumacore::xmp::Edit>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -43,7 +44,8 @@ impl UserPresetStore {
                     None => Params::default(),
                 };
                 if !id.is_empty() {
-                    presets.push(UserPreset { id, name, params });
+                    let sidecar=item.get("sidecar").filter(|v|!v.is_null()).map(|v|serde_json::from_value(v.clone())).transpose().map_err(|e|format!("XMP 预设格式错误，{e}"))?;
+                    presets.push(UserPreset { id, name, params,sidecar });
                 }
             }
         }
@@ -56,7 +58,7 @@ impl UserPresetStore {
             "presets": self.presets.iter().map(|p| serde_json::json!({
                 "id": p.id,
                 "name": p.name,
-                "params": p.params,
+                "params": p.params,"sidecar":p.sidecar,
             })).collect::<Vec<_>>(),
         });
         let text = serde_json::to_string_pretty(&json).map_err(|e| format!("序列化预设失败：{e}"))?;
@@ -78,7 +80,7 @@ impl UserPresetStore {
             }
             idx += 1;
         };
-        self.presets.push(UserPreset { id, name: final_name, params });
+        self.presets.push(UserPreset { id, name: final_name, params,sidecar:None });
         self.presets.last().expect("just pushed")
     }
 

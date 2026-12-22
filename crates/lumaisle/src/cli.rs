@@ -212,6 +212,81 @@ enum Command {
         #[command(flatten)] development:Development,
         #[arg(long,default_value="prophoto-rgb",value_parser=parse_space)] color_space: ColorSpace,
     },
+    /// 导出 Lightroom / Camera Raw XMP 旁车文件
+    XmpExport {
+        /// 写成不含照片元数据和裁切的 Camera Raw 预设
+        #[arg(long)] preset_name:Option<String>,
+        #[arg(short,long)] input:PathBuf,
+        #[arg(short,long)] output:Option<PathBuf>,
+        #[arg(long)] project:Option<PathBuf>,
+    },
+    /// 读取 XMP 旁车文件并生成可继续编辑的光屿工程
+    XmpImport {
+        #[arg(long)] project:Option<PathBuf>,
+        #[arg(short,long)] input:PathBuf,
+        #[arg(long)] xmp:Option<PathBuf>,
+        #[arg(short,long)] output:PathBuf,
+    },
+    /// 包围曝光合成。可输出线性 Radiance HDR，或映射后的 16 位 TIFF/PNG
+    HdrMerge {
+        #[arg(short,long)] output: PathBuf,
+        #[arg(long)] deghost: bool,
+        #[arg(long)] no_align:bool,
+        #[arg(long)] crop:bool,
+        #[arg(long,value_delimiter=',',allow_hyphen_values=true)] ev:Vec<f32>,
+        #[arg(long,default_value_t=65)] strength:u8,
+        #[arg(long,default_value_t=0)] long_edge:u32,
+        #[arg(required=true)] input: Vec<PathBuf>,
+    },
+    /// 平面、圆柱或球面全景。分组包围曝光用 --bracket 3
+    Panorama {
+        #[arg(short,long)] output:PathBuf,
+        #[arg(long,default_value="plane",value_parser=["plane","cylinder","sphere"])] projection:String,
+        #[arg(long,default_value_t=0.9)] focal:f32,
+        #[arg(long)] keep_edges:bool,
+        #[arg(long,default_value_t=0)] bracket:u8,
+        #[arg(long,default_value_t=0)] long_edge:u32,
+        #[arg(required=true)] input:Vec<PathBuf>
+    },
+    /// 从 ICC/ICM 配置生成左右软打样对照图
+    SoftProof{
+        #[arg(short,long)] input:PathBuf,
+        #[arg(short,long)] output:PathBuf,
+        #[arg(long)] icc:PathBuf,
+        #[arg(long)] gamut:bool,
+        #[arg(long)] perceptual:bool,
+        #[arg(long)] no_paper:bool,
+        #[arg(long)] project:Option<PathBuf>,
+    },
+    /// 排版为打印 PDF 或单页 JPG
+    PrintSheet{
+        #[arg(short,long)] output:PathBuf,
+        #[arg(long,default_value="a4")] sheet:String,
+        #[arg(long,default_value_t=2)] columns:u8,
+        #[arg(long,default_value_t=3)] rows:u8,
+        #[arg(long,default_value_t=8)] margin:u8,
+        #[arg(long,default_value_t=300)] dpi:u16,
+        #[arg(long)] landscape:bool,
+        #[arg(long)] fill:bool,
+        #[arg(long)] no_numbers:bool,
+        #[arg(long,default_value_t=35)] sharpen:u8,
+        #[arg(required=true)] input:Vec<PathBuf>
+    },
+    /// 检测照片水平线与垂直线，以可编辑的工程保存透视建议
+    Upright{#[arg(short,long)]input:PathBuf,#[arg(short,long)]output:PathBuf},
+    /// 将多个单图工程保存到新建的光屿 SQLite 目录，不复制照片
+    CatalogSave{
+        #[arg(short,long)] output:PathBuf,
+        #[arg(required=true)] projects:Vec<PathBuf>,
+    },
+    /// 只读扫描光屿或 Lightroom Classic 目录，可将本页记录导出到新的工程目录
+    CatalogImport{
+        #[arg(short,long)] input:PathBuf,
+        #[arg(long)] root:Option<PathBuf>,
+        #[arg(short,long)] output:Option<PathBuf>,
+        #[arg(long,default_value_t=0)] offset:usize,
+        #[arg(long,default_value_t=100,value_parser=clap::value_parser!(u16).range(1..=500))] limit:u16
+    },
     /// 列出内置 RAW 镜头库，支持按镜头名称或厂商筛选
     LensCatalog { query: Option<String> },
     /// 查看图片信息
@@ -291,6 +366,17 @@ pub struct GuiArgs {
 }
 
 use lumacore::io::ColorSpace;
+use lumacore::lab::{self,Action,Request};
+
+fn render_lab(input:Vec<PathBuf>,output:&Path,request:Request,project:Option<&Path>)->Result<String,String>{
+    let mut inputs:Vec<_>=input.into_iter().map(lab::Input::source).collect();
+    if let Some(path)=project{
+        inputs[0].options=prepare(&Common{project:Some(path.to_owned()),engine:"rust".into(),..Default::default()},None)?;
+    }
+    let result=lab::run(inputs,Some(output),&request,&false.into(),|_,_|{})?;
+    serde_json::to_string(&result).map_err(|e|e.to_string())
+}
+
 fn parse_space(name:&str)->Result<ColorSpace,String>{
     match name.to_ascii_lowercase().replace(['-','_',' '],"").as_str(){
         "srgb"=>Ok(ColorSpace::Srgb),"displayp3"|"p3"=>Ok(ColorSpace::DisplayP3),
@@ -311,6 +397,14 @@ struct Development {
     #[arg(long)] raw_recovery:Option<u8>,
     /// Bayer 去马赛克前降噪，0–100
     #[arg(long)] raw_denoise:Option<u8>,
+    /// RawNIND 感光域 AI 降噪与去马赛克，开启后代替快速 RAW 降噪
+    #[arg(long,conflicts_with="raw_denoise")] raw_ai_denoise:Option<u8>,
+    /// 感光黑电平相对机身标定的偏移，单位 DN
+    #[arg(long,allow_hyphen_values=true)] raw_black_offset:Option<i16>,
+    /// 感光白电平相对机身标定的偏移，单位 DN
+    #[arg(long,allow_hyphen_values=true)] raw_white_offset:Option<i16>,
+    /// 三色 Bayer 去马赛克，支持 ppg 或 bilinear
+    #[arg(long,value_parser=["ppg","bilinear"])] raw_demosaic:Option<String>,
     /// 与当前机型匹配的 DCP
     #[arg(long)] dcp:Option<PathBuf>,
     /// 同时启用 DCP 自带的风格表及曲线
@@ -322,7 +416,11 @@ impl Development{
         if let Some(v)=self.raw_kelvin{r.kelvin=v;}
         if let Some(v)=self.raw_tint{r.tint=v;}
         if let Some(v)=self.raw_recovery{r.recovery=v;}
-        if let Some(v)=self.raw_denoise{r.denoise=v;}
+        if let Some(v)=self.raw_black_offset{r.black_offset=v;}
+        if let Some(v)=self.raw_white_offset{r.white_offset=v;}
+        if let Some(v)=&self.raw_demosaic{r.bilinear=v=="bilinear";}
+        if let Some(v)=self.raw_denoise{r.denoise=v;r.neural=0;}
+        if let Some(v)=self.raw_ai_denoise{r.neural=v;r.denoise=0;}
         if let Some(path)=&self.dcp {r.dcp=Some(std::path::absolute(path).map_err(|e|e.to_string())?);}
         r.look|=self.dcp_look;
         r.validate()
@@ -369,12 +467,19 @@ struct Common {
     /// 本地超分辨率，按工作图放大至多 2 倍，长边上限优先
     #[arg(long)]
     super_resolution: bool,
+    /// 使用可选 RealPLKSR 2× 照片超分模型，优先于快速模式
+    #[arg(long)] realplksr:bool,
     /// 导出时轻度去模糊，0 关闭，100 最强
     #[arg(long, value_parser = clap::value_parser!(u8).range(0..=100))]
     deblur: Option<u8>,
     /// 导出时 AI 降噪，0 关闭，100 最强
     #[arg(long, value_parser = clap::value_parser!(u8).range(0..=100))]
     ai_denoise: Option<u8>,
+    /// AI 降噪时保护头发、眼眉与皮肤细节
+    #[arg(long)] portrait_protect:bool,
+    /// 缩放完成后，按屏幕、哑光纸或光面纸进行输出锐化
+    #[arg(long,value_parser=["off","screen","matte","glossy"])]
+    output_sharpen: Option<String>,
     /// 覆盖单个参数，如 --set exposure_c=10，可重复
     #[arg(long = "set", value_name = "NAME=VALUE", value_parser = parse_set)]
     set: Vec<(String, f32)>,
@@ -826,9 +931,16 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
             quality: common.quality.unwrap_or(project.export.quality),
             tiff_16_bit: common.tiff16 || project.export.tiff_16_bit,
             long_edge: common.long_edge.or(project.export.long_edge),
-            super_resolution: common.super_resolution || project.export.super_resolution,
+            super_resolution: common.super_resolution || common.realplksr || project.export.super_resolution,
+            realplksr:common.realplksr || project.export.realplksr && !common.super_resolution,
             deblur: common.deblur.unwrap_or(project.export.deblur),
             ai_denoise: common.ai_denoise.unwrap_or(project.export.ai_denoise),
+            portrait_protect:common.portrait_protect||project.export.portrait_protect,
+            output_sharpen:match common.output_sharpen.as_deref(){
+                Some("off")=>io::OutputSharpen::Off,Some("screen")=>io::OutputSharpen::Screen,
+                Some("matte")=>io::OutputSharpen::Matte,Some("glossy")=>io::OutputSharpen::Glossy,
+                _=>project.export.output_sharpen,
+            },
             keep_exif: !common.drop_exif && project.export.keep_exif,
             color_space: common.color_space.unwrap_or(project.export.color_space),
             watermark: project.export.watermark.clone(),
@@ -983,8 +1095,10 @@ fn batch_cmd(a: BatchArgs) -> Result<String, String> {
 fn info(path: &Path) -> Result<String, String> {
     let source = io::load(path)?;
     let format = source.format.map(|f| format!("{f:?}")).unwrap_or_else(|| "?".into());
+    let shot=lumacore::capture::Capture::read(path).description();
+    let suffix=if shot.is_empty(){String::new()}else{format!("\n{shot}")};
     Ok(format!(
-        "{}：{}×{}（{:.1} 百万像素），{}，EXIF 方向 {}，EXIF {}",
+        "{}：{}×{}（{:.1} 百万像素），{}，EXIF 方向 {}，EXIF {}{suffix}",
         path.display(),
         source.img.w,
         source.img.h,
@@ -1914,6 +2028,63 @@ pub fn run() -> ExitCode {
             let bytes=io::raw_master(&input,&raw,color_space)?;
             let saved=batch::write_new_output(&output,&bytes)?;
             Ok(format!("已导出 16 位 {} 母版 {}",color_space.label(),saved.display()))
+        })()),
+        Some(Command::XmpExport{input,output,project,preset_name})=>finish((||{
+            let mut source=project.as_deref().map(Project::load_for_render).transpose()?.map(|v|v.0).unwrap_or_default();
+            source.source=std::path::absolute(&input).map_err(|e|e.to_string())?;
+            let sidecar=output.unwrap_or_else(||lumacore::xmp::for_copy(&input,source.variant));
+            let saved=lumacore::xmp::write(&sidecar,&source,preset_name.as_deref())?;
+            Ok(format!("已导出 XMP · {}",saved.display()))
+        })()),
+        Some(Command::XmpImport{input,xmp,output,project})=>finish((||{
+            if !output.extension().is_some_and(|s|s.eq_ignore_ascii_case("json"))||lumacore::framepick::is_manifest(&output){return Err("请选择新的光屿工程 .json 文件名".into());}
+            let sidecar=xmp.unwrap_or_else(||lumacore::xmp::sidecar_path(&input));
+            let edit=lumacore::xmp::read(&sidecar)?;
+            let mut doc=project.as_deref().map(Project::load_for_render).transpose()?.map(|p|p.0).unwrap_or_default();
+            doc.source=std::path::absolute(&input).map_err(|e|e.to_string())?;
+            edit.apply(&mut doc,true)?;
+            let saved=batch::write_new_output(&output,doc.to_json()?.as_bytes())?;
+            Ok(format!("已生成光屿工程 · {}，未映射 {} 个字段",saved.display(),edit.ignored.len()))
+        })()),
+        Some(Command::HdrMerge{output,deghost,no_align,crop,ev,strength,long_edge,input})=>finish(render_lab(input,&output,
+            Request{kind:Action::Hdr,align:!no_align,deghost:if deghost{65}else{0},crop,strength,ev,long_edge,..Default::default()},None)),
+        Some(Command::Panorama{output,projection,focal,keep_edges,bracket,long_edge,input})=>finish(render_lab(input,&output,
+            Request{kind:if bracket>0{Action::HdrPano}else{Action::Pano},projection,focal,crop:!keep_edges,bracket,long_edge,..Default::default()},None)),
+        Some(Command::SoftProof{input,output,icc,gamut,perceptual,no_paper,project})=>finish(render_lab(vec![input],&output,
+            Request{kind:Action::Proof,icc:Some(icc),relative:!perceptual,gamut,paper:!no_paper,..Default::default()},project.as_deref())),
+        Some(Command::PrintSheet{input,output,sheet,columns,rows,landscape,fill,no_numbers,dpi,margin,sharpen})=>finish(render_lab(input,&output,
+            Request{kind:Action::Print,sheet,columns,rows,landscape,fill,numbers:!no_numbers,dpi,margin,sharpen,..Default::default()},None)),
+        Some(Command::Upright{input,output})=>finish((||{
+            if !output.extension().is_some_and(|s|s.eq_ignore_ascii_case("json"))||lumacore::framepick::is_manifest(&output){return Err("请选择光屿工程 .json".into());}
+            let mut p=Project::new(std::path::absolute(&input).map_err(|e|e.to_string())?);
+            let r=lab::run(vec![lab::Input::source(input)],None,&Request{kind:Action::Perspective,..Default::default()},&false.into(),|_,_|{})?;
+            p.crop.geometry[1]=r.result["vertical"].as_f64().unwrap_or(0.)as f32;
+            p.crop.geometry[2]=r.result["angle"].as_f64().unwrap_or(0.)as f32;
+            let saved=batch::write_new_output(&output,p.to_json()?.as_bytes())?;
+            Ok(serde_json::json!({"result":r.result,"project":saved}).to_string())
+        })()),
+        Some(Command::CatalogSave{output,projects})=>finish((||{
+            let mut records=Vec::new();
+            for file in projects{
+                let (mut doc,params)=Project::load_for_render(&file)?;
+                if params||doc.source.as_os_str().is_empty(){return Err("请选择带有原片路径的单图工程".into())}
+                doc.source=std::path::absolute(&doc.source).map_err(|e|e.to_string())?;
+                records.push(doc);
+            }
+            let name=lab::save_collection(&records,&output,&false.into())?;
+            Ok(serde_json::json!({"photos":records.len(),"output":name}).to_string())
+        })()),
+        Some(Command::CatalogImport{input,root,output,offset,limit})=>finish((||{
+            let data=lab::catalog(&input,root.as_deref(),offset,limit as usize,&false.into())?;
+            if let Some(dir)=output{
+                std::fs::create_dir(&dir).map_err(|e|format!("选择一个尚未使用的工程目录，{e}"))?;
+                for (i,doc) in data.projects.iter().enumerate(){
+                    let name=doc.source.file_stem().unwrap_or_default().to_string_lossy();
+                    let file=dir.join(format!("{:06}-{name}.lumaisle.json",offset+i+1));
+                    batch::write_new_output(&file,doc.to_json()?.as_bytes())?;
+                }
+            }
+            serde_json::to_string(&data).map_err(|e|e.to_string())
         })()),
         Some(Command::LensCatalog { query }) => {
             let q = query.unwrap_or_default().to_lowercase();

@@ -45,7 +45,7 @@ fn html(album: &[Proof<'_>]) -> Result<String, String> {
         let name = photo.name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
         let key = &photo.key;
         page.push_str(&format!(
-            r#"<label><img loading="lazy" src="{url}" alt="照片 {0}"><span><input type="checkbox" value="{key}">{0} · {name}</span></label>"#,
+            r#"<label><img loading="lazy" src="{url}" alt="照片 {0}"><span><input type="checkbox" value="{key}">{0} · {name}</span><textarea rows="2" maxlength="500" placeholder="给摄影师的意见" aria-label="照片 {0} 的修改意见"></textarea></label>"#,
             i + 1
         ));
     }
@@ -53,7 +53,7 @@ fn html(album: &[Proof<'_>]) -> Result<String, String> {
     Ok(page)
 }
 
-fn read_picks(album: &[Proof<'_>], bytes: &[u8]) -> Result<BTreeSet<PhotoId>, String> {
+fn read_picks(album: &[Proof<'_>], bytes: &[u8]) -> Result<(BTreeSet<PhotoId>,BTreeMap<PhotoId,String>), String> {
     const MISMATCH: &str = "选片册不匹配，请恢复导出时的可见照片和筛选条件";
     let doc: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| "选片清单格式错误")?;
     if doc["format"] != "lumaisle-picks-1" {
@@ -76,7 +76,16 @@ fn read_picks(album: &[Proof<'_>], bytes: &[u8]) -> Result<BTreeSet<PhotoId>, St
     if result.is_empty() {
         return Err("清单未包含已选照片，未更改当前选择".into());
     }
-    Ok(result)
+    let mut comments=BTreeMap::new();
+    if let Some(values)=doc.get("comments"){
+        for(key,text)in values.as_object().ok_or("选片意见格式错误")?{
+            let id=ids.get(key.as_str()).filter(|id|result.contains(id)).ok_or(MISMATCH)?;
+            let text=text.as_str().ok_or("客户意见须为文字")?.trim();
+            if text.chars().count()>500||text.contains('\0'){return Err("客户意见过长或含无效字符".into());}
+            if !text.is_empty(){comments.insert(*id,text.to_owned());}
+        }
+    }
+    Ok((result,comments))
 }
 
 impl App {
@@ -85,7 +94,11 @@ impl App {
         let mut seen = BTreeSet::new();
         for index in self.visible_indices() {
             let p = &self.photos[index];
-            let entry = Proof::new(p.id, &p.path, p.source_dims, p.thumbnail.as_ref().ok_or("部分照片缺少缩略图")?)?;
+            let mut entry = Proof::new(p.id, &p.path, p.source_dims, p.thumbnail.as_ref().ok_or("部分照片缺少缩略图")?)?;
+            if p.variant>0{
+                entry.key.push_str(&format!("-v{}",p.variant));
+                entry.name.push_str(&format!(" · 副本 {}",p.variant));
+            }
             if !seen.insert(entry.key.clone()) {
                 return Err("存在相同来源的重复照片，请先移除重复项".into());
             }
@@ -105,10 +118,18 @@ impl App {
 
     fn restore_picks(&mut self, path: &Path) -> Result<String, String> {
         let bytes = std::fs::read(path).map_err(|e| format!("无法读取选片清单：{e}"))?;
-        let picks = read_picks(&self.proofs()?, &bytes)?;
+        let (picks,comments) = read_picks(&self.proofs()?, &bytes)?;
+        let count=comments.len();
+        for photo in &mut self.photos{
+            if let Some(note)=comments.get(&photo.id).filter(|n|n.as_str()!=photo.metadata.customer_note){
+                photo.history.push(photo.snapshot("客户意见"));
+                photo.metadata.customer_note=note.clone();
+            }
+        }
+        if count>0{self.mark_autosave_dirty();}
         self.selected = picks;
         self.batch_export.scope = crate::export::Scope::Selected;
-        Ok(format!("已选中 {} 张并切换至“已选”导出，原有评分未变", self.selected.len()))
+        Ok(format!("已选中 {} 张并切换至“已选”导出，收到 {count} 条客户意见，原有评分未变", self.selected.len()))
     }
 
     pub(crate) fn proof_controls(&mut self, ui: &mut egui::Ui) {
@@ -158,7 +179,11 @@ mod tests {
         }).to_string().into_bytes();
         let valid = doc(vec![keys[1]]);
         let reopened = [make(42, "another/a<&>.png"), make(43, "private/a<&>.png")];
-        assert_eq!(read_picks(&reopened, &valid).unwrap(), BTreeSet::from([PhotoId(42)]));
+        assert_eq!(read_picks(&reopened, &valid).unwrap().0, BTreeSet::from([PhotoId(42)]));
+        let note=|k:&str,value:&str|json!({"format":"lumaisle-picks-1","album":keys,"selected":[keys[1]],"comments":{(k):value}}).to_string().into_bytes();
+        assert_eq!(read_picks(&reopened,&note(keys[1],"保留原光线")).unwrap().1[&PhotoId(42)],"保留原光线");
+        assert!(read_picks(&reopened,&note(keys[0],"未勾选")).is_err());
+        assert!(read_picks(&reopened,&note(keys[1],&"a".repeat(501))).is_err());
         assert!(read_picks(&reopened[..1], &valid).is_err());
         assert!(read_picks(&album, &doc(vec![keys[0], keys[0]])).is_err());
         assert!(read_picks(&album, &doc(vec!["unknown"])).is_err());

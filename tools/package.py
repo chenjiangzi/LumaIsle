@@ -18,6 +18,7 @@ def main():
     args.add_argument("assets", type=Path, help="folder containing runtime, models and licenses")
     args.add_argument("--binary", type=Path, default=Path("target/release/LumaIsle.exe"))
     args.add_argument("--out", type=Path, required=True, help="new release folder")
+    args.add_argument("--lab",type=Path,required=True,help="verified Windows photo runtime built with lab_runtime.py")
     opts = args.parse_args()
     version = tomllib.loads(Path("Cargo.toml").read_text("utf8"))["workspace"]["package"]["version"]
     manifest = json.loads(Path("tools/models.json").read_text("utf8"))
@@ -47,6 +48,24 @@ def main():
             sources[file] = Path(file)
         if file.startswith("crates/lumaisle/gemini-app/"):
             sources["LumaIsleChrome/" + Path(file).name] = Path(file)
+    inventory=json.loads((opts.lab/"manifest.json").read_text("ascii"))
+    scripts=Path("crates/lumaisle/lab")
+    if not isinstance(inventory,dict) or not inventory:
+        raise SystemExit("Missing lab inventory")
+    for script in scripts.glob("*.py"):
+        if inventory.get(script.name)!=digest(script):
+            raise SystemExit("Rebuild photo runtime, stale "+script.name)
+    for item in ["python.exe","python313._pth","python313.zip","cv2/cv2.pyd","PIL/_imagingcms.cp313-win_amd64.pyd","_sqlite3.pyd","LICENSE.txt","main.py"]:
+        if item not in inventory:
+            raise SystemExit("Missing photo runtime component: "+item)
+    for rel,h in inventory.items():
+        if not rel or Path(rel).anchor or ".." in Path(rel).parts or ":" in rel or "\\" in rel:
+            raise SystemExit("Unsafe photo runtime path")
+        src=opts.lab/rel
+        if src.is_symlink() or not src.resolve(strict=True).is_relative_to(opts.lab.resolve(strict=True)) or digest(src)!=h:
+            raise SystemExit("Photo runtime verification failed: "+rel)
+        sources["lab/"+rel]=src
+    sources["lab/manifest.json"]=opts.lab/"manifest.json"
     sources["LumaIsle.exe"] = opts.binary
     if f"release-{version}.md" not in sources or "LumaIsleChrome/launch.html" not in sources:
         raise SystemExit("Missing release notes or extension launch page")
@@ -60,7 +79,12 @@ def main():
         if Path(name).name in ("pair.js", "ai.json", "user-presets.json", "session.json") or name.endswith((".pyc", ".framepick.json")):
             raise SystemExit("Unexpected private file: " + name)
         data = src.read_bytes()
-        if src.suffix not in (".onnx", ".dll", ".zip"):
+        if name == "licenses/Rust-components.txt":
+            lines = data.decode("utf8").splitlines()
+            if lines[0].startswith("Windows build dependency notices"):
+                lines[0] = f"Windows build dependency notices · LumaIsle {version}"
+                data=("\n".join(lines)+"\n").encode("utf8")
+        if src.suffix not in (".onnx", ".dll", ".zip", ".pyd"):
             for needle in [str(Path.home()).lower(), Path.home().as_posix().lower(), "wx" + "id_"]:
                 if any(needle.encode(enc) in data.lower() for enc in ("utf-8", "utf-16le")):
                     raise SystemExit("Local data in " + name)

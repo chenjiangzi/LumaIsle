@@ -20,9 +20,13 @@ label:focus-within{outline:2px solid white}
 img{width:100%;height:144px;object-fit:contain;background:#111;border-radius:4px}
 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 input{accent-color:#349bff;vertical-align:middle;margin-right:6px}
+textarea{background:#17191c;border:1px solid #393f45;border-radius:6px;color:#eee;font:inherit;padding:6px;resize:vertical;width:100%}
+textarea::placeholder{color:#aaa}
+label:not(:has(:checked)) textarea{display:none}
+@media (max-width:540px){header div,main{gap:8px;padding:10px}header div{font-size:12px}h1{font-size:16px}header button{padding:5px 8px}img{height:165px}}
 </style>
 <header><div><h1>光屿 · 选片册</h1><output aria-live="polite"></output><button disabled>下载选片清单</button>
-<p>点击缩略图勾选照片，下载清单后将 JSON 文件发回摄影师。当前显示原图缩略图，刷新页面会清空选择。</p></div></header>
+<p>点击缩略图勾选照片，可为选中的照片逐张写修改意见。下载清单后将 JSON 文件发回摄影师。当前显示原图缩略图，刷新页面会清空选择。</p></div></header>
 <main><!--photos--></main>
 <script>
 const boxes = Array.from(document.querySelectorAll('input'))
@@ -38,7 +42,12 @@ document.addEventListener('change', update)
 button.onclick = () => {
   const selected = picks()
   if (!selected.length) return
-  const data = JSON.stringify({format:'lumaisle-picks-1', album, selected})
+  const comments = {}
+  for (const box of boxes.filter(b => b.checked)) {
+    const note = box.closest('label').querySelector('textarea').value.trim()
+    if (note) comments[box.value] = note
+  }
+  const data = JSON.stringify({format:'lumaisle-picks-1', album, selected, comments})
   const url = URL.createObjectURL(new Blob([data], {type:'application/json'}))
   const link = document.createElement('a')
   link.href = url

@@ -1,0 +1,26 @@
+{
+  "python": {
+    "file": "python-3.13.12-embed-amd64.zip",
+    "url": "https://www.python.org/ftp/python/3.13.12/python-3.13.12-embed-amd64.zip",
+    "sha256": "76f238f606250c87c6beac75dccd35ee99070a13490555936abb6cb64ecce3d0",
+    "bytes": 10941233
+  },
+  "opencv-python-headless": {
+    "file": "opencv_python_headless-4.12.0.88-cp37-abi3-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/f2/35/0858e9e71b36948eafbc5e835874b63e515179dc3b742cbe3d76bc683439/opencv_python_headless-4.12.0.88-cp37-abi3-win_amd64.whl",
+    "sha256": "86b413bdd6c6bf497832e346cd5371995de148e579b9774f8eba686dee3f5528",
+    "bytes": 38923559
+  },
+  "numpy": {
+    "file": "numpy-2.2.6-cp313-cp313-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/cb/3b/d58c12eafcb298d4e6d0d40216866ab15f59e55d148a5658bb3132311fcf/numpy-2.2.6-cp313-cp313-win_amd64.whl",
+    "sha256": "b0544343a702fa80c95ad5d3d608ea3599dd54d4632df855e4c8d24eb6ecfa1c",
+    "bytes": 12610885
+  },
+  "pillow": {
+    "file": "pillow-12.2.0-cp313-cp313-win_amd64.whl",
+    "url": "https://files.pythonhosted.org/packages/3f/82/8a3739a5e470b3c6cbb1d21d315800d8e16bff503d1f16b03a4ec3212786/pillow-12.2.0-cp313-cp313-win_amd64.whl",
+    "sha256": "390ede346628ccc626e5730107cde16c42d3836b89662a115a921f28440e6a3b",
+    "bytes": 7081266
+  }
+}

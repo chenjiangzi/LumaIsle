@@ -2,8 +2,8 @@
 1 ICON "lumaisle.ico"
 
 1 VERSIONINFO
-FILEVERSION 1,14,0,0
-PRODUCTVERSION 1,14,0,0
+FILEVERSION 1,15,0,0
+PRODUCTVERSION 1,15,0,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -13,8 +13,8 @@ BEGIN
         BEGIN
             VALUE "ProductName", "光屿修图 LumaIsle\0"
             VALUE "FileDescription", "光屿修图 LumaIsle\0"
-            VALUE "FileVersion", "1.14.0\0"
-            VALUE "ProductVersion", "1.14.0\0"
+            VALUE "FileVersion", "1.15.0\0"
+            VALUE "ProductVersion", "1.15.0\0"
             VALUE "OriginalFilename", "LumaIsle.exe\0"
         END
     END

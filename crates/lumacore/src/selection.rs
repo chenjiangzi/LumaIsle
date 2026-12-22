@@ -63,11 +63,59 @@ fn outline(settings:&LocalLayer,w:usize,h:usize) -> Vec<u8> {
     mask
 }
 
+/// Fit the uncertain band to the original colour edges. Keep the fully
+/// opaque/transparent cores fixed; sample only the ambiguous pixels.
+fn guided_boundary(img:&ImageF,mask:&mut [u8],amount:u8){
+    let (w,h)=(img.w,img.h);
+    if w<3||h<3||mask.len()!=img.n()||amount==0{return;}
+    let src=mask.to_vec();
+    let radius=((w.max(h)as f32/260.).round()as usize).clamp(2,24);
+    let step=(radius/3).max(1);
+    let strength=amount.min(100)as f32*0.01;
+    mask.par_chunks_mut(w).enumerate().for_each(|(y,row)|{
+        for (x,value)in row.iter_mut().enumerate(){
+            if !(3..=252).contains(value){continue;}
+            let i=y*w+x;
+            let c=img.get(i);
+            let mut total=1.;
+            let mut sum=*value as f32;
+            let (mut lo,mut hi)=(255u8,0u8);
+            let mut best_fg=f32::INFINITY;
+            let mut best_bg=f32::INFINITY;
+            for j in (y.saturating_sub(radius)..=(y+radius).min(h-1)).step_by(step){
+                for k in (x.saturating_sub(radius)..=(x+radius).min(w-1)).step_by(step){
+                    let n=j*w+k;
+                    let alpha=src[n];
+                    lo=lo.min(alpha);hi=hi.max(alpha);
+                    let a=img.get(n);
+                    let delta=(c[0]-a[0]).powi(2)+(c[1]-a[1]).powi(2)+(c[2]-a[2]).powi(2);
+                    let dist=((x.abs_diff(k).pow(2)+y.abs_diff(j).pow(2))as f32)/(radius*radius)as f32;
+                    let d=delta+0.0025*dist;
+                    if alpha>=210{best_fg=best_fg.min(d);}
+                    if alpha<=45{best_bg=best_bg.min(d);}
+                    let weight=1./(1.+delta*220.+dist*1.35).powi(2);
+                    sum+=weight*alpha as f32;
+                    total+=weight;
+                }
+            }
+            if hi.saturating_sub(lo)<32 {continue;}
+            let mut target=sum/total;
+            if best_fg.is_finite()&&best_bg.is_finite(){
+                let evidence=(best_bg-best_fg)/(best_bg+best_fg+0.008);
+                let sign=if evidence>0.{255.}else{0.};
+                target+=(sign-target)*evidence.abs()*0.82;
+            }
+            let old=*value as f32;
+            *value=(old+strength*(target-old)).clamp(lo as f32,hi as f32).round()as u8;
+        }
+    });
+}
+
 pub(super) fn prepare(img: &ImageF, layer: &mut Prepared, settings: &LocalLayer, person: Option<&[f32]>) {
     let (w, h) = (img.w, img.h);
     let wand = layer.shape == Shape::MagicWand;
     let drawn=layer.shape.is_outline();
-    if w == 0 || h == 0 || (!wand && !drawn && settings.edge_shift == 0. && settings.edge_smooth == 0. && settings.edge_feather == 0.) {
+    if w == 0 || h == 0 || (!wand && !drawn && settings.edge_shift == 0. && settings.edge_smooth == 0. && settings.edge_feather == 0. && settings.advanced.edge_guide==0) {
         return;
     }
     let mut data = if wand {
@@ -93,6 +141,9 @@ pub(super) fn prepare(img: &ImageF, layer: &mut Prepared, settings: &LocalLayer,
                 *value = (alpha * 255.).round() as u8;
             }
         });
+    }
+    if settings.advanced.edge_guide>0 {
+        guided_boundary(img,&mut data,settings.advanced.edge_guide);
     }
     layer.rows = Vec::new();
     layer.part = None;
@@ -268,4 +319,20 @@ mod tests {
         filter(&mut tiny,1,1,150,None);
         assert_eq!(tiny,[212]);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn guided_edges_preserve_cores_and_follow_luminance(){
+    let mut img=ImageF::new(21,13);
+    let mut alpha=vec![0;img.n()];
+    for i in 0..img.n(){
+        let x=i%img.w;
+        img.set(i,[if x<10{0.1}else{0.9};3]);
+        alpha[i]=if x<9{0}else if x>10{255}else{127};
+    }
+    let original=alpha.clone();
+    guided_boundary(&img,&mut alpha,100);
+    assert!(alpha[9]<40&&alpha[10]>210);
+    for (i,a)in alpha.iter().enumerate(){if original[i]!=127{assert_eq!(original[i],*a);}}
 }

@@ -17,14 +17,95 @@ struct Rebuild {
     settings: Settings,
     rx: Receiver<Result<crate::loader::LoadedPhoto, String>>,
 }
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+struct CameraRecipe {
+    settings: Settings,
+    #[serde(default)]
+    bind_lens: bool,
+}
+
+type Recipes = std::collections::BTreeMap<String, CameraRecipe>;
+fn recipes_file() -> Option<PathBuf> {
+    crate::user_presets::default_path().map(|p| p.with_file_name("raw-defaults.json"))
+}
+fn read_recipes(path: &std::path::Path) -> Result<Recipes, String> {
+    match std::fs::read(path) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Recipes::default()),
+        Err(err) => Err(format!("读取机身默认设置失败，{err}")),
+        Ok(b) => serde_json::from_slice(&b)
+            .map_err(|_| "机身默认设置损坏，保留文件并停用自动套用".into()),
+    }
+}
+fn update_recipe(
+    path: &std::path::Path,
+    key: &str,
+    recipe: Option<CameraRecipe>,
+) -> Result<Recipes, String> {
+    let mut map = read_recipes(path)?;
+    if let Some(recipe) = recipe {
+        recipe.settings.validate()?;
+        map.insert(key.to_owned(), recipe);
+    } else {
+        map.remove(key);
+    }
+    let bytes = serde_json::to_vec_pretty(&map).map_err(|e| e.to_string())?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    crate::export::write_atomic(path, &bytes)?;
+    Ok(map)
+}
 #[derive(Default)]
 pub(crate) struct Development {
+    cameras: Option<Result<Recipes, String>>,
+    bind_lens: bool,
     task: Option<Rebuild>,
     draft: Option<(PhotoId, Settings, Settings)>,
     master: Option<Receiver<Result<PathBuf, String>>>,
     pub expand: bool,
     master_space: Option<io::ColorSpace>,
     model_info: String,
+}
+
+impl Development {
+    fn recipe(&mut self, camera: &str) -> Result<Option<CameraRecipe>, String> {
+        let stored = self.cameras.get_or_insert_with(|| {
+            recipes_file().map_or_else(|| Ok(Recipes::new()), |p| read_recipes(&p))
+        });
+        match stored {
+            Err(e) => Err(e.clone()),
+            Ok(map) => Ok(map.get(camera).cloned()),
+        }
+    }
+
+    /// New GUI imports only. Never use a manifest-supplied camera name to
+    /// choose a DCP. Explicit projects, catalog edits and recovery win.
+    pub(crate) fn configure(&mut self, photo: &mut Photo) -> Result<(), String> {
+        if !photo.is_raw {
+            return Ok(());
+        }
+        let Some(camera) = photo.capture.camera.as_deref() else {
+            return Ok(());
+        };
+        let Some(profile) = self.recipe(camera)? else {
+            return Ok(());
+        };
+        profile.settings.validate()?;
+        if profile.settings.dcp.as_ref().is_some_and(|v| !v.is_file()) {
+            return Err(format!("{} 的默认 DCP 不可用，本次保留机身显影", camera));
+        }
+        if profile.settings.neural > 0 && lumacore::raw::neural_model().is_none() {
+            return Err("机身默认所需 RawNIND 未安装，本次保留机身显影".into());
+        }
+        photo.raw = profile.settings;
+        if profile.bind_lens {
+            photo.crop.lumix_mm = u16::MAX;
+            photo.crop.lumix_tca = true;
+            photo.crop.lumix_aperture = u16::MAX;
+            photo.crop.bind_lens(&photo.path);
+        }
+        Ok(())
+    }
 }
 
 impl Photo {
@@ -93,7 +174,11 @@ impl App {
                 }
             }
         }
-        let Some(photo) = self.photo().filter(|p| p.raw_pending()) else {
+        let Some(photo) = self
+            .photo()
+            .filter(|p| p.raw_pending())
+            .or_else(|| self.photos.iter().find(|p| p.raw_pending()))
+        else {
             return;
         };
         let (id, source, settings) = (photo.id, photo.path.clone(), photo.raw.clone());
@@ -119,6 +204,8 @@ impl App {
         let Some(photo) = self.photo().filter(|p| p.is_raw) else {
             return;
         };
+        let shooting = photo.shooting();
+        let camera = photo.capture.camera.clone();
         let (id, input, saved, pending) = (
             photo.id,
             photo.path.clone(),
@@ -132,6 +219,7 @@ impl App {
                 saved.clone()
             }
         };
+        let profile = camera.as_deref().map(|name| self.raw_ui.recipe(name));
         let running = self.raw_ui.master.is_some();
         let mut apply = false;
         let mut save = false;
@@ -175,8 +263,50 @@ impl App {
                         .text("曝光 EV"),
                 );
                 ui.add(egui::Slider::new(&mut draft.recovery, 0..=100).text("高光恢复"));
-                ui.add(egui::Slider::new(&mut draft.denoise, 0..=100).text("RAW 降噪"))
-                    .on_hover_text("针对 RGB Bayer 传感器，在去马赛克之前抑制同色采样点的噪声。");
+                if ui
+                    .add(egui::Slider::new(&mut draft.denoise, 0..=100).text("快速 RAW 降噪"))
+                    .on_hover_text("在去马赛克之前抑制同色采样点的噪声。")
+                    .changed()
+                {
+                    draft.neural = 0;
+                }
+                ui.collapsing("Bayer 传感器标定",|ui|{
+                    ui.horizontal_wrapped(|ui|{
+                        ui.label("去马赛克");
+                        ui.selectable_value(&mut draft.bilinear,false,"PPG");
+                        ui.selectable_value(&mut draft.bilinear,true,"双线性");
+                    });
+                    ui.weak("相对机身黑白电平调整，单位 DN。每个通道保留自己的基础标定值。");
+                    ui.add(egui::Slider::new(&mut draft.black_offset,-512..=512).text("黑偏移"));
+                    ui.add(egui::Slider::new(&mut draft.white_offset,-8192..=8192).text("白偏移"));
+                    if ui.small_button("还原传感器设置").clicked(){
+                        draft.black_offset=0;draft.white_offset=0;draft.bilinear=false;
+                    }
+                });
+                if let Some(hint) = shooting.denoise_hint(draft.exposure_ev) {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.small(format!("ISO {} · 建议 {}",shooting.iso.unwrap_or_default(),hint)).on_hover_text(shooting.description());
+                        if ui.small_button("按感光度设定").on_hover_text("用 ISO、快门时间和 RAW 曝光补偿估算起步值。沿用已经启用的降噪模式，默认用快速降噪。").clicked(){
+                            if draft.neural>0{draft.neural=hint;draft.denoise=0;}else{draft.denoise=hint;}
+                        }
+                    });
+                }
+                let available = lumacore::raw::neural_model().is_some();
+                if ui
+                    .add_enabled(
+                        available || draft.neural > 0,
+                        egui::Slider::new(&mut draft.neural, 0..=100).text("RAW AI 降噪"),
+                    )
+                    .on_disabled_hover_text("请安装 RawNIND Bayer 模型")
+                    .changed()
+                {
+                    draft.denoise = 0;
+                }
+                if draft.neural > 0 {
+                    ui.weak(
+                        "RawNIND 同时降噪和去马赛克，取代快速 RAW 降噪。原尺寸处理会延长等待时间。",
+                    );
+                }
                 ui.horizontal_wrapped(|ui| {
                     if ui.small_button("选择 DCP…").clicked() {
                         if let Some(p) = rfd::FileDialog::new()
@@ -208,6 +338,38 @@ impl App {
                         ui.small(&self.raw_ui.model_info);
                     }
                     ui.checkbox(&mut draft.look, "使用配置的风格表与曲线");
+                }
+                if let (Some(camera),Some(profile)) = (&camera,&profile){
+                    ui.collapsing(format!("机身默认 · {camera}"),|ui|{
+                        if let Err(message)=profile{ui.weak(message);return;}
+                        let recipe=profile.as_ref().ok().and_then(|r|r.as_ref());
+                        if let Some(active)=recipe{
+                            ui.horizontal_wrapped(|ui|{
+                                if ui.small_button("取回设置").clicked(){
+                                    draft=active.settings.clone();self.raw_ui.bind_lens=active.bind_lens;
+                                }
+                                ui.weak(if active.bind_lens{"已启用 · 自动匹配镜头"}else{"已启用"});
+                            });
+                        }
+                        ui.checkbox(&mut self.raw_ui.bind_lens,"新导入时自动匹配镜头");
+                        ui.weak("保存已应用的显影设置，含白平衡、曝光、降噪和 DCP。仅影响后续导入的同型号 RAW。");
+                        ui.horizontal_wrapped(|ui|{
+                            let set=ui.add_enabled(draft==saved,egui::Button::new("设为默认")).on_disabled_hover_text("先应用显影，核对效果后保存").clicked();
+                            let remove=ui.add_enabled(recipe.is_some(),egui::Button::new("清除默认")).clicked();
+                            if set||remove{
+                                let value=set.then(||CameraRecipe{settings:saved.clone(),bind_lens:self.raw_ui.bind_lens});
+                                let result=recipes_file().ok_or_else(||"找不到设置目录".to_string())
+                                  .and_then(|p|update_recipe(&p,camera,value));
+                                match result{
+                                    Ok(map)=>{
+                                        self.raw_ui.cameras=Some(Ok(map));
+                                        self.note(if set{"已保存此机型默认值"}else{"已清除此机型默认值"}.into());
+                                    }
+                                    Err(e)=>self.note(e),
+                                }
+                            }
+                        });
+                    });
                 }
                 ui.horizontal_wrapped(|ui| {
                     if ui.small_button("恢复默认").clicked() {
@@ -277,5 +439,38 @@ impl App {
                 });
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod camera_tests {
+    use super::*;
+    #[test]
+    fn exact_camera_update_keeps_sibling_and_corrupt_files() {
+        let dir = std::env::temp_dir().join(format!("lumaisle-raw-recipe-{}", std::process::id()));
+        let file = dir.join("settings.json");
+        assert!(!file.exists());
+        let recipe = CameraRecipe {
+            settings: Settings {
+                kelvin: 5000,
+                ..Default::default()
+            },
+            bind_lens: true,
+        };
+        update_recipe(&file, "DC-S5", Some(recipe.clone())).unwrap();
+        update_recipe(&file, "DC-S5M2", Some(Default::default())).unwrap();
+        let mut dev = Development {
+            cameras: Some(read_recipes(&file)),
+            ..Default::default()
+        };
+        assert_eq!(dev.recipe("DC-S5").unwrap(), Some(recipe));
+        assert_eq!(dev.recipe("DC-S").unwrap(), None);
+        let map = update_recipe(&file, "DC-S5", None).unwrap();
+        assert_eq!(map.keys().next().unwrap(), "DC-S5M2");
+        std::fs::write(&file, b"bad config").unwrap();
+        assert!(update_recipe(&file, "DC-S5", Some(Default::default())).is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), b"bad config");
+        std::fs::remove_file(file).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 }

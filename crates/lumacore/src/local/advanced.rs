@@ -8,6 +8,7 @@ use crate::{color::{rgb_to_hls,smoothstep},grade::{Grade,PreparedGrade}};
 pub struct Advanced {
     pub point:bool,
     pub sample_strength:Vec<u8>,
+    pub edge_guide:u8,
     pub tolerance:[f32;3],
     pub depth:[f32;2],
     pub curve:[[f32;5];4],
@@ -24,7 +25,7 @@ pub enum Combine {Intersect,Add,Subtract}
 pub struct Component {pub op:Combine,pub mask:Box<LocalLayer>}
 impl Default for Advanced {
     fn default()->Self{
-        Self {point:false,sample_strength:Vec::new(),tolerance:[25.,35.,30.],depth:[45.,100.],curve:[[0.,25.,50.,75.,100.];4],
+        Self {point:false,sample_strength:Vec::new(),edge_guide:0,tolerance:[25.,35.,30.],depth:[45.,100.],curve:[[0.,25.,50.,75.,100.];4],
             grade:Default::default(),blacks:0.,whites:0.,clarity:0.,dehaze:0.,texture:0.,noise:0.,sharp:0.,moire:0.,fringe:0.,components:Vec::new()}
     }
 }
@@ -38,6 +39,7 @@ impl Advanced {
         if !mask.advanced.components.is_empty(){return Err("请选择未组合的基础选区".into());}
         if self.components.len()>=8{return Err("每个蒙版最多组合 8 个选区".into());}
         let mut item=mask.clone();
+        item.folder.clear();item.folder_hidden=false;
         item.action=Action::Grade;item.backdrop=None;item.fabric=None;item.preview_mask=false;item.enabled=true;
         self.components.push(Component{op,mask:Box::new(item)});Ok(())
     }

@@ -48,6 +48,12 @@ mod imp {
         let build = |gpu:bool| -> Result<Session,String> {
             let mut builder = Session::builder(env()?).map_err(|e|e.to_string())?
                 .with_intra_threads(4).map_err(|e|e.to_string())?;
+            // The two large fixed-size photo networks otherwise hold on to the first
+            // workspace and allocate another one when a second tile is submitted.
+            if !gpu && matches!(path.file_name().and_then(|s|s.to_str()),Some("realplksr_x2.onnx"|"rawnind-bayer.onnx")){
+                builder=builder.with_memory_pattern(false).map_err(|e|e.to_string())?
+                    .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()]).map_err(|e|e.to_string())?;
+            }
             if gpu {
                 let provider=ort::ep::DirectML::default().build().error_on_failure();
                 builder=builder.with_memory_pattern(false).map_err(|e|e.to_string())?

@@ -114,6 +114,10 @@ pub struct BrushStroke {
 pub struct LocalLayer {
     #[serde(skip_serializing_if="String::is_empty")]
     pub name:String,
+    #[serde(skip_serializing_if="String::is_empty")]
+    pub folder:String,
+    #[serde(skip_serializing_if="std::ops::Not::not")]
+    pub folder_hidden:bool,
     pub shape: Shape,
     #[serde(skip_serializing_if = "Action::is_grade")]
     pub action: Action,
@@ -193,7 +197,7 @@ fn is_centered(v: &f32) -> bool { *v == 50. }
 impl Default for LocalLayer {
     fn default() -> Self {
         Self {
-            name:String::new(),preview_depth:false,shape: Shape::Radial, enabled: true, protect_hands:false, jacket:false, fabric:None, invert: false, x: 50.0, y: 50.0,
+            name:String::new(),folder:String::new(),folder_hidden:false,preview_depth:false,shape: Shape::Radial, enabled: true, protect_hands:false, jacket:false, fabric:None, invert: false, x: 50.0, y: 50.0,
             action: Action::Grade, backdrop: None, zoom: 100., offset_x: 50., offset_y: 50.,
             opacity: 100., hue: 0.,
             radius: 35.0, feather: 65.0, angle: 90.0, exposure: 0.0,
@@ -208,7 +212,7 @@ impl Default for LocalLayer {
 
 impl LocalLayer {
     fn active(&self) -> bool {
-        self.enabled && (self.shape != Shape::Brush || !self.strokes.is_empty())
+        self.enabled && (!self.folder_hidden || self.preview_mask) && (self.shape != Shape::Brush || !self.strokes.is_empty())
             && (!self.shape.is_outline() || self.outline.len()>=if self.shape==Shape::Lasso {3}else{2})
             && (!self.shape.is_range() || self.sample.is_some() || self.shape==Shape::ColorRange && !self.sample_points.is_empty())
             && (self.preview_mask || self.opacity > 0. && (self.action != Action::Grade || self.hue != 0.
@@ -275,6 +279,20 @@ pub(crate) fn hair_and_background(img:&ImageF)->Result<impl Fn(f32,f32)->[f32;2]
     let hair=a.part.ok_or("没有得到头发分区")?;
     let cloth=b.part.ok_or("没有得到衣物分区")?;
     Ok(move|x,y|[hair.at(x,y),cloth.at(x,y)])
+}
+
+/// A bounded semantic protection map for export denoising. Retain more
+/// fine structure around lashes and hair than on flat skin.
+pub(crate) fn denoise_detail(img:&ImageF)->Result<impl Fn(f32,f32)->f32+Sync,String>{
+    let mut parts=[Shape::Hair,Shape::FaceSkin,Shape::Eyes,Shape::Brows]
+        .map(|shape|Prepared::new(&LocalLayer{shape,..Default::default()},img.w,img.h));
+    segmentation::prepare(img,&mut parts)?;
+    let [hair,skin,eyes,brows]=parts;
+    let hair=hair.part.ok_or("缺少头发分区")?;
+    let skin=skin.part.ok_or("缺少面部分区")?;
+    let eyes=eyes.part.ok_or("缺少眼睛分区")?;
+    let brows=brows.part.ok_or("缺少眉毛分区")?;
+    Ok(move |x,y| (0.44*hair.at(x,y)).max(0.25*skin.at(x,y)).max(0.72*eyes.at(x,y)).max(0.62*brows.at(x,y)))
 }
 
 pub(crate) fn hair_zone(img:&ImageF)->Result<impl Fn(f32,f32)->f32+Sync,String>{
@@ -615,6 +633,38 @@ pub(crate) fn selection_alpha(img: &ImageF, layer: &LocalLayer, model: Option<&P
     Ok(alpha)
 }
 
+#[derive(Debug)]
+pub struct MaskStats {
+    pub coverage:f32,
+    pub feather:f32,
+    pub histograms:[[f32;64];4],
+    pub width:usize,
+    pub height:usize,
+    pub preview:Vec<u8>,
+}
+/// Weight each sample by coverage. The four distributions correspond to
+/// luminance, hue (weighted by chroma), saturation, and HSL lightness.
+pub fn mask_stats(img:&ImageF,layer:&LocalLayer,model:Option<&Path>)->Result<MaskStats,String>{
+    let mask=rasterize(img,layer,model)?;
+    let (mut sum,mut partial)=(0u64,0usize);
+    let mut histograms=[[0f32;64];4];
+    for(i,&v)in mask.iter().enumerate().filter(|(_,v)|**v!=0){
+        sum+=v as u64;
+        partial+=usize::from(v<255);
+        let rgb=img.get(i).map(crate::image::clamp01);
+        let [h,l,s]=crate::color::rgb_to_hls(rgb);
+        let y=rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;
+        for (k,value)in [y,h/360.,s,l].iter().enumerate(){
+            let weight=if k==1{s}else{1.};
+            histograms[k][((*value*64.)as usize).min(63)]+=weight*v as f32/255.;
+        }
+    }
+    let step=img.w.max(img.h).div_ceil(400).max(1);
+    let preview=mask.chunks(img.w).step_by(step).flat_map(|row|row.iter().step_by(step).copied()).collect();
+    Ok(MaskStats{coverage:sum as f32/(255.*img.n()as f32),feather:partial as f32/img.n()as f32,
+        histograms,width:img.w.div_ceil(step),height:img.h.div_ceil(step),preview})
+}
+
 fn rasterize(img:&ImageF,layer:&LocalLayer,model:Option<&Path>)->Result<Vec<u8>,String>{
     let mut preview = layer.clone();
     preview.enabled = true;
@@ -773,6 +823,22 @@ mod tests {
         assert_eq!(apply(&src,&[layer],None,&mut None).unwrap().unwrap().data,src.data);
     }
 
+    #[test]
+    fn weighted_statistics_follow_final_alpha_and_folder_switches(){
+        let image=ImageF::from_vec(71,42,[0.9,0.1,0.1].repeat(71*42));
+        let mut layer=LocalLayer{shape:Shape::Full,exposure:20.,folder:"第一组".into(),folder_hidden:true,..Default::default()};
+        assert!(!layer.active());
+        let stats=mask_stats(&image,&layer,None).unwrap();
+        assert_eq!(stats.coverage,1.);
+        assert_eq!(stats.feather,0.);
+        assert_eq!(stats.histograms[0].iter().sum::<f32>(),image.n()as f32);
+        assert!(stats.histograms[1][0]>0.);
+        assert!(stats.preview.iter().all(|&v|v==255));
+        layer.folder_hidden=false;
+        assert!(layer.active());
+        layer.invert=true;
+        assert_eq!(mask_stats(&image,&layer,None).unwrap().coverage,0.);
+    }
     #[test]
     fn mask_preview_is_transient_and_uses_the_refined_geometry() {
         let mask=LocalLayer{shape:Shape::Rectangle,outline:vec![[25.,25.],[75.,75.]],preview_mask:true,..Default::default()};

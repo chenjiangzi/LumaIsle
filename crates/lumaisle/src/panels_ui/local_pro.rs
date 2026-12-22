@@ -8,6 +8,10 @@ pub(super) fn advanced(
     index: usize,
     all: &[LocalLayer],
 ) -> Result<(), String> {
+    if layer.shape.is_automatic() && layer.shape!=Shape::Full || layer.shape==Shape::ColorRange {
+        ui.add(egui::Slider::new(&mut layer.advanced.edge_guide,0..=100).text("边缘贴合"))
+            .on_hover_text("依据原片颜色细化半透明边缘，保留确定的前景和背景。复杂发丝、透明物体仍可用画笔修正。");
+    }
     if layer.shape == Shape::DepthRange {
         ui.weak("相对深度   0 远景  ·  100 近景");
         ui.horizontal(|ui| {
@@ -78,8 +82,13 @@ pub(super) fn advanced(
                     s * 100.,
                     l * 100.
                 ));
-                let (r, _) =
-                    ui.allocate_exact_size(Vec2::new(ui.available_width(), 18.), Sense::hover());
+                let (r, response) =
+                    ui.allocate_exact_size(Vec2::new(ui.available_width(), 18.), Sense::click_and_drag());
+                if let Some(pos)=response.interact_pointer_pos().filter(|_|response.clicked()||response.dragged()){
+                    let hue=((pos.x-r.left())/r.width()).clamp(0.,1.)*359.99;
+                    samples[last]=lumacore::color::hsl_to_rgb2(hue/360.,s,l).map(|v|(v*255.).round().clamp(0.,255.)as u8);
+                }
+                response.on_hover_text("拖动色相条重新指定当前样本，保留饱和度和明度");
                 let painter = ui.painter_at(r);
                 for n in 0..90 {
                     let x = r.left() + n as f32 * r.width() / 90.;
