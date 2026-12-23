@@ -49,6 +49,7 @@ const LOCAL: &[(&str, i16, i16)] = &[
     ("saturation", -100, 100),
     ("contrast", -100, 100),
     ("hue", -180, 180),
+    ("defog", 0, 100),
     ("opacity", 0, 100),
     ("edge_shift", -60, 60),
     ("edge_smooth", 0, 60),
@@ -99,7 +100,7 @@ pub const MANUAL: &[&str] = &[
     "裁切、旋转、镜头校正",
     "自由绘制、液化和冻结",
     "新增或重选人物、睁眼参照",
-    "载入素材、LUT 与替换背景文件",
+    "载入外部素材、外部 LUT 与替换背景文件",
     "生成式填充、换装、扩图和云端提交",
     "批量同步、导出、删除和文件管理",
 ];
@@ -173,13 +174,15 @@ pub fn definitions(o: &BatchOptions, review: bool, inventory: bool) -> Value {
             "params":object(keys,&[]),
             "use_preset":{"type":"string"},
             "use_recipe":{"type":"string"},
+            "use_lut":{"type":"string","enum":crate::cube::classic::looks().iter().map(|l|&l.id).collect::<Vec<_>>()},
+            "lut_strength":{"type":"number","minimum":0,"maximum":100},
         }),
         &[],
     );
     schema["properties"]["params"]["minProperties"] = json!(1);
     let mut tools = vec![function(
         "adjust_photo",
-        "全局修图。params 只放要修改的绝对值。可先套用已列出的预设或配方。",
+        "全局修图。params 只放要修改的绝对值。用户要求胶片或滤镜时可选内置 use_lut 和 lut_strength (0–100)，也可单独使用滤镜。",
         schema,
     )];
     let mut region = ranged(GEOMETRY);
@@ -250,7 +253,7 @@ pub fn manifest() -> Value {
         "group":g, "group_name":groups::name_of(g), "key":s.name, "name":label(s),
         "range":[s.min,s.max], "default":spec::current(&options.params,s.name), "choices":spec::choices(s.name)
     })).collect();
-    json!({"version":1, "independent_sliders":controls.len(), "aliases":spec::ALIASES, "controls":controls,
+    json!({"version":1,"classic_luts":crate::cube::classic::looks(), "independent_sliders":controls.len(), "aliases":spec::ALIASES, "controls":controls,
         "tools":definitions(&options,true,true),"manual":MANUAL,"local_aliases":LOCAL_ALIASES,"regions":REGIONS,"face_controls":FACES.len()})
 }
 
@@ -259,6 +262,11 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
     use std::fmt::Write;
     let mut text = String::new();
     let p = &o.params;
+    let _=writeln!(text,"内置 LUT 可用 adjust_photo.use_lut 按 ID 选择，可附 lut_strength。仅在用户明确需要滤镜/胶片时替换。当前 {}。",o.cube.as_ref().map(|c|c.builtin.as_deref().unwrap_or("外部 LUT")).unwrap_or("无"));
+    for look in crate::cube::classic::looks(){
+        let _=write!(text,"{}={}({}) ",look.id,look.name,look.intensity);
+    }
+    text.push('\n');
     let _ = writeln!(
         text,
         "人像蒙版 {}，人脸网格 {}，衣服和头发分区 {}，场景分区 {}，猫狗分区 {}，深度模型 {}。",
@@ -356,7 +364,8 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
         if l.shape.is_outline() && l.outline.len() <= 32 {
             let _ = write!(text, "轮廓 {:?} ", l.outline);
         }
-        let values = serde_json::to_value(l).unwrap_or(Value::Null);
+        let mut values = serde_json::to_value(l).unwrap_or(Value::Null);
+        values["defog"]=json!(l.advanced.defog);
         for &(key, ..) in LOCAL {
             if let Some(v) = values.get(key) {
                 let _ = write!(text, "{key}={v} ");
@@ -504,6 +513,7 @@ const LOCAL_ALIASES: &[(&str, &str)] = &[
     ("highlight_c", "highlights"),
     ("saturation_c", "saturation"),
     ("contrast_c", "contrast"),
+    ("light_defog", "defog"),
 ];
 
 pub fn decode(message: &Value) -> Result<(Vec<Call>, &'static str), String> {
@@ -602,7 +612,7 @@ fn edit_region(p: &mut Params, a: &Value, existing: usize, locked: usize) -> Res
             .local_layers
             .get_mut(i as usize - 1)
             .ok_or("选区编号无效")?;
-        if !l.enabled || l.action != crate::local::Action::Grade {
+        if !l.enabled || l.folder_hidden || l.action != crate::local::Action::Grade {
             return Err("不能修改隐藏或非调色选区".into());
         }
         if change_geometry {
@@ -628,14 +638,18 @@ fn edit_region(p: &mut Params, a: &Value, existing: usize, locked: usize) -> Res
         replace_fields(&mut l, &geometry)?;
         validate_geometry(&l)?;
         if !fields.keys().any(|k| {
-            LOCAL.iter().take(8).any(|(key, _, _)| k == key) && fields[k].as_f64() != Some(0.)
+            LOCAL.iter().take(9).any(|(key, _, _)| k == key) && fields[k].as_f64() != Some(0.)
         }) {
             return Err("新选区至少需要一个有效的局部调色值".into());
         }
         p.local_layers.push(l);
         p.local_layers.last_mut().unwrap()
     };
-    replace_fields(layer, &a["params"])
+    let mut values=a["params"].clone();
+    if let Some(defog)=values.as_object_mut().and_then(|fields|fields.remove("defog")){
+        layer.advanced.defog=defog.as_f64().ok_or("局部祛雾强度无效")? as f32;
+    }
+    replace_fields(layer, &values)
 }
 
 fn validate_geometry(l: &LocalLayer) -> Result<(), String> {
@@ -813,16 +827,27 @@ pub(super) fn execute_pass(
             if !a.is_object() {
                 return Err("全局调整需要工具参数".into());
             }
-            a["params"] = params_for(&a, catalog)?;
+            if a.get("use_lut").is_none()&&a.get("lut_strength").is_some(){
+                return Err("请先用 use_lut 指定内置 LUT".into());
+            }
+            if a.get("use_lut").is_none()||a.get("params").is_some()||a.get("use_recipe").is_some()||a.get("use_preset").is_some(){
+                a["params"] = params_for(&a, catalog)?;
+            }
         }
         validate(&a, schema, &c.name)?;
         let index = a["index"].as_u64().unwrap_or(1) as usize - 1;
         match c.name.as_str() {
             "adjust_photo" => {
+                if let Some(id)=a.get("use_lut").and_then(Value::as_str){
+                    unique("cube_intensity".into())?;
+                    let lut=crate::cube::classic::by_id(id).ok_or("请选择内置 LUT")?;
+                    o.cube=Some(std::sync::Arc::new(lut.table()?));
+                    o.params.cube_intensity=a["lut_strength"].as_f64().unwrap_or(lut.intensity as f64) as f32;
+                }
                 if let Some(preset)=a.get("use_preset").and_then(Value::as_str).and_then(|name|catalog.presets.iter().find(|p|p.matches(name))){
                     preset.append_regions(&mut o.params,1.)?;
                 }
-                for (k, v) in a["params"].as_object().unwrap() {
+                for (k, v) in a["params"].as_object().into_iter().flatten() {
                     unique(k.clone())?;
                     if k.starts_with("cg_") {
                         flatten_grade(&mut o.params)?;

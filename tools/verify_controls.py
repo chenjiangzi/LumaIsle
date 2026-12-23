@@ -145,7 +145,9 @@ def setup(s):
         if k == "subject_background_feather":
             opts = {"subject_light_strength": 55, "background_light_strength": -45}
     if k == "light_balance":
-        src = "n05"
+        # This control only fills a subject darker than the background.
+        # Keep n05 as the negative case and test the response on backlit p01.
+        src = "p01"
     if k.startswith("light_match_"):
         src = "n05"
         if k != "light_match_strength":
@@ -208,6 +210,14 @@ with tempfile.TemporaryDirectory(dir=q) as tmp:
     # Prepare the shared starting renders once, then each slider independently.
     for s, src, params, value in cases:
         frame(src, params, s["group"])
+
+    balanced = frame("n05", {}, 20)
+    if not np.array_equal(balanced, frame("n05", {"light_balance": 68}, 20)):
+        raise AssertionError("Backlight correction changed the non-backlit control")
+    response = frame("p01", {"light_balance": 68}, 20) - frame("p01", {}, 20)
+    if not (response.min() < 0 < response.max()):
+        raise AssertionError("Expected both subject fill and background reduction")
+    print("Backlight positive and negative controls passed", flush=True)
 
     def check(item):
         s, src, params, value = item

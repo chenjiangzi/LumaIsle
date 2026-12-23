@@ -67,14 +67,14 @@ def check(exe, root, server):
     original = target.read_bytes()
     manifest = json.loads(invoke("ai-tools"))
     controls = {s["key"] for s in manifest["controls"]}
-    assert len(controls) == 220 and len(manifest["aliases"]) == 10
+    assert len(controls) == 221 and len(manifest["aliases"]) == 10
     assert len(manifest["regions"]) == 33 and manifest["face_controls"] == 31
-    for skill in ["portrait", "retouch", "color", "makeup", "idphoto", "body"]:
+    for skill in ["portrait", "retouch", "color", "makeup", "idphoto", "body","landscape"]:
         dry = edit("--dry-run", "--skill", skill)
         assert all(name in dry for name in controls)
         assert target.name not in dry and str(root) not in dry
     assert not server.requests
-    print("PASS     six skills, complete inventory, dry run has no network requests")
+    print("PASS     seven skills, complete inventory, dry run has no network requests")
 
     server.responses[:] = [
         {"tool_calls": [tool("adjust_photo", params={"brightness_c": 9, "exposure_c": 15}),

@@ -81,6 +81,7 @@ pub const PARAMS: &[ParamSpec] = &[
     ParamSpec { name: "light_glow_radius", label: "扩散半径", min: 1., max: 100., default: 40. },
     ParamSpec { name: "light_glow_threshold", label: "高光阈值", min: 0., max: 98., default: 62. },
     ParamSpec { name: "light_clarity", label: "清晰度", min: -100., max: 100., default: 0. },
+    ParamSpec { name: "light_defog", label: "智能祛雾", min: 0., max: 100., default: 0. },
     ParamSpec { name: "light_dehaze", label: "去雾", min: -100., max: 100., default: 0. },
     ParamSpec { name: "light_vignette", label: "暗角", min: -100., max: 100., default: 0. },
     ParamSpec { name: "light_recover", label: "原光层次", min: 0., max: 100., default: 0. },

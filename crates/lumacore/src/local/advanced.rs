@@ -14,7 +14,7 @@ pub struct Advanced {
     pub curve:[[f32;5];4],
     pub grade:Grade,
     pub blacks:f32,pub whites:f32,
-    pub clarity:f32,pub dehaze:f32,pub texture:f32,pub noise:f32,pub sharp:f32,
+    pub clarity:f32,pub dehaze:f32,#[serde(default)]pub defog:f32,pub texture:f32,pub noise:f32,pub sharp:f32,
     pub moire:f32,pub fringe:f32,
     pub components:Vec<Component>,
 }
@@ -26,14 +26,14 @@ pub struct Component {pub op:Combine,pub mask:Box<LocalLayer>}
 impl Default for Advanced {
     fn default()->Self{
         Self {point:false,sample_strength:Vec::new(),edge_guide:0,tolerance:[25.,35.,30.],depth:[45.,100.],curve:[[0.,25.,50.,75.,100.];4],
-            grade:Default::default(),blacks:0.,whites:0.,clarity:0.,dehaze:0.,texture:0.,noise:0.,sharp:0.,moire:0.,fringe:0.,components:Vec::new()}
+            grade:Default::default(),blacks:0.,whites:0.,clarity:0.,dehaze:0.,defog:0.,texture:0.,noise:0.,sharp:0.,moire:0.,fringe:0.,components:Vec::new()}
     }
 }
 impl Advanced {
     pub(super) fn default_value(&self)->bool{self==&Self::default()}
     pub(super) fn graded(&self)->bool{
         self.curve!=[[0.,25.,50.,75.,100.];4] || !self.grade.is_identity() ||
-            [self.whites,self.blacks,self.clarity,self.dehaze,self.texture,self.noise,self.sharp,self.moire,self.fringe].iter().any(|v|*v!=0.)
+            [self.whites,self.blacks,self.clarity,self.dehaze,self.defog,self.texture,self.noise,self.sharp,self.moire,self.fringe].iter().any(|v|*v!=0.)
     }
     pub fn combine(&mut self,mask:&LocalLayer,op:Combine)->Result<(),String>{
         if !mask.advanced.components.is_empty(){return Err("请选择未组合的基础选区".into());}
@@ -49,10 +49,24 @@ pub(super) struct Fine {
     curve: Option<[[f32;5];4]>,grade:Option<PreparedGrade>,
     blacks:f32, whites:f32,
     detail:Option<ImageF>,
+    defog: Option<(std::sync::Arc<crate::lighting::defog::Field>, f32)>,
     fringe:f32,
 }
 impl Fine{
-    pub(super) fn new(img:&ImageF,a:&Advanced)->Self{
+    pub(super) fn new(
+        img: &ImageF, a: &Advanced,
+        field: &mut Option<std::sync::Arc<crate::lighting::defog::Field>>,
+    ) -> Self {
+        // Estimate air light once per photograph, then refine each selected
+        // pixel at its own resolution. Never blur a high-contrast mask edge.
+        let defog = if a.defog.is_finite() && a.defog > 0. {
+            if field.is_none() {
+                *field = crate::lighting::defog::Field::new(img).map(std::sync::Arc::new);
+            }
+            field.as_ref().map(|f| (std::sync::Arc::clone(f), a.defog))
+        } else {
+            None
+        };
         let mut detail=None;
         if [a.noise,a.texture,a.clarity,a.sharp,a.dehaze,a.moire].iter().any(|v|*v!=0.) {
             let p=crate::params::Params{detail_texture:a.texture,detail_moire:a.moire,light_clarity:a.clarity,
@@ -72,12 +86,15 @@ impl Fine{
             detail=Some(view);
         }
         Self{curve:(a.curve!=[[0.,25.,50.,75.,100.];4]).then_some(a.curve),grade:PreparedGrade::new(&a.grade),
-            blacks:a.blacks*0.0018,whites:a.whites*0.0018,detail,fringe:clamp01(a.fringe*0.01)}
+            blacks:a.blacks*0.0018,whites:a.whites*0.0018,detail,defog,fringe:clamp01(a.fringe*0.01)}
     }
     pub(super) fn apply(&self,mut c:[f32;3],u:f32,v:f32)->[f32;3]{
         if let Some(d)=&self.detail{
             let del=crate::liquify::sample(d,u*d.w as f32-0.5,v*d.h as f32-0.5);
             for i in 0..3{c[i]=clamp01(c[i]+del[i]);}
+        }
+        if let Some((field, amount)) = &self.defog {
+            c = field.pixel(c, u, v, *amount);
         }
         let y=luminance(&c);
         let bias=self.blacks*(1.-y).powi(4)+self.whites*y.powi(4);

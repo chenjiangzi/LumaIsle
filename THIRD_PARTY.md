@@ -41,6 +41,13 @@ Windows 构建依赖的版本和许可见发行包内 `licenses/Rust-components.
 
 显影复用 [Rawler 0.8.0](https://github.com/dnglab/dnglab/tree/main/rawler) 的相机数据、黑白电平归一化、去马赛克、矩阵与白点转换。读写配置使用 [kamadak-exif](https://github.com/kamadak/exif-rs) 和 [moxcms](https://github.com/awxkee/moxcms)。Bayer 降噪、按相邻像素重建高光、三通道 DCP 校准、HSV 表插值和组照测量由光屿实现。验证用的 [RawTherapee 相机配置](https://github.com/RawTherapee/RawTherapee/tree/ed85e6628fdc7a7ef305cb8c32c7075f70111abf/rtdata/dcpprofiles) 未随本软件分发。用户按需选择自己持有的配置文件。
 
+## 内置经典 LUT
+
+- 20 个反转片、负片和黑白模拟来自 João Almeida 的 [t3mujinpack](https://github.com/t3mujin/t3mujinpack/tree/0b421f3e25209ed78253d1724a29cc6255c5e7fe/haldcluts)，采用 [MIT 许可](crates/lumacore/licenses/t3mujinpack-MIT.txt)。光屿将 sRGB Hald CLUT 重采样为 49 × 49 × 49 色表。
+- 6 个创意和明暗变换来自 Tanishq Pal 的 [OpenLUTs](https://github.com/darkyboys/openluts/tree/b30533c4d292a66e0733b69981bde709cc3fda68) 和 [GTG Color Grading](https://github.com/darkyboys/gtg-color-grading/tree/62fe12d95099b6ce4b0e495e80a13b3f85e23017)。上游采用 [CC0 1.0](crates/lumacore/licenses/OpenLUTs-CC0.txt)。光屿保留 64 × 64 × 64 原网格。
+- 两类色表以每通道 16 位小端整数编码，保留原表通道顺序。每个 ID 的原文件链接、摘要、许可和转制摘要见[源码目录清单](https://github.com/chenjiangzi/LumaIsle/blob/v1.16.0/crates/lumacore/assets/luts/catalog.json)，便携包另有 docs/classic-luts.json。产品名称用于说明模拟对象，未获胶片厂商认证。
+- 祛雾在 Rust 中独立实现，参考 He、Sun、Tang 的[暗通道先验](https://people.csail.mit.edu/kaiming/cvpr09/index.html)和[导向滤波](https://people.csail.mit.edu/kaiming/eccv10/index.html)原理。[O-HAZE](https://data.vision.ee.ethz.ch/cvl/ntire18/o-haze/) 仅用于本机评测。发行包不含评测集照片。
+
 ## 摄影工具与选装模型
 
 - 光屿 1.15 使用 [CPython Windows embeddable](https://www.python.org/downloads/windows/)、[OpenCV](https://github.com/opencv/opencv)、[NumPy](https://github.com/numpy/numpy) 和 [Pillow](https://github.com/python-pillow/Pillow) 的公开二进制文件。版本、来源、文件大小与 SHA-256 固定在 [运行时清单](tools/lab-runtime.json)。相应通知保存在便携包的 `lab/LICENSE.txt`、`lab/cv2` 和 `lab/*.dist-info`。SQLite 用于本地目录，Little CMS 用于打样。

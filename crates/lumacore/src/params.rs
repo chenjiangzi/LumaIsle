@@ -162,6 +162,7 @@ define_params! {
         light_glow_threshold = 62.0 @ 20,
         light_clarity = 0.0 @ 20,
         light_dehaze = 0.0 @ 20,
+        light_defog = 0.0 @ 20,
         light_vignette = 0.0 @ 20,
         light_recover = 0.0 @ 20,
         face_light_strength = 0.0 @ 20,

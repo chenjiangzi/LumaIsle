@@ -6,6 +6,7 @@
 use rayon::prelude::*;
 use crate::{color::smoothstep, image::{clamp01, ImageF}, params::Params, skin::blur_plane_mono};
 
+pub mod defog;
 mod face;
 #[cfg(test)]
 #[path = "lighting/tests.rs"]
@@ -20,7 +21,7 @@ pub const MATCH_KEYS: &[&str] = &["light_match_strength", "light_match_warmth", 
 pub const KEYS: &[&str]=&[
     "light_strength","light_angle","light_elevation","light_warmth","light_softness",
     "light_glow","light_glow_radius","light_glow_threshold","light_clarity","light_dehaze","light_vignette",
-    "light_recover",
+    "light_recover","light_defog",
 ];
 
 pub fn is_control(key: &str) -> bool {
@@ -28,7 +29,7 @@ pub fn is_control(key: &str) -> bool {
 }
 
 pub fn active(p: &Params) -> bool {
-    legacy(p) || face::active(p) || zones::active(p)
+    p.light_defog>0. || legacy(p) || face::active(p) || zones::active(p)
 }
 
 /// Single stage for the interactive cache, full exports and batch processing.
@@ -37,6 +38,7 @@ pub(crate) fn apply_all(img: &mut ImageF, p: &Params, mesh: Option<&std::path::P
     matte: Option<&std::path::Path>, nose: Option<[f32; 2]>, reference: Option<&ImageF>
 ) -> Result<(), String> {
     if img.n()==0 {return Ok(());}
+    defog::apply(img,p.light_defog);
     apply(img,p);
     if zones::active(p) { zones::apply(img,p,matte,reference)?; }
     if face::active(p) { face::apply(img,p,mesh,nose)?; }

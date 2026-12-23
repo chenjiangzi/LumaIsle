@@ -1397,6 +1397,21 @@ impl App {
     fn color_sections(&mut self, ui: &mut egui::Ui) {
         let query = self.panel_query.trim().to_lowercase();
 
+        if query.is_empty()||["智能祛雾","智能去雾","去雾","祛雾","空气透视","风光"].iter().any(|s|s.contains(&query)){
+            let active=self.photo().is_some_and(|p|p.params.light_defog>0.);
+            let force=!query.is_empty()||self.focus_group==Some(24);
+            let (_,reset,_)=widgets::section_header_with_reset(ui,"defog","智能祛雾",None,usize::from(active),true,force,|ui|{
+                if self.photo().is_none(){ui.weak("请先导入一张照片");return;}
+                self.param_slider_labeled(ui,"light_defog","祛雾力度");
+                ui.horizontal_wrapped(|ui|{
+                    if ui.add_enabled(!self.ai_running()&&self.ai_pending.is_none()&&self.layer_scope.is_none(),egui::Button::new("一键祛雾")).clicked(){self.dehaze_trial();}
+                    if ui.small_button("风光修图…").clicked(){self.scenic_panel=true;self.ai_skill="landscape".into();self.show_ai_controls=true;}
+                });
+                ui.weak("保护天空与高光。雾林和逆光场景可保留少量雾感。");
+            });
+            if reset&&active{self.edit_current("复位智能祛雾",false,|p|p.params.light_defog=0.);}
+            ui.add_space(4.);
+        }
         // Live RGB+Luma Histogram matching legacy #combined-histogram
         if query.is_empty() {
             let hist = self.photos.get(self.current).and_then(|p| p.histogram.as_ref());
@@ -1784,7 +1799,7 @@ impl App {
         let light_keys = lumacore::lighting::KEYS;
         let show_all = query.is_empty() || "光影效果".contains(&query) || "光线复查".contains(&query);
         let sections = [
-            ("原光层次",&light_keys[11..]),
+            ("原光层次",&light_keys[11..12]),
             ("五官定向补光",lumacore::lighting::FACE_KEYS),
             ("人物与背景分光",lumacore::lighting::SPLIT_KEYS),
             ("参考光线匹配",lumacore::lighting::MATCH_KEYS),
@@ -1911,13 +1926,40 @@ impl App {
             self.cube_panel_inner(ui);
         });
         ui.add_space(6.0);
-        widgets::sub_label(ui, "可用 3D LUT 滤镜（悬停实时预览）", None);
+        use lumacore::cube::classic;
+        ui.horizontal(|ui|{
+            ui.strong(format!("经典 LUT  ·  {}",classic::looks().len()));
+            if let Some(look)=self.photo().and_then(|p|p.cube_path.as_deref()).and_then(classic::from_path){
+                if ui.small_button("导出 .cube…").on_hover_text("导出原强度色表，自动避开同名文件").clicked(){
+                    if let Some(path)=rfd::FileDialog::new().add_filter("3D LUT",&["cube"]).set_file_name(format!("{}.cube",look.id)).save_file(){
+                        self.note(match look.export(&path){Ok(out)=>format!("已导出 {}",out.display()),Err(e)=>e});
+                    }
+                }
+            }
+        });
+        let families=["全部","反转片","负片","黑白","创意","扩展包"];
+        ui.horizontal(|ui|{
+            egui::ComboBox::from_id_salt("classic-family").width(74.).selected_text(families[self.lut_family]).show_ui(ui,|ui|{
+                for (i,name) in families.into_iter().enumerate(){ui.selectable_value(&mut self.lut_family,i,name);}
+            });
+            ui.add(egui::TextEdit::singleline(&mut self.lut_search).hint_text("搜索胶片或场景").desired_width(ui.available_width()));
+        });
+        ui.small("悬停试色，点击应用。可在上方调整强度。");
+        ui.add_space(4.);
         let cur_name = self.photo().map(|p| p.cube_name.clone()).unwrap_or_default();
         let has_photo = self.photo().is_some();
 
         let tile_w = ((ui.available_width() - 8.0) * 0.5).max(88.0);
-        let tile_h = 74.0;
-        let luts = self.catalog.luts.clone();
+        let tile_h = 104.0;
+        let selected=self.photo().and_then(|p|p.cube_path.clone());
+        let term=self.lut_search.trim().to_lowercase();
+        let luts=self.catalog.luts.iter().filter(|lut|{
+            let info=classic::from_path(&lut.path);
+            let family=info.map_or("扩展包",|l|&l.family);
+            let description=info.map_or("",|l|l.description.as_str());
+            (self.lut_family==0||family==families[self.lut_family]) &&
+                (term.is_empty()||format!("{} {} {family} {description}",lut.id,lut.name).to_lowercase().contains(&term))
+        }).cloned().collect::<Vec<_>>();
 
         // Build unified list: Original + catalog LUTs in 2-column real-photo thumbnail grid
         let mut clicked_original = false;
@@ -1954,8 +1996,8 @@ impl App {
 
             // Catalog LUT cards
             for lut in &luts {
-                let sel = cur_name == lut.name;
-                let thumb_key = format!("lut:{}", lut.name);
+                let sel=selected.as_ref()==Some(&lut.path);
+                let thumb_key = format!("lut:{}:{}", lut.pack,lut.id);
                 let (rect, resp) = ui.allocate_exact_size(
                     Vec2::new(tile_w, tile_h),
                     if has_photo { Sense::click() } else { Sense::hover() },
@@ -1966,16 +2008,19 @@ impl App {
                     rect,
                     self.preset_thumbs.get(&thumb_key),
                     &lut.name,
-                    Some("LUT"),
+                    classic::from_path(&lut.path).map(|s|s.family.as_str()).or(Some("LUT")),
                     sel,
                     resp.hovered(),
                     has_photo,
                     false,
                 );
-                if has_photo && resp.hovered() {
+                if let Some(info)=classic::from_path(&lut.path){
+                    resp.clone().on_hover_text(format!("{}  ·  建议 {}%\n{}",info.name,info.intensity,info.description));
+                }
+                if has_photo && !sel && resp.hovered() {
                     hovered_lut = Some(Some(lut.clone()));
                 }
-                if has_photo && resp.clicked() {
+                if has_photo && !sel && resp.clicked() {
                     clicked_lut = Some(lut.clone());
                 }
             }
@@ -1992,7 +2037,7 @@ impl App {
                     }
                 }
                 Some(lut) => {
-                    let key = format!("lut_hover:{}", lut.name);
+                    let key = format!("lut_hover:{}:{}",lut.pack,lut.id);
                     if self.hover_preview.as_ref().map(|h| h.key.as_str()) == Some(key.as_str()) {
                         self.hover_preview_seen_this_frame = true;
                     } else if let Some(p) = self.photo() {
@@ -2034,7 +2079,7 @@ impl App {
 
         if luts.is_empty() {
             ui.add_space(6.0);
-            ui.weak("暂无扩展包内置 LUT，可点击上方「选择 .cube…」导入任意 3D LUT 文件，或将 .cube 文件直接拖入窗口。");
+            ui.weak("没有匹配的滤镜。切回全部、清空搜索，或拖入自己的 .cube 文件。");
         }
     }
 
@@ -3780,7 +3825,9 @@ impl App {
                                     } else {
                                         format!("{}（{}）", skill.title, skill.id)
                                     };
-                                    ui.selectable_value(&mut self.ai_skill, skill.id.clone(), label);
+                                    if ui.selectable_value(&mut self.ai_skill, skill.id.clone(), label).clicked() {
+                                        self.scenic_panel=skill.id=="landscape";
+                                    }
                                 }
                             });
                     });
@@ -3879,7 +3926,13 @@ impl App {
                 // Row 3: Quick prompt chips
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
-                    let chips: &[(&str, &str)] = if self.ai_ref_image.is_some() {
+                    let chips: &[(&str, &str)] = if self.scenic_panel && self.layer_scope.is_none() {
+                        if self.ai_ref_image.is_some(){
+                            &[("参考光色","参考第二张图的明暗和颜色，保持第一张的云层和地形"),("只仿天空","参考第二张图，只调整第一张图的天空色调和高光"),("参考胶片","按参考图的色彩选一款合适的内置胶片 LUT，先用低强度试色")]
+                        }else{
+                            &[("远山祛雾","只对山体适度祛雾，保留天空和前景"),("保留晚霞","保护落日高光和天空颜色，轻提暗部，保留剪影"),("林木层次","林木增加层次，避免绿色过饱和，保留自然晨雾"),("反转片","套用 Velvia 50 内置 LUT，强度 45%，不改变其他参数")]
+                        }
+                    }else if self.ai_ref_image.is_some() {
                         &[
                             ("完全仿参考图", "请全面仿照参考图的影调、色温色调、肤色质感与氛围进行修图"),
                             ("只仿色调", "只仿照参考图的整体曝光、色温色调和色彩风格，保持人物五官自然"),
@@ -3925,7 +3978,9 @@ impl App {
                         .margin(egui::Margin::symmetric(8, 6))
                         .desired_rows(2)
                         .desired_width(ui.available_width())
-                        .hint_text(if self.ai_ref_image.is_some() {
+                        .hint_text(if self.scenic_panel&&self.layer_scope.is_none(){
+                            "例如，远山适度祛雾，保留晨雾和水面倒影"
+                        }else if self.ai_ref_image.is_some() {
                             "可补充要求（如：只仿色调和肤色，不要瘦脸），也可留空直接仿修"
                         } else {
                             "描述修图需求，如：肤色白一点、提亮曝光、祛痘、加胶片暖调"

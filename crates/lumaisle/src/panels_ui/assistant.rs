@@ -46,97 +46,152 @@ impl App {
                 );
             });
         } else {
-            widgets::darkbox_frame(ui, |ui| {
-                ui.set_min_width(ui.available_width());
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("本机人像").strong().color(pal.text_primary));
-                    ui.selectable_value(&mut self.portrait_auto, true, "自动")
-                        .on_hover_text("比较自然、明透、质感三种风格和两档力度，最多试算六版。");
-                    for style in lumacore::ai::guided::portrait::Style::ALL {
+            let mut tab = usize::from(self.scenic_panel);
+            ui.add_enabled_ui(!busy, |ui| {
+                if widgets::segmented_tabs(ui, &["人像修图", "风光修图"], &mut tab) {
+                    self.scenic_panel = tab == 1;
+                    if self.scenic_panel {
+                        self.ai_skill = "landscape".into();
+                    } else if self.ai_skill == "landscape" {
+                        self.ai_skill = lumacore::ai::DEFAULT_SKILL.into();
+                    }
+                }
+            });
+            ui.add_space(4.);
+            if self.scenic_panel {
+                let mut trial = None;
+                widgets::darkbox_frame(ui, |ui| {
+                    use lumacore::ai::guided::landscape::Style;
+                    ui.horizontal_wrapped(|ui| {
+                        ui.strong("本机风光");
+                        ui.small("离线 · 不消耗订阅额度");
+                    });
+                    ui.add_enabled_ui(!busy,|ui|{
+                        let mut index=Style::ALL.iter().position(|&v|v==self.landscape_style).unwrap_or(0);
+                        for (offset,choices) in Style::ALL.chunks(4).enumerate(){
+                            ui.horizontal(|ui|{
+                                let width=(ui.available_width()-ui.spacing().item_spacing.x*3.)/4.;
+                                for (i,style) in choices.iter().enumerate(){
+                                    if ui.add_sized([width,27.],egui::Button::new(style.label()).selected(index==offset*4+i)).clicked(){
+                                        index=offset*4+i;self.landscape_style=*style;
+                                    }
+                                }
+                            });
+                        }
+                        ui.horizontal_wrapped(|ui|{
+                            ui.add(egui::Slider::new(&mut self.landscape_amount,1..=100).text("力度"));
+                            ui.checkbox(&mut self.scenic_regions,"智能分区").on_hover_text("识别天空、水面、山体、建筑、林木和草地，并按占比和亮度选择最多 3 个局部蒙版。");
+                        });
+                        ui.horizontal(|ui|{
+                            let size=[(ui.available_width()-ui.spacing().item_spacing.x)/2.,30.];
+                            ui.add_enabled_ui(has_photo,|ui|{
+                                if ui.add_sized(size,egui::Button::new("一键祛雾")).on_hover_text("单独按雾感调整，不叠加风格。对比后才应用。").clicked(){trial=Some(Style::Dehaze);}
+                                if ui.add_sized(size,egui::Button::new("分析并试修")).clicked(){trial=Some(self.landscape_style);}
+                            });
+                        });
+                        ui.small("试修会检查高光、暗部与亮度。祛雾只调一个滑杆，保留原有色温和构图。");
+                    });
+                });
+                if let Some(style) = trial {
+                    self.landscape_trial(style);
+                }
+            } else {
+                widgets::darkbox_frame(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("本机人像").strong().color(pal.text_primary));
+                        ui.selectable_value(&mut self.portrait_auto, true, "自动")
+                            .on_hover_text(
+                                "比较自然、明透、质感三种风格和两档力度，最多试算六版。",
+                            );
+                        for style in lumacore::ai::guided::portrait::Style::ALL {
+                            if ui
+                                .selectable_label(
+                                    !self.portrait_auto && self.portrait_recipe.style == style,
+                                    style.label(),
+                                )
+                                .clicked()
+                            {
+                                self.portrait_auto = false;
+                                self.portrait_recipe.style = style;
+                            }
+                        }
+                        ui.small("离线");
                         if ui
-                            .selectable_label(
-                                !self.portrait_auto && self.portrait_recipe.style == style,
-                                style.label(),
+                            .add_enabled(!busy, egui::Button::new("导入偏好…"))
+                            .on_hover_text(
+                                "选取对照页导出的盲选评分或本机偏好。会替换当前记录，可撤销。",
                             )
                             .clicked()
                         {
-                            self.portrait_auto = false;
-                            self.portrait_recipe.style = style;
-                        }
-                    }
-                    ui.small("离线");
-                    if ui
-                        .add_enabled(!busy, egui::Button::new("导入偏好…"))
-                        .on_hover_text(
-                            "选取对照页导出的盲选评分或本机偏好。会替换当前记录，可撤销。",
-                        )
-                        .clicked()
-                    {
-                        if let Some(file) = rfd::FileDialog::new()
-                            .add_filter("偏好与盲选记录", &["json"])
-                            .pick_file()
-                        {
-                            match lumacore::ai::guided::portrait::Preferences::load(&file) {
-                                Ok(p) if p.choices > 0 => {
-                                    if self.persist_taste(p, true) {
-                                        self.taste_enabled = true;
+                            if let Some(file) = rfd::FileDialog::new()
+                                .add_filter("偏好与盲选记录", &["json"])
+                                .pick_file()
+                            {
+                                match lumacore::ai::guided::portrait::Preferences::load(&file) {
+                                    Ok(p) if p.choices > 0 => {
+                                        if self.persist_taste(p, true) {
+                                            self.taste_enabled = true;
+                                        }
                                     }
+                                    Ok(_) => {
+                                        self.taste_notice = "没有有效选择，原有偏好未改变".into()
+                                    }
+                                    Err(e) => self.taste_notice = e,
                                 }
-                                Ok(_) => self.taste_notice = "没有有效选择，原有偏好未改变".into(),
-                                Err(e) => self.taste_notice = e,
-                            }
-                        }
-                    }
-                });
-                ui.horizontal_wrapped(|ui| {
-                    ui.add(
-                        egui::Slider::new(&mut self.portrait_recipe.intensity, 1..=100)
-                            .text("力度"),
-                    );
-                    ui.checkbox(&mut self.blind_portrait, "盲选").on_hover_text(
-                        "随机显示两版。选择不写入照片，点“选中并记住”才会更新本机偏好。",
-                    );
-                    local = ui
-                        .add_enabled(has_photo && !busy, egui::Button::new("分析并试修"))
-                        .on_hover_text(
-                            "根据脸部测量与 NIMA 质量复核选择候选。保留手动设置的非零参数。",
-                        )
-                        .clicked();
-                });
-                if self.taste.choices > 0 || !self.taste_notice.is_empty() {
-                    ui.horizontal_wrapped(|ui| {
-                        if self.taste.choices > 0 {
-                            ui.checkbox(
-                                &mut self.taste_enabled,
-                                format!("使用偏好 · {} 次", self.taste.choices),
-                            );
-                            if ui
-                                .add_enabled(!busy, egui::Button::new("重置偏好"))
-                                .clicked()
-                            {
-                                self.persist_taste(Default::default(), true);
-                            }
-                        }
-                        if let Some(saved) = self.taste_undo.clone() {
-                            if ui
-                                .add_enabled(!busy, egui::Button::new("撤销上次偏好变更"))
-                                .clicked()
-                            {
-                                self.persist_taste(saved, false);
                             }
                         }
                     });
-                    if !self.taste_notice.is_empty() {
-                        ui.small(&self.taste_notice);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.add(
+                            egui::Slider::new(&mut self.portrait_recipe.intensity, 1..=100)
+                                .text("力度"),
+                        );
+                        ui.checkbox(&mut self.blind_portrait, "盲选").on_hover_text(
+                            "随机显示两版。选择不写入照片，点“选中并记住”才会更新本机偏好。",
+                        );
+                        local = ui
+                            .add_enabled(has_photo && !busy, egui::Button::new("分析并试修"))
+                            .on_hover_text(
+                                "根据脸部测量与 NIMA 质量复核选择候选。保留手动设置的非零参数。",
+                            )
+                            .clicked();
+                    });
+                    if self.taste.choices > 0 || !self.taste_notice.is_empty() {
+                        ui.horizontal_wrapped(|ui| {
+                            if self.taste.choices > 0 {
+                                ui.checkbox(
+                                    &mut self.taste_enabled,
+                                    format!("使用偏好 · {} 次", self.taste.choices),
+                                );
+                                if ui
+                                    .add_enabled(!busy, egui::Button::new("重置偏好"))
+                                    .clicked()
+                                {
+                                    self.persist_taste(Default::default(), true);
+                                }
+                            }
+                            if let Some(saved) = self.taste_undo.clone() {
+                                if ui
+                                    .add_enabled(!busy, egui::Button::new("撤销上次偏好变更"))
+                                    .clicked()
+                                {
+                                    self.persist_taste(saved, false);
+                                }
+                            }
+                        });
+                        if !self.taste_notice.is_empty() {
+                            ui.small(&self.taste_notice);
+                        }
                     }
-                }
-                let chosen = self.photo().is_some_and(|p| !p.liquify.faces.is_empty());
-                ui.small(if chosen {
-                    "按已启用的人物分别调整，跳过失效与不匹配的目标。"
-                } else {
-                    "按人脸分别试修，先看效果再决定是否应用。"
+                    let chosen = self.photo().is_some_and(|p| !p.liquify.faces.is_empty());
+                    ui.small(if chosen {
+                        "按已启用的人物分别调整，跳过失效与不匹配的目标。"
+                    } else {
+                        "按人脸分别试修，先看效果再决定是否应用。"
+                    });
                 });
-            });
+            }
         }
         if local {
             self.local_trial(None);
@@ -564,6 +619,22 @@ impl App {
                     }
                     if pending.zoom_face.is_none(){for why in &s.skipped{ui.colored_label(pal.status_warn,why);}}
                 });
+            } else if let Some(report) = &pending.plan.landscape {
+                ui.strong(&pending.plan.summary);
+                if let Some(change) = pending
+                    .plan
+                    .changes
+                    .iter()
+                    .find(|v| v.name == "light_defog")
+                {
+                    ui.small(format!(
+                        "智能祛雾  {:.0} → {:.0}     已试算 {} 次",
+                        change.before, change.after, report.reviewed
+                    ));
+                }
+                if report.scene_model && !report.regions.is_empty() {
+                    ui.small("应用后可在「色彩 → 局部调色」逐层调整选区。");
+                }
             } else if !pending.plan.summary.is_empty() {
                 ui.collapsing("查看模型说明", |ui| {
                     ui.label(&pending.plan.summary);
@@ -612,6 +683,7 @@ impl App {
                 }
                 let how = match t.transport.as_str() {
                     _ if t.model == "离线回放" => "离线回放",
+                    "offline" => "本机处理",
                     "tool_calls" => "函数调用",
                     _ => "JSON",
                 };

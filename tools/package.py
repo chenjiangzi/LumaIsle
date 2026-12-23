@@ -72,6 +72,22 @@ def main():
     expected = subprocess.check_output([opts.binary.resolve(), "--version"]).decode().strip()
     if expected.split()[-1] != version:
         raise SystemExit("Binary version mismatch: " + expected)
+    tables = Path("crates/lumacore/assets/luts")
+    catalog = tables / "catalog.json"
+    looks = json.loads(catalog.read_text("utf8"))
+    actual = json.loads(subprocess.check_output([opts.binary.resolve(), "luts", "--json"]))
+    if looks != actual or len(looks) != len({item["id"] for item in looks}) or not looks:
+        raise SystemExit("Embedded LUT catalogue mismatch")
+    binary = opts.binary.read_bytes()
+    for item in looks:
+        path = tables / (item["id"] + ".lut16")
+        if digest(path) != item["sha256"] or path.read_bytes() not in binary:
+            raise SystemExit("Missing or stale embedded LUT: " + item["id"])
+    del binary
+    sources["docs/classic-luts.json"] = catalog
+    for notice in ["t3mujinpack-MIT.txt", "OpenLUTs-CC0.txt"]:
+        if "crates/lumacore/licenses/" + notice not in sources:
+            raise SystemExit("Missing LUT notice: " + notice)
     root = opts.out / "LumaIsle"
     root.mkdir(exist_ok=False, parents=True)
     rows = {}

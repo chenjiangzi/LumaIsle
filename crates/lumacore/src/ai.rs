@@ -69,6 +69,7 @@ const SKILL_FILES: &[&str] = &[
     include_str!("../assets/skills/retouch.md"),
     include_str!("../assets/skills/idphoto.md"),
     include_str!("../assets/skills/color.md"),
+    include_str!("../assets/skills/landscape.md"),
     include_str!("../assets/skills/body.md"),
     include_str!("../assets/skills/makeup.md"),
 ];

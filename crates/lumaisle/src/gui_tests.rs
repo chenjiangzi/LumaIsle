@@ -3141,3 +3141,72 @@
         let (_,plain)=lumacore::batch::denoise_comparison(&source,&opts,[0.5,0.5],291).unwrap();
         assert_ne!(after.to_u8(),plain.to_u8());
     }
+
+    #[test]
+    fn built_in_filter_follows_copy_sync_undo_and_project_reopen(){
+        let mut app=app_with_two_photos();
+        let id=app.photos[1].id;
+        let look=lumacore::cube::classic::by_id("provia-100f").unwrap();
+        let source=app.photo_mut().unwrap();
+        source.cube=Some(Arc::new(look.table().unwrap()));
+        source.cube_path=Some(look.path());
+        source.cube_name=look.name.clone();
+        source.params.cube_intensity=54.;
+        app.selected.insert(id);
+        app.copy_params();
+        app.paste_params();
+        assert_eq!(app.photos[1].cube_path,Some(look.path()));
+        app.current=1;
+        app.do_undo();
+        assert!(app.photos[1].cube_path.is_none());
+        app.current=0;
+        app.sync_params_to_targets();
+        assert_eq!(app.photos[1].cube_name,look.name);
+        let file=std::env::temp_dir().join(format!("lumaisle-lut-reload-{}.json",std::process::id()));
+        assert!(app.save_project_to(&file));
+        let mut another=app_with_two_photos();
+        assert!(another.open_project_file(&file),"{}",another.status);
+        std::fs::remove_file(file).unwrap();
+        let p=another.photo().unwrap();
+        assert_eq!(p.cube_path,Some(look.path()));
+        assert_eq!(p.params.cube_intensity,54.);
+        assert_eq!(p.cube_name,look.name);
+        assert_eq!(p.cube.as_ref().unwrap().builtin.as_deref(),Some("provia-100f"));
+    }
+
+    #[test]
+    fn offline_landscape_preview_is_reversible_and_locked_layers_reject_global_edits(){
+        use lumacore::ai::guided::landscape::Style;
+        let mut app=app_with_two_photos();
+        app.current=1;
+        app.scenic_regions=false;
+        let initial=app.photos[1].snapshot("原始状态");
+        let wait=|a:&mut App|{
+            for _ in 0..2400{
+                a.ai_poll();
+                if !a.ai_running(){break;}
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            assert!(a.ai_pending.is_some(),"{}",a.status);
+        };
+        app.dehaze_trial();
+        wait(&mut app);
+        assert!(initial.same_as(&app.photos[1].snapshot("预览")));
+        assert!(app.ai_pending.as_ref().unwrap().plan.landscape.is_some());
+        app.approve_ai(false);
+        assert!(app.photos[1].history.is_empty());
+        app.landscape_trial(Style::Natural);
+        wait(&mut app);
+        app.photos[1].source_rev+=1;
+        app.approve_ai(true);
+        assert!(app.photos[1].history.is_empty());
+        app.dehaze_trial();
+        wait(&mut app);
+        app.approve_ai(true);
+        assert!(app.photos[1].params.light_defog>0.);
+        app.do_undo();
+        assert!(initial.same_as(&app.photos[1].snapshot("撤销")));
+        app.layer_scope=Some((app.photos[1].id,app.photos[1].recipe_gen,1));
+        app.dehaze_trial();
+        assert!(!app.ai_running());
+    }

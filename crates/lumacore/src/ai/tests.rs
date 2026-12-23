@@ -36,7 +36,7 @@ fn message(calls: &[Call]) -> Value {
 fn every_numeric_key_is_canonical_or_a_declared_alias() {
     let mut n = 0;
     let all: Vec<_> = tools::sliders().map(|(_, s)| s.name).collect();
-    assert_eq!(all.len(), 220);
+    assert_eq!(all.len(), 221);
     assert_eq!(all.len(), spec::PARAMS.len());
     for &(g, keys) in crate::groups::GROUPS {
         for &k in keys {
@@ -62,7 +62,7 @@ fn catalog_exposes_current_defaults_conditions_and_the_actual_menu() {
     let defs = tools::definitions(&o, false, false);
     let keys = &defs[0]["function"]["parameters"]["properties"]["params"]["properties"];
     assert!(keys.get("color_match_strength").is_none() && keys.get("cube_intensity").is_none());
-    assert_eq!(keys.as_object().unwrap().len(), 211);
+    assert_eq!(keys.as_object().unwrap().len(), 212);
     assert!(keys.get("face_light_angle").is_some());
     assert!(keys.get("light_match_strength").is_none());
     o.reference = Some(Arc::new(sample()));
@@ -405,7 +405,7 @@ fn all_flat_controls_roundtrip_without_borrowing_other_keys() {
         assert_eq!(spec::current(&p, key), val, "{key}");
         count += 1;
     }
-    assert_eq!(count, 220);
+    assert_eq!(count, 221);
 }
 
 #[test]
@@ -562,4 +562,23 @@ fn generated_layer_scope_preserves_document_and_rejects_mixed_plans() {
         .unwrap()
         .restrict_layer(0)
         .is_err());
+}
+
+#[test]
+fn assistant_accepts_only_internal_lut_ids_and_local_defog_is_spatial(){
+    let action=call("adjust_photo",json!({"use_lut":"velvia-50","lut_strength":42}));
+    let v=run(&[action]).unwrap();
+    assert_eq!(v.cube.unwrap().builtin.as_deref(),Some("velvia-50"));
+    assert_eq!(v.params.cube_intensity,42.);
+    for bad in [json!({"use_lut":"../untrusted.cube"}), json!({"use_lut":"gold-200","lut_strength":101}), json!({"lut_strength":7,"params":{"highlight_c":4}})]{
+        assert!(run(&[call("adjust_photo",bad)]).is_err());
+    }
+    let c=call("grade_region",json!({"shape":"radial","x":50,"y":50,"radius":22,"feather":20,"params":{"defog":58}}));
+    let result=run(&[c]).unwrap();
+    assert_eq!(result.params.light_defog,0.);
+    assert_eq!(result.params.local_layers[0].advanced.defog,58.);
+    let img=ImageF::from_vec(128,80,(0..128*80).flat_map(|i|[0.25+(i%128) as f32/300.,0.45,0.62]).collect());
+    let after=crate::engine::process(&img,&result.params,&Default::default(),1.,&Default::default(),None).unwrap();
+    assert_eq!(img.get(0),after.get(0));
+    assert_ne!(img.get(128*40+64),after.get(128*40+64));
 }

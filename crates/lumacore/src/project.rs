@@ -108,7 +108,7 @@ impl Project {
         let (mut project, params_only) = Self::parse_document(&text)?;
         if let Some(root) = path.parent() {
             let logo = project.export.watermark.as_mut().and_then(|mark| mark.config.logo.as_mut());
-            for asset in std::iter::once(&mut project.source).chain(project.cube.iter_mut()).chain(project.raw.dcp.iter_mut()).chain(logo)
+            for asset in std::iter::once(&mut project.source).chain(project.cube.iter_mut().filter(|v|!crate::cube::classic::is_reference(v))).chain(project.raw.dcp.iter_mut()).chain(logo)
                 .chain(project.params.image_layers.iter_mut().map(|layer| &mut layer.path))
                 .chain(project.params.local_layers.iter_mut().filter_map(|layer| layer.backdrop.as_mut())) {
                 if !asset.as_os_str().is_empty() && asset.is_relative() {

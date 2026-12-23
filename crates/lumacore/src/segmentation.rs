@@ -8,7 +8,7 @@ use crate::{color::smoothstep, makeup, onnx};
 #[path = "scene.rs"]
 mod scene;
 pub use scene::{pet_model, scene_model};
-pub(crate) use scene::pedestrian;
+pub(crate) use scene::{pedestrian,survey_scene};
 
 const SIDE: usize = 256;
 const CHANNELS: usize = 6;

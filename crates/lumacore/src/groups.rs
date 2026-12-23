@@ -21,7 +21,7 @@ pub const GROUPS: &[(u8, &[&str])] = &[
     (17, &["sx_red", "sx_orange", "sx_yellow", "sx_green", "sx_light_green", "sx_blue", "sx_purple", "sx_magenta", "bhd_red", "bhd_orange", "bhd_yellow", "bhd_green", "bhd_light_green", "bhd_blue", "bhd_purple", "bhd_magenta", "md_red", "md_orange", "md_yellow", "md_green", "md_light_green", "md_blue", "md_purple", "md_magenta"]),
     (18, &["cg_blend", "cg_balance", "cg_shadows_h", "cg_shadows_s", "cg_shadows_l", "cg_midtones_h", "cg_midtones_s", "cg_midtones_l", "cg_highlights_h", "cg_highlights_s", "cg_highlights_l", "cg_global_h", "cg_global_s", "cg_global_l", "cg_state"]),
     (19, &["detail_texture", "detail_moire", "detail_sharp_amount", "detail_sharp_radius", "detail_sharp_detail", "detail_sharp_mask", "detail_noise_luminance", "detail_noise_detail", "detail_noise_contrast", "detail_noise_color", "detail_noise_smoothness"]),
-    (20, &["light_strength", "light_angle", "light_elevation", "light_warmth", "light_softness", "light_glow", "light_glow_radius", "light_glow_threshold", "light_clarity", "light_dehaze", "light_vignette",
+    (20, &["light_strength", "light_angle", "light_elevation", "light_warmth", "light_softness", "light_glow", "light_glow_radius", "light_glow_threshold", "light_clarity", "light_dehaze", "light_defog", "light_vignette",
         "light_recover", "face_light_strength", "face_light_angle", "face_light_warmth", "face_light_softness",
         "face_light_forehead", "face_light_orbit", "face_light_nose", "face_light_cheek", "face_light_chin", "face_light_eye",
         "subject_light_strength", "subject_light_warmth", "background_light_strength", "background_light_warmth", "subject_background_feather", "light_balance",

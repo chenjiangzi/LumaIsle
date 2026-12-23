@@ -1,0 +1,5113 @@
+{
+  "version": "1.16.0",
+  "binarySHA256": "c6706fee932d428c954a9425059ff95cf7c6c52f160165127fda4681c73c8f4f",
+  "generated": "2026-12-23",
+  "test": {
+    "cargo": 567,
+    "additionalFixtures": 5,
+    "failed": 0,
+    "numericControls": 221,
+    "dehazeControl": {
+      "key": "light_defog",
+      "group": 20,
+      "source": "p11",
+      "auxiliary": {},
+      "value": 68.0,
+      "changed": 452130,
+      "above_one": 414681,
+      "max": 35,
+      "mean": 9.417982
+    },
+    "note": "逐项控制测试在合适的正例上测到像素变化。逆光平衡在非逆光对照上另验不改变像素。浏览器排队使用隔离的离线页面。没有请求云端生成。"
+  },
+  "dehaze": {
+    "all": {
+      "mae": {
+        "before": 44.42041,
+        "after": 33.84092,
+        "improved": 44
+      },
+      "psnr": {
+        "before": 13.7701,
+        "after": 15.79251,
+        "improved": 45
+      },
+      "ssim": {
+        "before": 0.62975,
+        "after": 0.71291,
+        "improved": 45
+      }
+    },
+    "first12": {
+      "mae": {
+        "before": 43.88974,
+        "after": 34.86773,
+        "improved": 11
+      },
+      "psnr": {
+        "before": 13.95258,
+        "after": 15.37022,
+        "improved": 12
+      },
+      "ssim": {
+        "before": 0.61968,
+        "after": 0.69221,
+        "improved": 12
+      }
+    },
+    "remaining33": {
+      "mae": {
+        "before": 44.61338,
+        "after": 33.46753,
+        "improved": 33
+      },
+      "psnr": {
+        "before": 13.70374,
+        "after": 15.94607,
+        "improved": 33
+      },
+      "ssim": {
+        "before": 0.63342,
+        "after": 0.72043,
+        "improved": 33
+      }
+    },
+    "pairs": [
+      {
+        "id": 1,
+        "amount": 65.0,
+        "before": {
+          "mae": 35.03699,
+          "psnr": 14.5209,
+          "ssim": 0.71083
+        },
+        "after": {
+          "mae": 36.62012,
+          "psnr": 14.8393,
+          "ssim": 0.76545
+        }
+      },
+      {
+        "id": 2,
+        "amount": 34.0,
+        "before": {
+          "mae": 30.61502,
+          "psnr": 15.4389,
+          "ssim": 0.76039
+        },
+        "after": {
+          "mae": 27.75948,
+          "psnr": 16.2603,
+          "ssim": 0.78245
+        }
+      },
+      {
+        "id": 3,
+        "amount": 64.0,
+        "before": {
+          "mae": 40.53907,
+          "psnr": 14.9357,
+          "ssim": 0.74464
+        },
+        "after": {
+          "mae": 25.93939,
+          "psnr": 17.914,
+          "ssim": 0.84707
+        }
+      },
+      {
+        "id": 4,
+        "amount": 63.0,
+        "before": {
+          "mae": 17.93337,
+          "psnr": 21.5371,
+          "ssim": 0.80778
+        },
+        "after": {
+          "mae": 16.70755,
+          "psnr": 21.7934,
+          "ssim": 0.81871
+        }
+      },
+      {
+        "id": 5,
+        "amount": 65.0,
+        "before": {
+          "mae": 67.26113,
+          "psnr": 10.8457,
+          "ssim": 0.34452
+        },
+        "after": {
+          "mae": 48.25937,
+          "psnr": 13.4054,
+          "ssim": 0.47033
+        }
+      },
+      {
+        "id": 6,
+        "amount": 64.0,
+        "before": {
+          "mae": 59.19691,
+          "psnr": 11.5383,
+          "ssim": 0.51137
+        },
+        "after": {
+          "mae": 42.17718,
+          "psnr": 13.9207,
+          "ssim": 0.61494
+        }
+      },
+      {
+        "id": 7,
+        "amount": 61.0,
+        "before": {
+          "mae": 30.33127,
+          "psnr": 17.2951,
+          "ssim": 0.79342
+        },
+        "after": {
+          "mae": 25.52955,
+          "psnr": 18.1672,
+          "ssim": 0.8478
+        }
+      },
+      {
+        "id": 8,
+        "amount": 59.0,
+        "before": {
+          "mae": 56.99544,
+          "psnr": 11.1805,
+          "ssim": 0.47026
+        },
+        "after": {
+          "mae": 45.24782,
+          "psnr": 12.4595,
+          "ssim": 0.52486
+        }
+      },
+      {
+        "id": 9,
+        "amount": 65.0,
+        "before": {
+          "mae": 58.1268,
+          "psnr": 11.453,
+          "ssim": 0.35972
+        },
+        "after": {
+          "mae": 44.78416,
+          "psnr": 13.2332,
+          "ssim": 0.4583
+        }
+      },
+      {
+        "id": 10,
+        "amount": 55.0,
+        "before": {
+          "mae": 48.33561,
+          "psnr": 12.2589,
+          "ssim": 0.65641
+        },
+        "after": {
+          "mae": 37.68111,
+          "psnr": 13.3548,
+          "ssim": 0.72423
+        }
+      },
+      {
+        "id": 11,
+        "amount": 55.0,
+        "before": {
+          "mae": 40.09269,
+          "psnr": 13.0823,
+          "ssim": 0.6055
+        },
+        "after": {
+          "mae": 37.88538,
+          "psnr": 13.6738,
+          "ssim": 0.65944
+        }
+      },
+      {
+        "id": 12,
+        "amount": 65.0,
+        "before": {
+          "mae": 42.21261,
+          "psnr": 13.3446,
+          "ssim": 0.67132
+        },
+        "after": {
+          "mae": 29.82166,
+          "psnr": 15.4211,
+          "ssim": 0.79297
+        }
+      },
+      {
+        "id": 13,
+        "amount": 65.0,
+        "before": {
+          "mae": 59.33894,
+          "psnr": 11.4071,
+          "ssim": 0.58056
+        },
+        "after": {
+          "mae": 49.36855,
+          "psnr": 12.5652,
+          "ssim": 0.6889
+        }
+      },
+      {
+        "id": 14,
+        "amount": 65.0,
+        "before": {
+          "mae": 36.83266,
+          "psnr": 14.6355,
+          "ssim": 0.70606
+        },
+        "after": {
+          "mae": 24.76879,
+          "psnr": 17.1898,
+          "ssim": 0.78952
+        }
+      },
+      {
+        "id": 15,
+        "amount": 65.0,
+        "before": {
+          "mae": 64.75854,
+          "psnr": 10.605,
+          "ssim": 0.58106
+        },
+        "after": {
+          "mae": 47.4028,
+          "psnr": 12.4093,
+          "ssim": 0.64819
+        }
+      },
+      {
+        "id": 16,
+        "amount": 65.0,
+        "before": {
+          "mae": 62.07652,
+          "psnr": 10.4499,
+          "ssim": 0.49535
+        },
+        "after": {
+          "mae": 52.4285,
+          "psnr": 11.471,
+          "ssim": 0.5524
+        }
+      },
+      {
+        "id": 17,
+        "amount": 65.0,
+        "before": {
+          "mae": 64.53709,
+          "psnr": 9.8562,
+          "ssim": 0.48997
+        },
+        "after": {
+          "mae": 60.87363,
+          "psnr": 10.5782,
+          "ssim": 0.55518
+        }
+      },
+      {
+        "id": 18,
+        "amount": 61.0,
+        "before": {
+          "mae": 41.37834,
+          "psnr": 14.4093,
+          "ssim": 0.67226
+        },
+        "after": {
+          "mae": 39.34536,
+          "psnr": 14.7519,
+          "ssim": 0.69676
+        }
+      },
+      {
+        "id": 19,
+        "amount": 62.0,
+        "before": {
+          "mae": 52.94518,
+          "psnr": 12.068,
+          "ssim": 0.65893
+        },
+        "after": {
+          "mae": 39.40141,
+          "psnr": 13.7296,
+          "ssim": 0.75118
+        }
+      },
+      {
+        "id": 20,
+        "amount": 62.0,
+        "before": {
+          "mae": 74.46364,
+          "psnr": 9.4288,
+          "ssim": 0.44816
+        },
+        "after": {
+          "mae": 56.78559,
+          "psnr": 11.1088,
+          "ssim": 0.5335
+        }
+      },
+      {
+        "id": 21,
+        "amount": 65.0,
+        "before": {
+          "mae": 67.26656,
+          "psnr": 10.5603,
+          "ssim": 0.58762
+        },
+        "after": {
+          "mae": 43.17187,
+          "psnr": 13.1385,
+          "ssim": 0.6986
+        }
+      },
+      {
+        "id": 22,
+        "amount": 58.0,
+        "before": {
+          "mae": 21.46159,
+          "psnr": 19.6635,
+          "ssim": 0.89914
+        },
+        "after": {
+          "mae": 18.88479,
+          "psnr": 20.4367,
+          "ssim": 0.92763
+        }
+      },
+      {
+        "id": 23,
+        "amount": 32.0,
+        "before": {
+          "mae": 23.90198,
+          "psnr": 17.6017,
+          "ssim": 0.84173
+        },
+        "after": {
+          "mae": 18.7214,
+          "psnr": 19.4504,
+          "ssim": 0.87269
+        }
+      },
+      {
+        "id": 24,
+        "amount": 59.0,
+        "before": {
+          "mae": 33.14569,
+          "psnr": 14.841,
+          "ssim": 0.73787
+        },
+        "after": {
+          "mae": 32.98215,
+          "psnr": 14.8956,
+          "ssim": 0.76429
+        }
+      },
+      {
+        "id": 25,
+        "amount": 65.0,
+        "before": {
+          "mae": 56.09403,
+          "psnr": 11.8507,
+          "ssim": 0.4978
+        },
+        "after": {
+          "mae": 38.91545,
+          "psnr": 14.3078,
+          "ssim": 0.60827
+        }
+      },
+      {
+        "id": 26,
+        "amount": 65.0,
+        "before": {
+          "mae": 48.23519,
+          "psnr": 12.3485,
+          "ssim": 0.46048
+        },
+        "after": {
+          "mae": 39.64204,
+          "psnr": 14.1075,
+          "ssim": 0.5572
+        }
+      },
+      {
+        "id": 27,
+        "amount": 65.0,
+        "before": {
+          "mae": 41.14971,
+          "psnr": 13.6467,
+          "ssim": 0.59965
+        },
+        "after": {
+          "mae": 28.89969,
+          "psnr": 16.7377,
+          "ssim": 0.68059
+        }
+      },
+      {
+        "id": 28,
+        "amount": 65.0,
+        "before": {
+          "mae": 67.50914,
+          "psnr": 10.1459,
+          "ssim": 0.47051
+        },
+        "after": {
+          "mae": 52.39867,
+          "psnr": 11.7161,
+          "ssim": 0.55565
+        }
+      },
+      {
+        "id": 29,
+        "amount": 65.0,
+        "before": {
+          "mae": 53.05199,
+          "psnr": 11.7732,
+          "ssim": 0.46006
+        },
+        "after": {
+          "mae": 44.9381,
+          "psnr": 12.9612,
+          "ssim": 0.52038
+        }
+      },
+      {
+        "id": 30,
+        "amount": 65.0,
+        "before": {
+          "mae": 26.90143,
+          "psnr": 17.1709,
+          "ssim": 0.66199
+        },
+        "after": {
+          "mae": 19.35818,
+          "psnr": 20.5478,
+          "ssim": 0.77229
+        }
+      },
+      {
+        "id": 31,
+        "amount": 65.0,
+        "before": {
+          "mae": 35.23956,
+          "psnr": 15.1817,
+          "ssim": 0.6953
+        },
+        "after": {
+          "mae": 20.61469,
+          "psnr": 19.1297,
+          "ssim": 0.81188
+        }
+      },
+      {
+        "id": 32,
+        "amount": 63.0,
+        "before": {
+          "mae": 26.31506,
+          "psnr": 17.4303,
+          "ssim": 0.77428
+        },
+        "after": {
+          "mae": 18.7968,
+          "psnr": 20.9007,
+          "ssim": 0.85447
+        }
+      },
+      {
+        "id": 33,
+        "amount": 65.0,
+        "before": {
+          "mae": 36.78975,
+          "psnr": 14.8067,
+          "ssim": 0.68909
+        },
+        "after": {
+          "mae": 24.74419,
+          "psnr": 17.5834,
+          "ssim": 0.81474
+        }
+      },
+      {
+        "id": 34,
+        "amount": 46.0,
+        "before": {
+          "mae": 31.48095,
+          "psnr": 15.2095,
+          "ssim": 0.75127
+        },
+        "after": {
+          "mae": 26.85793,
+          "psnr": 16.9381,
+          "ssim": 0.79802
+        }
+      },
+      {
+        "id": 35,
+        "amount": 65.0,
+        "before": {
+          "mae": 46.05461,
+          "psnr": 13.7776,
+          "ssim": 0.67968
+        },
+        "after": {
+          "mae": 33.10241,
+          "psnr": 16.1894,
+          "ssim": 0.85561
+        }
+      },
+      {
+        "id": 36,
+        "amount": 64.0,
+        "before": {
+          "mae": 37.79406,
+          "psnr": 14.7797,
+          "ssim": 0.67606
+        },
+        "after": {
+          "mae": 24.02179,
+          "psnr": 17.9751,
+          "ssim": 0.77608
+        }
+      },
+      {
+        "id": 37,
+        "amount": 57.0,
+        "before": {
+          "mae": 38.74147,
+          "psnr": 14.3223,
+          "ssim": 0.60012
+        },
+        "after": {
+          "mae": 28.31976,
+          "psnr": 16.1531,
+          "ssim": 0.68631
+        }
+      },
+      {
+        "id": 38,
+        "amount": 65.0,
+        "before": {
+          "mae": 46.46297,
+          "psnr": 12.7923,
+          "ssim": 0.64877
+        },
+        "after": {
+          "mae": 36.3321,
+          "psnr": 14.2135,
+          "ssim": 0.75499
+        }
+      },
+      {
+        "id": 39,
+        "amount": 59.0,
+        "before": {
+          "mae": 47.15893,
+          "psnr": 12.7918,
+          "ssim": 0.59208
+        },
+        "after": {
+          "mae": 36.41507,
+          "psnr": 14.8416,
+          "ssim": 0.67908
+        }
+      },
+      {
+        "id": 40,
+        "amount": 65.0,
+        "before": {
+          "mae": 42.20428,
+          "psnr": 13.5936,
+          "ssim": 0.64353
+        },
+        "after": {
+          "mae": 24.64553,
+          "psnr": 17.1676,
+          "ssim": 0.75117
+        }
+      },
+      {
+        "id": 41,
+        "amount": 61.0,
+        "before": {
+          "mae": 25.98311,
+          "psnr": 17.5236,
+          "ssim": 0.78897
+        },
+        "after": {
+          "mae": 15.33827,
+          "psnr": 22.2126,
+          "ssim": 0.86781
+        }
+      },
+      {
+        "id": 42,
+        "amount": 64.0,
+        "before": {
+          "mae": 55.54251,
+          "psnr": 11.8199,
+          "ssim": 0.5
+        },
+        "after": {
+          "mae": 36.96266,
+          "psnr": 14.389,
+          "ssim": 0.64057
+        }
+      },
+      {
+        "id": 43,
+        "amount": 65.0,
+        "before": {
+          "mae": 30.83666,
+          "psnr": 16.4342,
+          "ssim": 0.77084
+        },
+        "after": {
+          "mae": 16.86833,
+          "psnr": 20.977,
+          "ssim": 0.87726
+        }
+      },
+      {
+        "id": 44,
+        "amount": 60.0,
+        "before": {
+          "mae": 28.92422,
+          "psnr": 16.4827,
+          "ssim": 0.73992
+        },
+        "after": {
+          "mae": 21.0439,
+          "psnr": 19.5248,
+          "ssim": 0.81525
+        }
+      },
+      {
+        "id": 45,
+        "amount": 65.0,
+        "before": {
+          "mae": 47.66513,
+          "psnr": 12.8154,
+          "ssim": 0.50363
+        },
+        "after": {
+          "mae": 32.07813,
+          "psnr": 15.9215,
+          "ssim": 0.61777
+        }
+      }
+    ],
+    "source": "https://data.vision.ee.ethz.ch/cvl/ntire18/o-haze/",
+    "measurement": "长边 960 像素，试修力度上限 65。RGB MAE 越低越好，RGB PSNR 与亮度 SSIM 越高越好。01–12 用于参数选择，13–45 单列复核。",
+    "limitations": "由专业造雾机在室外产生的真实雾气。01 的 RGB 平均绝对误差上升，保留该记录。"
+  },
+  "landscape": {
+    "summary": {
+      "small": {
+        "photos": 31,
+        "renders": 62,
+        "withRegions": 26,
+        "toneOnly": 5,
+        "reduced": 6,
+        "exactReopen": 12,
+        "exactReplay": 12
+      },
+      "styles": {
+        "photos": 8,
+        "renders": 56,
+        "withRegions": 45,
+        "toneOnly": 11,
+        "reduced": 8,
+        "exactReopen": 7,
+        "exactReplay": 7
+      },
+      "large": {
+        "photos": 24,
+        "renders": 48,
+        "withRegions": 20,
+        "toneOnly": 4,
+        "reduced": 5,
+        "exactReopen": 48,
+        "exactReplay": 48
+      }
+    },
+    "samples": [
+      {
+        "id": "sc03",
+        "title": "Pudong, Shanghai, with river traffic.jpg",
+        "author": "Brian Kell",
+        "license": "Public domain",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Pudong%2C_Shanghai%2C_with_river_traffic.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Pudong%2C_Shanghai%2C_with_river_traffic.jpg",
+        "dimensions": [
+          2560,
+          1920
+        ],
+        "sha256": "861d826ffd6117a7d0cdd26872fc608e31989a14cb7fe3d56202e64114d3a2d5",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 38.0,
+            "regions": [
+              "天空 49%",
+              "水面 27%",
+              "建筑 21%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 51.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 2560,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 38.0,
+            "regions": [
+              "天空 49%",
+              "水面 27%",
+              "建筑 21%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 2560,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 51.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc04",
+        "title": "Shanghai - Skyline Sunset 0057.jpg",
+        "author": "Stefan Fussan",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Shanghai_-_Skyline_Sunset_0057.jpg",
+        "dimensions": [
+          4707,
+          2932
+        ],
+        "sha256": "5add50c321f89c884869f56aff9037bc73f45d440602428ebab4a3efe00dbd72",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 5.0,
+            "regions": [
+              "建筑 23%",
+              "水面 19%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 43.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 14.0,
+            "regions": [
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 29.0,
+            "regions": [
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 10.0,
+            "regions": [
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "teal-orange",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 14.0,
+            "regions": [
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 14.0,
+            "regions": [
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 5.0,
+            "regions": [
+              "建筑 23%",
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 4707,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 5.0,
+            "regions": [
+              "建筑 23%",
+              "水面 19%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4707,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 43.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc05",
+        "title": "Shanghai Pudong by night.jpg",
+        "author": "FC Georgio",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Shanghai_Pudong_by_night.jpg",
+        "dimensions": [
+          3072,
+          2304
+        ],
+        "sha256": "9c1ef619df046fb66fb985e4f804f888cdd2493e915f8510bff736646828e0e9",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 3.0,
+            "regions": [
+              "水面 26%",
+              "建筑 19%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 34.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          }
+        ]
+      },
+      {
+        "id": "sc06",
+        "title": "Forbidden City in Smog.jpg",
+        "author": "Margarita byca",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Forbidden_City_in_Smog.jpg",
+        "dimensions": [
+          2800,
+          1600
+        ],
+        "sha256": "024721761bdf2172da39247d3c832e610d484167e0545a82cfa1b617bd57e341",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 26.0,
+            "regions": [
+              "天空 47%",
+              "林木 16%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 41.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 2800,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 26.0,
+            "regions": [
+              "天空 47%",
+              "林木 16%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 2800,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 41.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc07",
+        "title": "BEIJING CBD IN THE SMOG.jpg",
+        "author": "Charlie fong",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:BEIJING_CBD_IN_THE_SMOG.jpg",
+        "dimensions": [
+          4288,
+          2848
+        ],
+        "sha256": "574a9f3b3cf85ea2e4520b46e8ea0bf58dc6c484a0216952581d77646c77fbb5",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 47.0,
+            "regions": [
+              "天空 69%",
+              "建筑 21%",
+              "林木 8%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 59.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 4288,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 47.0,
+            "regions": [
+              "天空 69%",
+              "建筑 21%",
+              "林木 8%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4288,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 59.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc08",
+        "title": "View over Forbidden City to Jingshan Park, Beijing, in smog.jpg",
+        "author": "Daniel Case",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:View_over_Forbidden_City_to_Jingshan_Park%2C_Beijing%2C_in_smog.jpg",
+        "dimensions": [
+          5604,
+          2478
+        ],
+        "sha256": "427d0ff58ccc2f40943c35748e76c051596c91816fc89576fbaf213a20d8ff02",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 4.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 26.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 4.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 8.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 3.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "teal-orange",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 4.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 4.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 1.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%",
+              "建筑 13%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 5604,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 4.0,
+            "regions": [
+              "林木 46%",
+              "天空 38%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 5604,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 26.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc09",
+        "title": "Forbidden City in smog, from east.jpg",
+        "author": "Daniel Case",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Forbidden_City_in_smog%2C_from_east.jpg",
+        "dimensions": [
+          4704,
+          2412
+        ],
+        "sha256": "7d60d5de93c29d4505b8b2a047faaa89dfab073eb90f5215e4feffe1f8663004",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "天空 40%",
+              "林木 37%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 30.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 4704,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "天空 40%",
+              "林木 37%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4704,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 29.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc10",
+        "title": "Smog in mountains from Changling tomb.jpg",
+        "author": "Daniel Case",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Smog_in_mountains_from_Changling_tomb.jpg",
+        "dimensions": [
+          6048,
+          2928
+        ],
+        "sha256": "bb340725d7b514e6236a8303734a40b24eb33b93abf0ba60e12aebd49d712c27",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 12.0,
+            "regions": [
+              "天空 49%",
+              "林木 23%",
+              "山体 16%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 39.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 6048,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 12.0,
+            "regions": [
+              "天空 49%",
+              "林木 23%",
+              "山体 16%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 6048,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 39.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc11",
+        "title": "Smog and Sand over Beijing (16207).jpg",
+        "author": "NASA image created by Jesse Allen, Earth Observatory, using data obtained from the Goddard Earth Sciences DAAC.",
+        "license": "Public domain",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Smog_and_Sand_over_Beijing_%2816207%29.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Smog_and_Sand_over_Beijing_%2816207%29.jpg",
+        "dimensions": [
+          5531,
+          4148
+        ],
+        "sha256": "b5b49a59703f1177e445e1e8b35adb64bf1c91e50a5bc5b5532a3fefd96cbe3d",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 30.0,
+            "regions": [
+              "水面 22%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 44.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          }
+        ]
+      },
+      {
+        "id": "sc12",
+        "title": "Smoggy cityscape in Beijing's Dongcheng District.jpg",
+        "author": "Daniel Case",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Smoggy_cityscape_in_Beijing%27s_Dongcheng_District.jpg",
+        "dimensions": [
+          5988,
+          2382
+        ],
+        "sha256": "011cb1fe69816bb679e8f52ec5790702f0023bf404b46e672566eaaa3f7921db",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 8.0,
+            "regions": [
+              "天空 37%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 32.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 5988,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 8.0,
+            "regions": [
+              "天空 37%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 5988,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 32.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc13",
+        "title": "China Great Wall Smog2.JPG",
+        "author": "Daag",
+        "license": "CC BY-SA 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+        "source": "https://commons.wikimedia.org/wiki/File:China_Great_Wall_Smog2.JPG",
+        "dimensions": [
+          1280,
+          960
+        ],
+        "sha256": "bf649adefef84a454cb5f4bdc15e6427dc84773aacbec9716f17cf59bf2b7f99",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 7.0,
+            "regions": [
+              "林木 42%",
+              "山体 25%",
+              "天空 17%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 31.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          }
+        ]
+      },
+      {
+        "id": "sc14",
+        "title": "HuangshanSunrise.JPG",
+        "author": "Bgwwlm",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:HuangshanSunrise.JPG",
+        "dimensions": [
+          2048,
+          1536
+        ],
+        "sha256": "afcf91504c43dff2d718928d4b9028f66546828e914691f519d92d632fb14586",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1050,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 0.0,
+            "regions": [
+              "林木 44%",
+              "天空 44%",
+              "山体 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 0.0,
+            "regions": [
+              "林木 44%",
+              "天空 44%",
+              "山体 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 2048,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 2048,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc15",
+        "title": "Huangshan sunrise.jpg",
+        "author": "Politizer at English Wikipedia",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Huangshan_sunrise.jpg",
+        "dimensions": [
+          2272,
+          1704
+        ],
+        "sha256": "8b23e95bd5ab7d6276615529d7e5260100839cbd9275bd02052e41b6436fc6e3",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 2.0,
+            "regions": [
+              "天空 91%",
+              "山体 8%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 53.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 2272,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 2.0,
+            "regions": [
+              "天空 91%",
+              "山体 8%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 2272,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 53.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc16",
+        "title": "Huangshan mist 20141109.jpg",
+        "author": "颐园居",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Huangshan_mist_20141109.jpg",
+        "dimensions": [
+          2700,
+          1800
+        ],
+        "sha256": "e7ffe5a0470f62b6a8ea3569a0beabf1413b7f14a4e6d7766a9c44188e0c7849",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 15.0,
+            "regions": [
+              "水面 31%",
+              "山体 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 31.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 7.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 15.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 5.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "teal-orange",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 7.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 7.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 2.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 10.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 2700,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 15.0,
+            "regions": [
+              "山体 32%",
+              "水面 31%",
+              "天空 28%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 2700,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 31.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc17",
+        "title": "Dense fog over Huangshan (Unsplash).jpg",
+        "author": "Wei Pan weipanux",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Dense_fog_over_Huangshan_%28Unsplash%29.jpg",
+        "dimensions": [
+          4194,
+          2777
+        ],
+        "sha256": "0dc2fc916fe2cbcf7745004feb3f2e9b9f7b59686cd2c2243e5b0572d3d3b2de",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 2,
+            "intensity": 42,
+            "defog": 21.0,
+            "regions": [
+              "山体 68%",
+              "天空 32%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 46.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 4194,
+            "reviewed": 2,
+            "intensity": 42,
+            "defog": 21.0,
+            "regions": [
+              "山体 68%",
+              "天空 32%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4194,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 46.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc18",
+        "title": "Huangshan, China (YELLOW MOUNTAIN-LANDSCAPE) VI (1051140265).jpg",
+        "author": "Chi King",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Huangshan%2C_China_%28YELLOW_MOUNTAIN-LANDSCAPE%29_VI_%281051140265%29.jpg",
+        "dimensions": [
+          1744,
+          3473
+        ],
+        "sha256": "2fa280781c4a43b236e3e57c7a3bfebe365a0b035672fb33112ff7db850e1fae",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 9.0,
+            "regions": [
+              "山体 50%",
+              "天空 28%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 39.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          }
+        ]
+      },
+      {
+        "id": "sc19",
+        "title": "黄山 云雾 - panoramio.jpg",
+        "author": "gdczjkk",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%E9%BB%84%E5%B1%B1_%E4%BA%91%E9%9B%BE_-_panoramio.jpg",
+        "dimensions": [
+          2736,
+          3648
+        ],
+        "sha256": "10fc3204e9f204fdb3f3b33051da82904cd903bcaa020b78a38d762d309db215",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 0.0,
+            "regions": [
+              "天空 51%",
+              "山体 35%",
+              "林木 14%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 3648,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 0.0,
+            "regions": [
+              "天空 51%",
+              "山体 35%",
+              "林木 14%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 3648,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc20",
+        "title": "Sunrise of Mount Huang in China.jpg",
+        "author": "岡部碩道",
+        "license": "Public domain",
+        "licenseUrl": "https://commons.wikimedia.org/wiki/File:Sunrise_of_Mount_Huang_in_China.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Sunrise_of_Mount_Huang_in_China.jpg",
+        "dimensions": [
+          1280,
+          960
+        ],
+        "sha256": "59ce4ef707cae3213dbe373eb1f03a67ec83f68fca997fdc840990fb2944cded",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1050,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1280,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1280,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc21",
+        "title": "Huangshan, China (YELLOW MOUNTAIN-LANDSCAPE) XII (1071076723).jpg",
+        "author": "Chi King",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Huangshan%2C_China_%28YELLOW_MOUNTAIN-LANDSCAPE%29_XII_%281071076723%29.jpg",
+        "dimensions": [
+          4092,
+          2261
+        ],
+        "sha256": "3429ed20857a8b0eb3cae635620f9d18be54b76a1026f2032c81ddd1ae00ad83",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "天空 7%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 21.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 4092,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "天空 7%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4092,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 21.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc22",
+        "title": "1996 -261-18 Guilin (Li River) (5069129070).jpg",
+        "author": "Dan Lundberg",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:1996_-261-18_Guilin_%28Li_River%29_%285069129070%29.jpg",
+        "dimensions": [
+          1693,
+          1041
+        ],
+        "sha256": "d77b909afefb959f772aa179b2d64c7f90ebbcdcf640be8819071bc2303e6a1f",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 7.0,
+            "regions": [
+              "山体 38%",
+              "天空 36%",
+              "水面 22%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 31.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          }
+        ]
+      },
+      {
+        "id": "sc23",
+        "title": "1996 -261-31 Guilin (Li River) (5069129776).jpg",
+        "author": "Dan Lundberg",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:1996_-261-31_Guilin_%28Li_River%29_%285069129776%29.jpg",
+        "dimensions": [
+          1760,
+          1040
+        ],
+        "sha256": "ee4acfb8f19ce51733872d536b218313c96de8ce3d52f9f8cfac338f309df008",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1050,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 25.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1760,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1760,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 25.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc25",
+        "title": "Yangshuo-Li-River-2019-Luka-Peternel.jpg",
+        "author": "Luka Peternel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Yangshuo-Li-River-2019-Luka-Peternel.jpg",
+        "dimensions": [
+          5472,
+          3648
+        ],
+        "sha256": "c9623cea85868715b63d4a2a9bdd8d6f4e5ddf168d5fdb1c8201cf06eea53d11",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 29.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 12.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 4.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "teal-orange",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "天空 31%",
+              "林木 18%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 2.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%",
+              "建筑 5%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 8.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 5472,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "天空 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 5472,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 29.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc26",
+        "title": "1996 -262-9A Guilin (Li River) (5069130982).jpg",
+        "author": "Dan Lundberg",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:1996_-262-9A_Guilin_%28Li_River%29_%285069130982%29.jpg",
+        "dimensions": [
+          1677,
+          1047
+        ],
+        "sha256": "2802771cfb800b512ecab38a8f004a0687a0d2efc49fb99097fbb829c0a42d35",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 0.0,
+            "regions": [
+              "林木 38%",
+              "天空 28%",
+              "草地 20%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          }
+        ]
+      },
+      {
+        "id": "sc27",
+        "title": "Guilin Li River.jpg",
+        "author": "xiquinhosilva",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Guilin_Li_River.jpg",
+        "dimensions": [
+          2227,
+          1645
+        ],
+        "sha256": "108695bd1a175d6a6cb05e8bd4c0101afe3e67c4e2e7eba62ab938e07041b4a5",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1050,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 23.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1440,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "天空 46%",
+              "水面 28%",
+              "山体 18%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 2227,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 2227,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 23.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc29",
+        "title": "Yangshuo (6169765307).jpg",
+        "author": "Arian Zwegers from Brussels, Belgium",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Yangshuo_%286169765307%29.jpg",
+        "dimensions": [
+          1770,
+          1164
+        ],
+        "sha256": "0c2537f2b4bd38109307e84fe14b84c7f6f990dec875b28502527f566e24ecc9",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "水面 42%",
+              "天空 31%",
+              "林木 20%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 29.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1770,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 6.0,
+            "regions": [
+              "水面 42%",
+              "天空 31%",
+              "林木 20%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1770,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 29.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc31",
+        "title": "SnowyForest&Stream.jpg",
+        "author": "Gear$Head",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:SnowyForest%26Stream.jpg",
+        "dimensions": [
+          1024,
+          1539
+        ],
+        "sha256": "bab13a9ef78b937dbe6c3618c4ce610e740b845faf0fe1c74d8f9b58c074ffac",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 10.0,
+            "regions": [
+              "林木 39%",
+              "草地 36%",
+              "山体 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 36.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1539,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 10.0,
+            "regions": [
+              "林木 41%",
+              "草地 36%",
+              "山体 11%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1539,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 36.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc33",
+        "title": "SnowyForest.jpg",
+        "author": "Gear$Head",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:SnowyForest.jpg",
+        "dimensions": [
+          1024,
+          1539
+        ],
+        "sha256": "6831123b858aa739dcaa3c43ffb9f50e16c853a018cfdd92d7c4fdd249ef9ec5",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 8.0,
+            "regions": [
+              "林木 59%",
+              "水面 31%",
+              "山体 5%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 32.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          }
+        ]
+      },
+      {
+        "id": "sc34",
+        "title": "九寨沟五花海全景 Jiuzhaigou Five Flower Lake Panorama.jpg",
+        "author": "George Lu",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%E4%B9%9D%E5%AF%A8%E6%B2%9F%E4%BA%94%E8%8A%B1%E6%B5%B7%E5%85%A8%E6%99%AF_Jiuzhaigou_Five_Flower_Lake_Panorama.jpg",
+        "dimensions": [
+          10229,
+          1914
+        ],
+        "sha256": "cc94ed9e53fa57b5235416e11fbb960869df70792733bae9158c1551fd8b8c00",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 2.0,
+            "regions": [
+              "草地 74%",
+              "水面 24%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 31.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 10229,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 2.0,
+            "regions": [
+              "草地 76%",
+              "水面 23%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 10229,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 31.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc35",
+        "title": "1 jiuzhaigou valley wu hua hai 2011b.jpg",
+        "author": "Chensiyuan",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:1_jiuzhaigou_valley_wu_hua_hai_2011b.jpg",
+        "dimensions": [
+          4180,
+          2781
+        ],
+        "sha256": "9ca14da3d8422ea7e330e24945826460a3247f6b1d2f2abbcaec7bf7878144c0",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "natural",
+            "toneOnly": true,
+            "edge": 1050,
+            "reviewed": 5,
+            "intensity": 27,
+            "defog": 0.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 21.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "天空 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "天空 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "天空 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "teal-orange",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "天空 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "林木 40%",
+              "天空 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 3,
+            "intensity": 23,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "天空 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "天空 12%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 4180,
+            "reviewed": 4,
+            "intensity": 11,
+            "defog": 0.0,
+            "regions": [
+              "水面 48%",
+              "林木 40%",
+              "天空 12%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4180,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 21.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc36",
+        "title": "1 jiuzhaigou valley reed lake 2011.JPG",
+        "author": "chensiyuan",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:1_jiuzhaigou_valley_reed_lake_2011.JPG",
+        "dimensions": [
+          3264,
+          4912
+        ],
+        "sha256": "baec3dd9d385beb50b75cc7f061b601b5d2e1e28a9d806c00d9bae04e9a6e08d",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "草地 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 20.0,
+            "regions": [],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "natural",
+            "selected": "natural",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "水面 11%",
+              "天空 6%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "clear",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "水面 11%",
+              "天空 6%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "golden",
+            "selected": "golden",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "水面 11%",
+              "天空 6%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "teal-orange",
+            "selected": "teal-orange",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "水面 11%",
+              "天空 6%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "forest",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "草地 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "blue-hour",
+            "selected": "blue-hour",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "水面 11%",
+              "天空 6%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "styles",
+            "requested": "mono",
+            "selected": "mono",
+            "toneOnly": false,
+            "edge": 1440,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "水面 11%",
+              "天空 6%"
+            ],
+            "matchedReplay": null,
+            "matchedReopen": null
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "forest",
+            "toneOnly": false,
+            "edge": 4912,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "林木 37%",
+              "草地 31%",
+              "水面 11%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4912,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 20.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      },
+      {
+        "id": "sc37",
+        "title": "1 jiuzhaigou valley long lake chang hai 2011.jpg",
+        "author": "chensiyuan",
+        "license": "GFDL",
+        "licenseUrl": "http://www.gnu.org/copyleft/fdl.html",
+        "source": "https://commons.wikimedia.org/wiki/File:1_jiuzhaigou_valley_long_lake_chang_hai_2011.jpg",
+        "dimensions": [
+          2832,
+          4256
+        ],
+        "sha256": "1d09566443f79ecf835844401fa5c5bfcacd2fc87d70e3187c05a2033ab0fd31",
+        "renders": [
+          {
+            "series": "small",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "水面 29%",
+              "天空 29%",
+              "山体 15%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "small",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 1050,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "auto",
+            "selected": "clear",
+            "toneOnly": false,
+            "edge": 4256,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 0.0,
+            "regions": [
+              "水面 29%",
+              "天空 29%",
+              "山体 15%"
+            ],
+            "matchedReplay": true,
+            "matchedReopen": true
+          },
+          {
+            "series": "large",
+            "requested": "dehaze",
+            "selected": "dehaze",
+            "toneOnly": false,
+            "edge": 4256,
+            "reviewed": 1,
+            "intensity": 65,
+            "defog": 19.0,
+            "regions": [],
+            "matchedReplay": true,
+            "matchedReopen": true
+          }
+        ]
+      }
+    ],
+    "maskIsolation": [
+      {
+        "id": "sc07",
+        "localChanged": 707184,
+        "localOuter": 0,
+        "fullDifferent": 9,
+        "fullMax": 1,
+        "size": [
+          4288,
+          2848
+        ]
+      },
+      {
+        "id": "sc25",
+        "localChanged": 1122109,
+        "localOuter": 0,
+        "fullDifferent": 21,
+        "fullMax": 1,
+        "size": [
+          5472,
+          3648
+        ]
+      },
+      {
+        "id": "sc34",
+        "localChanged": 316996,
+        "localOuter": 0,
+        "fullDifferent": 32,
+        "fullMax": 1,
+        "size": [
+          10229,
+          1914
+        ]
+      },
+      {
+        "id": "sc31",
+        "localChanged": 89076,
+        "localOuter": 0,
+        "fullDifferent": 3,
+        "fullMax": 1,
+        "size": [
+          1024,
+          1539
+        ]
+      },
+      {
+        "id": "sc04",
+        "localChanged": 709392,
+        "localOuter": 0,
+        "fullDifferent": 40,
+        "fullMax": 1,
+        "size": [
+          4707,
+          2932
+        ]
+      }
+    ],
+    "notes": [
+      "small 使用长边 1050。styles 为八张照片各七个手动方向，长边 1440。large 按原像素尺寸处理。",
+      "未复核的重开和回放项记为 null。仅平衡明暗表示颜色试修被保护机制拦下。",
+      "sc11 为遥感对照。照片链接与署名仅用于复核，不包含图片文件。"
+    ]
+  },
+  "classicLUTs": {
+    "count": 26,
+    "realRenders": 156,
+    "scenes": [
+      "sc04",
+      "sc07",
+      "sc14",
+      "sc25",
+      "sc31",
+      "sc34"
+    ],
+    "distinctPerScene": 26,
+    "verifiedCubeRoundtrips": [
+      "velvia-50",
+      "open-teal-orange",
+      "tri-x-400"
+    ],
+    "conversionMAE8": 0.12681,
+    "description": "每表随机 15000 个 RGB 取样，比较上游表和 16 位转制表的三线性结果，按 8 位色阶计。",
+    "conversion": [
+      {
+        "id": "velvia-50",
+        "mae": 0.16987860490523016,
+        "p99": 1.3084444043989734,
+        "peak": 8.203785726049464
+      },
+      {
+        "id": "provia-100f",
+        "mae": 0.1709900948517951,
+        "p99": 0.8472125144394521,
+        "peak": 6.176169464726016
+      },
+      {
+        "id": "astia-100f",
+        "mae": 0.16739239353641974,
+        "p99": 0.934628066004326,
+        "peak": 3.8401415197080557
+      },
+      {
+        "id": "kodachrome-64",
+        "mae": 0.17317931937965805,
+        "p99": 0.9219730924977165,
+        "peak": 6.816970185550855
+      },
+      {
+        "id": "ektachrome-100vs",
+        "mae": 0.18801447092428966,
+        "p99": 1.5691094876111538,
+        "peak": 10.539621627725818
+      },
+      {
+        "id": "fortia-50",
+        "mae": 0.15181129367582957,
+        "p99": 1.1550564443338192,
+        "peak": 10.472094109994519
+      },
+      {
+        "id": "sensia-100",
+        "mae": 0.15075270895814477,
+        "p99": 0.6920157494024904,
+        "peak": 3.9918432245749096
+      },
+      {
+        "id": "portra-160",
+        "mae": 0.18128147778575496,
+        "p99": 1.153562531948293,
+        "peak": 7.439805600862127
+      },
+      {
+        "id": "portra-400",
+        "mae": 0.1754858638879911,
+        "p99": 1.1522672885630636,
+        "peak": 8.773005991856916
+      },
+      {
+        "id": "gold-200",
+        "mae": 0.1635901619877277,
+        "p99": 1.1184524165374183,
+        "peak": 7.138491857255992
+      },
+      {
+        "id": "ektar-100",
+        "mae": 0.21706516690178654,
+        "p99": 1.7745358592415739,
+        "peak": 12.994087251955218
+      },
+      {
+        "id": "superia-400",
+        "mae": 0.17809533350223147,
+        "p99": 1.0609225335638788,
+        "peak": 8.671750679763779
+      },
+      {
+        "id": "pro-400h",
+        "mae": 0.1871378184313138,
+        "p99": 1.1262044863725824,
+        "peak": 5.1666303677680165
+      },
+      {
+        "id": "vista-200",
+        "mae": 0.16331188190710352,
+        "p99": 1.1674721417233205,
+        "peak": 6.603677083216711
+      },
+      {
+        "id": "ultramax-400",
+        "mae": 0.17177090977491513,
+        "p99": 1.3106401245433847,
+        "peak": 8.129235823421798
+      },
+      {
+        "id": "colorplus-200",
+        "mae": 0.1624326203434396,
+        "p99": 1.219163090770588,
+        "peak": 7.282420180622923
+      },
+      {
+        "id": "tri-x-400",
+        "mae": 0.1322326863460483,
+        "p99": 0.437447636519006,
+        "peak": 0.612977755843041
+      },
+      {
+        "id": "hp5-400",
+        "mae": 0.1280766921606543,
+        "p99": 0.4137286777183258,
+        "peak": 0.5944870741416015
+      },
+      {
+        "id": "acros-100",
+        "mae": 0.13199794031051693,
+        "p99": 0.42490862560883713,
+        "peak": 0.6352928227334904
+      },
+      {
+        "id": "delta-3200",
+        "mae": 0.13247801559172762,
+        "p99": 0.42667648407851333,
+        "peak": 0.6095764944983184
+      },
+      {
+        "id": "open-teal-orange",
+        "mae": 1.9470175186113898e-10,
+        "p99": 0.0,
+        "peak": 2.5233892125831048e-06
+      },
+      {
+        "id": "open-soft-light",
+        "mae": 1.2151788260225786e-09,
+        "p99": 0.0,
+        "peak": 1.1490339283382056e-05
+      },
+      {
+        "id": "open-exposure",
+        "mae": 0.0,
+        "p99": 0.0,
+        "peak": 0.0
+      },
+      {
+        "id": "gtg-color-science",
+        "mae": 3.888376943578886e-09,
+        "p99": 0.0,
+        "peak": 9.414401188623245e-06
+      },
+      {
+        "id": "gtg-color-science-v2",
+        "mae": 4.022188102567965e-09,
+        "p99": 0.0,
+        "peak": 1.117075584700089e-05
+      },
+      {
+        "id": "gtg-warm",
+        "mae": 2.921316948884703e-09,
+        "p99": 0.0,
+        "peak": 9.664383678331667e-06
+      }
+    ]
+  },
+  "portraits": {
+    "count": 66,
+    "groupPhotos": 32,
+    "autoPhotos": 38,
+    "autoFaces": 61,
+    "skipped": 28,
+    "reopened": 38,
+    "outsidePixels": 0,
+    "note": "按公开标题、队伍、人物资料归为中国人物题材。未根据外貌推断国籍，也未逐人确认合照中的国籍。检测框外变化用于监测影响范围，不能证明框内审美质量。",
+    "samples": [
+      {
+        "id": "mix01",
+        "dimensions": [
+          9128,
+          2601
+        ],
+        "title": "China team for Volleyball.jpg",
+        "sha256": "c7dffa6eaa5092c775510f544bed6263f0d58349c3247e97902dcbb5dc2ad124",
+        "source": "https://commons.wikimedia.org/wiki/File:China_team_for_Volleyball.jpg",
+        "author": "Jeffrey Ng",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix04",
+        "dimensions": [
+          4912,
+          3264
+        ],
+        "title": "China national volleyball team at the 2012 Summer Olympics (7913914604).jpg",
+        "sha256": "a58b6c6bd78f648f12057a80c412b9910cb9bf97c06af447b9a76afc3f33453b",
+        "source": "https://commons.wikimedia.org/wiki/File:China_national_volleyball_team_at_the_2012_Summer_Olympics_%287913914604%29.jpg",
+        "author": "cdephotos",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "group": true,
+        "autoFaces": 2,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix05",
+        "dimensions": [
+          4912,
+          3264
+        ],
+        "title": "China national volleyball team at the 2012 Summer Olympics (7913853124).jpg",
+        "sha256": "313d6deedc61af7890cfa4c1a0a0c61521af0cbe58e2e8353b20319ffb23b0f3",
+        "source": "https://commons.wikimedia.org/wiki/File:China_national_volleyball_team_at_the_2012_Summer_Olympics_%287913853124%29.jpg",
+        "author": "cdephotos",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix13",
+        "dimensions": [
+          1897,
+          3095
+        ],
+        "title": "Fan Bingbing at the 73 Berlin International Film Festival 2023.jpg",
+        "sha256": "af9ae366f0ed81fa2b61f20617b31e62e070a8c46a5b06ccd43a0a9e3a6bfc3d",
+        "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_the_73_Berlin_International_Film_Festival_2023.jpg",
+        "author": "Elena Ternovaja",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix16",
+        "dimensions": [
+          5000,
+          4000
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 18.jpg",
+        "sha256": "3d6a717a7630cb9f343931bbc38a37da5cb4389862bff989449ab840248f758d",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_18.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": true,
+        "autoFaces": 3,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix17",
+        "dimensions": [
+          3439,
+          4299
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 13.jpg",
+        "sha256": "5de3907f19dfc59a9203a264505535771316bb2fa2776c25f6dee70347b20b20",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_13.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix18",
+        "dimensions": [
+          3157,
+          2105
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 15.jpg",
+        "sha256": "9420c5c4a298594b8c0a84b87dbd932a1857f9108473a1e57eb94bb71cd890d8",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_15.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix19",
+        "dimensions": [
+          4451,
+          2967
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 17.jpg",
+        "sha256": "812b5a841900fbab7686c28328d30c40ef2d04aed7bb4e3a1ead150e43644d05",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_17.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix20",
+        "dimensions": [
+          3438,
+          4298
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 11.jpg",
+        "sha256": "9b31170b54f467a65713b1e3f7c98c1da413bba86b23abe0a4c7c3a67fe76a1a",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_11.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix21",
+        "dimensions": [
+          3460,
+          4325
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 10.jpg",
+        "sha256": "a343b578532ae8dd27456dbac79ef26b5de3fcf8342db85c5ada4cb1a7373fb6",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_10.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix22",
+        "dimensions": [
+          2975,
+          2380
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 14.jpg",
+        "sha256": "be6a73eb5ea5d3bc300d3868ab3fed9b3441ff50165ddb164f829c23a11cc076",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_14.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix23",
+        "dimensions": [
+          3451,
+          4314
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 12.jpg",
+        "sha256": "af75c9736e9ab325c2f651459da8aa5f0912f46602bfe284acb9f7a6793550a6",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_12.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix24",
+        "dimensions": [
+          4284,
+          3427
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 06.jpg",
+        "sha256": "c10fc423a492247bb2c81bf81af696daa2ce8545b66a5f2913921ea9874d2a80",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_06.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix25",
+        "dimensions": [
+          2697,
+          4045
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 03.jpg",
+        "sha256": "0ea73f08303328170831caea0968f7355dd2d658627484daca94098bd757800f",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_03.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix26",
+        "dimensions": [
+          4659,
+          3727
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 08.jpg",
+        "sha256": "6512c0a2c264aa20996eae6ddfd056f5e0fc9edf5c5d7b48ed66d6b744d49d21",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_08.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix27",
+        "dimensions": [
+          3861,
+          2574
+        ],
+        "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 04.jpg",
+        "sha256": "3dffd095d67045370d828920a3669694b8b0734138b39d854932aa99df2aca7e",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_04.jpg",
+        "author": "Quejaytee",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix30",
+        "dimensions": [
+          3772,
+          2514
+        ],
+        "title": "Open Make Up For Ever 2013 - Team - China, Jiangsu - 06.jpg",
+        "sha256": "454a6badc89e1536663dc1e40f814ab74d6a61336657d771ff9a26c55daf57c5",
+        "source": "https://commons.wikimedia.org/wiki/File:Open_Make_Up_For_Ever_2013_-_Team_-_China%2C_Jiangsu_-_06.jpg",
+        "author": "Pierre-Yves Beaudouin",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix31",
+        "dimensions": [
+          3569,
+          2379
+        ],
+        "title": "Open Make Up For Ever 2013 - Team - China, Jiangsu - 01.jpg",
+        "sha256": "cd81ebb7cfee44231ef27c7594807cbf2e47f332ccd561ccbddef86f12649423",
+        "source": "https://commons.wikimedia.org/wiki/File:Open_Make_Up_For_Ever_2013_-_Team_-_China%2C_Jiangsu_-_01.jpg",
+        "author": "Pierre-Yves Beaudouin",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "group": true,
+        "autoFaces": 3,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix32",
+        "dimensions": [
+          2865,
+          3347
+        ],
+        "title": "Qin Haiyang (CHN) 2023.jpg",
+        "sha256": "872c9a14f083e1b1b83f38588b737ed1900906711f7730870615084af39d349a",
+        "source": "https://commons.wikimedia.org/wiki/File:Qin_Haiyang_%28CHN%29_2023.jpg",
+        "author": "喂！三点多啦，做么鬼！",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix37",
+        "dimensions": [
+          2136,
+          3216
+        ],
+        "title": "China Badminton Team.jpg",
+        "sha256": "36d3dec09e74726fe83d021e40fe9717a79383c52661e2d3639b389a673367a3",
+        "source": "https://commons.wikimedia.org/wiki/File:China_Badminton_Team.jpg",
+        "author": "Vinqui",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "mix38",
+        "dimensions": [
+          2640,
+          3408
+        ],
+        "title": "TOTAL BWF World Champs 2015 Day 2 Huang Yaqiong.jpg",
+        "sha256": "b66624365bedd261e7ed2cbd441dede276b0835e14952e691a3284914322a6a0",
+        "source": "https://commons.wikimedia.org/wiki/File:TOTAL_BWF_World_Champs_2015_Day_2_Huang_Yaqiong.jpg",
+        "author": "Griff88",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "mix39",
+        "dimensions": [
+          3216,
+          2136
+        ],
+        "title": "China Badminton Team 2.jpg",
+        "sha256": "e35937b7c368a5a5e959af7c21b98a928b2b6e0100a0b2c11931769bf2ab4829",
+        "source": "https://commons.wikimedia.org/wiki/File:China_Badminton_Team_2.jpg",
+        "author": "Vinqui",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "cn01",
+        "dimensions": [
+          4201,
+          2801
+        ],
+        "title": "Ding Ning & teammates WTTC2016.jpeg",
+        "sha256": "fa6ad4d6d9e6b1b684cafe28f570d4ab4c1baf902aadb4718f5b2944c03cdc00",
+        "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_%26_teammates_WTTC2016.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "cn02",
+        "dimensions": [
+          4048,
+          2699
+        ],
+        "title": "China WNT ATTC2017 3.jpeg",
+        "sha256": "c272d14d25ce5036afc93eee31a1b35249f89b77206584e1139c7be3c2506908",
+        "source": "https://commons.wikimedia.org/wiki/File:China_WNT_ATTC2017_3.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 6,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "cn05",
+        "dimensions": [
+          3637,
+          2425
+        ],
+        "title": "China WNT WTTC 2016 1.jpg",
+        "sha256": "a884fc6eada9260cea6923724e43afe48db707f4477d960871adddb0fe5c46cf",
+        "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC_2016_1.jpg",
+        "author": "Xiaoyu Tang",
+        "license": "CC BY-SA 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+        "group": true,
+        "autoFaces": 3,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "cn10",
+        "dimensions": [
+          4944,
+          3296
+        ],
+        "title": "Ding Ning & teammates ATTC2017 2.jpeg",
+        "sha256": "d7ff760819e35b8da92d856323cb25eb68829b8b84f99ad1da77a4965cc18302",
+        "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_%26_teammates_ATTC2017_2.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 2,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "cn11",
+        "dimensions": [
+          4789,
+          3193
+        ],
+        "title": "Ding Ning & teammates ATTC2017.jpg",
+        "sha256": "d3735e3a3cd425ac5bb96d3916ec05009014c465d66089f5d0b2650242fd08ee",
+        "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_%26_teammates_ATTC2017.jpg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "cn12",
+        "dimensions": [
+          4833,
+          3222
+        ],
+        "title": "Ding Ning ATTC2017 11.jpeg",
+        "sha256": "617e8ebeb1c0536d38f3fbea1b5a6ee96509f0c9d2de2bee641e4f6568019559",
+        "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_ATTC2017_11.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "cn17",
+        "dimensions": [
+          2574,
+          3861
+        ],
+        "title": "Ding Ning 01.JPG",
+        "sha256": "dd3aadb023fbc70a499145945b4ff310d1b5becf0f1d12f87e6c2d750c584901",
+        "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_01.JPG",
+        "author": "Sergey A. Klyucharev",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "cn19",
+        "dimensions": [
+          2109,
+          3163
+        ],
+        "title": "Ding Ning ATTC2017 10.jpeg",
+        "sha256": "b60d6fef371ba074285fc0bd498af03413e1540975c6c762ceddba7dd4302c2d",
+        "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_ATTC2017_10.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "cn22",
+        "dimensions": [
+          4909,
+          3273
+        ],
+        "title": "Li Xiaoxia Kong Linghui WTTC2016.jpeg",
+        "sha256": "a4721c640d820b137817f4b53744c4f6546043fbea6036b65ed50d74ec52628d",
+        "source": "https://commons.wikimedia.org/wiki/File:Li_Xiaoxia_Kong_Linghui_WTTC2016.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "red01",
+        "dimensions": [
+          4000,
+          6000
+        ],
+        "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013444988).jpg",
+        "sha256": "9f663508db4132ef06865c2d4706983c1c8557d9509767db30c3f309571ee85f",
+        "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013444988%29.jpg",
+        "author": "Dick Thomas Johnson from Tokyo, Japan",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "red03",
+        "dimensions": [
+          4000,
+          6000
+        ],
+        "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013445768).jpg",
+        "sha256": "ce5dd1530dae5690d0edd3e0e7ca48064351e7d6409a99751bff94622394b5d1",
+        "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013445768%29.jpg",
+        "author": "Dick Thomas Johnson from Tokyo, Japan",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "c01",
+        "dimensions": [
+          3648,
+          5472
+        ],
+        "title": "中国双人滑组合室内合影",
+        "sha256": "7ea8762f9a5a679a0180e0d1b817ff827a8651bf8d7589728a9dac440233f3f3",
+        "source": "https://commons.wikimedia.org/wiki/File:Peng%2C_Jin_-_2018_GPF.jpg",
+        "author": "David W. Carmichael",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "group": true,
+        "autoFaces": 2,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "c02",
+        "dimensions": [
+          5392,
+          3592
+        ],
+        "title": "中国冰舞双人直立动作",
+        "sha256": "208c08552707e9e04163564d9de8eed8b3e312bb48eda45af6f041a7e576b193",
+        "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+        "author": "YantsImages",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": true,
+        "autoFaces": 2,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "c03",
+        "dimensions": [
+          5392,
+          3592
+        ],
+        "title": "中国冰舞双人托举动作",
+        "sha256": "be186946180497e02778c62ba5d8eb4e45b8f61f20e9f05df73abdb65b3fe30c",
+        "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+        "author": "YantsImages",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "c06",
+        "dimensions": [
+          4716,
+          3116
+        ],
+        "title": "中国球员参观展台",
+        "sha256": "936a3e324040a7a6a5adfb5759a2b233a4674cc8059f76447b37e0fec8529147",
+        "source": "https://commons.wikimedia.org/wiki/File:Chinese_Team.jpg",
+        "author": "Vinqui",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "c08",
+        "dimensions": [
+          3888,
+          2592
+        ],
+        "title": "中国女子冰壶队场间交流",
+        "sha256": "fd2a447dc9292a92e4fe48fc1ea383534b692c37c5dd4a9394f02674ab321e13",
+        "source": "https://commons.wikimedia.org/wiki/File:Team_China_Curling_W_2010.jpg",
+        "author": "Tracy Bains",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "n03",
+        "dimensions": [
+          8256,
+          5504
+        ],
+        "title": "金博洋 · 冰上跳跃",
+        "sha256": "16bf016731ac01f1bca2e69d55a1dc22764f3fefe79752d7502eea76007adc37",
+        "source": "https://commons.wikimedia.org/wiki/File:Boyang_Jin_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+        "author": "YantsImages",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "n05",
+        "dimensions": [
+          5464,
+          7285
+        ],
+        "title": "辛芷蕾 · 室外侧光特写",
+        "sha256": "56b8127469f8dd98706c0c0cb3bc395f0b2f423e074bd2ae755e18fa046899fa",
+        "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei-9522.jpg",
+        "author": "Harald Krichel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "n06",
+        "dimensions": [
+          3571,
+          5356
+        ],
+        "title": "辛芷蕾 · 白裙与奖杯",
+        "sha256": "baab2d94a23dbcb5997c405e7c8fd9870916572f411380822baeed61dbc05f67",
+        "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-5.jpg",
+        "author": "LucaFazPhoto",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "n11",
+        "dimensions": [
+          3016,
+          4524
+        ],
+        "title": "辛芷蕾 · 奖杯侧面人像",
+        "sha256": "8563a69c93738e6973dd0a97b97ff6292e2571c99997afb0b15e695a5cb76ee7",
+        "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-7.jpg",
+        "author": "LucaFazPhoto",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "n13",
+        "dimensions": [
+          2235,
+          3353
+        ],
+        "title": "樊振东 · 2016 世乒赛挥拍",
+        "sha256": "b92e777a5c59d1318b85cbb45777e5e9c16fc7d31006d339b286bddee30082a6",
+        "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_WTTC2016_3.jpg",
+        "author": "Xiaoyu Tang",
+        "license": "CC BY-SA 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "p18",
+        "dimensions": [
+          3654,
+          3061
+        ],
+        "title": "王景春 · 男演员人像",
+        "sha256": "fb8df3969f2c027378e3404bcc4bb1f34a6a360a589fe49290ce6dbfe987fba5",
+        "source": "https://commons.wikimedia.org/wiki/File:Wang_Jingchun-2121.jpg",
+        "author": "Harald Krichel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "p31",
+        "dimensions": [
+          2412,
+          2933
+        ],
+        "title": "姚晨 · 柏林电影节",
+        "sha256": "d0b0273c1743fc93bf325f0d481b3761a4a92289bde509fd06222f41882dea86",
+        "source": "https://commons.wikimedia.org/wiki/File:Chen_Yao_at_Berlinale_2025.jpg",
+        "author": "Elena Ternovaja",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "w01",
+        "dimensions": [
+          5392,
+          3592
+        ],
+        "title": "Wenjing Sui and Cong Han of China at the 2026 Winter Olympics by YantsImages 01.jpg",
+        "sha256": "e6cf86b110e9ac9a5f20a493b3105b93206441eb77f33ef0ada94eb295090c48",
+        "source": "https://commons.wikimedia.org/wiki/File:Wenjing_Sui_and_Cong_Han_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+        "author": "YantsImages",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "w02",
+        "dimensions": [
+          4772,
+          3181
+        ],
+        "title": "Ma Long & teammates ATTC 2017.jpeg",
+        "sha256": "b528e72373baa39233f032280890d5a95f3f4782974e74b4fbf0693b07822be7",
+        "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC_2017.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "w03",
+        "dimensions": [
+          4215,
+          2810
+        ],
+        "title": "Ma Long & teammates ATTC2017 4.jpeg",
+        "sha256": "3edac10dd99633b829b4711f68243f9e99d38441fd9fff4abf63e1e55f7ccb0e",
+        "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC2017_4.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "w09",
+        "dimensions": [
+          4836,
+          3224
+        ],
+        "title": "Ma Long & teammates WTTC2016 2.jpeg",
+        "sha256": "0f88cb865d7e38a571aee26911c549dda4f86a40b22d9ed025e3e4e2971acd44",
+        "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_WTTC2016_2.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 3,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "w43",
+        "dimensions": [
+          3750,
+          2500
+        ],
+        "title": "Fang Bo Liu Guoliang WTTC2016.jpeg",
+        "sha256": "4a3750a367ec508b7d8a51d2bd55bd48a282735ef2600daf0e0f6d3c36115067",
+        "source": "https://commons.wikimedia.org/wiki/File:Fang_Bo_Liu_Guoliang_WTTC2016.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "w45",
+        "dimensions": [
+          4687,
+          3125
+        ],
+        "title": "Xu Xin Liu Guoliang WTTC2016 3.jpeg",
+        "sha256": "e973cbfd07b33b15fdd3aa89bf33d5b6f34129a0b463b37ea4424cf529c0b1ce",
+        "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_Liu_Guoliang_WTTC2016_3.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "w46",
+        "dimensions": [
+          3472,
+          2315
+        ],
+        "title": "Zhang Jike Liu Guoliang ATTC2017 7.jpeg",
+        "sha256": "bda68d8e9da7821f4dabf6c2db8dc3ae510f464173ab8bbd4f391b5e1a442c3a",
+        "source": "https://commons.wikimedia.org/wiki/File:Zhang_Jike_Liu_Guoliang_ATTC2017_7.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "w47",
+        "dimensions": [
+          4588,
+          3059
+        ],
+        "title": "China MNT WTTC2016 6.jpeg",
+        "sha256": "3a4bdf5e53d68016423bb67a631c867aba4546b0327f2b691e1302d2c632bdb2",
+        "source": "https://commons.wikimedia.org/wiki/File:China_MNT_WTTC2016_6.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 4,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "w04",
+        "dimensions": [
+          3822,
+          2548
+        ],
+        "title": "Ma Long & teammates ATTC2017 3.jpeg",
+        "sha256": "bc9997516e2cb706193fd588051c0bfe4a3e936e565f94025eb613c053b6ed10",
+        "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_ATTC2017_3.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "w05",
+        "dimensions": [
+          4527,
+          3018
+        ],
+        "title": "Ma Long & teammates WTTC2016 1.jpeg",
+        "sha256": "9cf27d4948cac247996f7d2ca7f9f070e5dd94204ed38641bbc1fd04a0ce63c6",
+        "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_WTTC2016_1.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 3,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "w31",
+        "dimensions": [
+          4363,
+          2909
+        ],
+        "title": "Fan Zhendong ATTC2017 1.jpeg",
+        "sha256": "36cbec34baf710641339d67521abad88a9db4c3cf82fd215296d7163a91a72d6",
+        "source": "https://commons.wikimedia.org/wiki/File:Fan_Zhendong_ATTC2017_1.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "t11",
+        "dimensions": [
+          2948,
+          2211
+        ],
+        "title": "Wong Kar-Wai (Berlin Film Festival 2013).jpg",
+        "sha256": "15b6eb00d72f26fedb77ce407b1b8f455b7cbcf192ab8e8048428a62e4f1bdd3",
+        "source": "https://commons.wikimedia.org/wiki/File:Wong_Kar-Wai_%28Berlin_Film_Festival_2013%29.jpg",
+        "author": "Siebbi",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "group": true,
+        "autoFaces": 2,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "t29",
+        "dimensions": [
+          3888,
+          2592
+        ],
+        "title": "张继科在观战 2016全国乒乓球锦标赛 辽宁鞍山.jpg",
+        "sha256": "0d8ae10b632fd72689097ee3f617a2cdcf0baee0876087ea972104d40eb9a25a",
+        "source": "https://commons.wikimedia.org/wiki/File:%E5%BC%A0%E7%BB%A7%E7%A7%91%E5%9C%A8%E8%A7%82%E6%88%98_2016%E5%85%A8%E5%9B%BD%E4%B9%92%E4%B9%93%E7%90%83%E9%94%A6%E6%A0%87%E8%B5%9B_%E8%BE%BD%E5%AE%81%E9%9E%8D%E5%B1%B1.jpg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "group": true,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "t30",
+        "dimensions": [
+          3872,
+          2592
+        ],
+        "title": "2012 Summer Olympics Men's Team Table Tennis Final 5.jpg",
+        "sha256": "4f024985cd81398703fe2736329d21f0d8976130ae39e86cad0adeed2e54090f",
+        "source": "https://commons.wikimedia.org/wiki/File:2012_Summer_Olympics_Men%27s_Team_Table_Tennis_Final_5.jpg",
+        "author": "Joel Solomon",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "group": true,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "n02",
+        "dimensions": [
+          6048,
+          4032
+        ],
+        "title": "许昕 · 2014 世乒赛",
+        "sha256": "93c19af6ab9c8425cf0f230a40ff3379febf2cc36aebc0950ed7740ce2b5ceaf",
+        "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_WTTC2014_1.jpg",
+        "author": "Xiaoyu Tang",
+        "license": "CC BY-SA 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "n08",
+        "dimensions": [
+          4184,
+          2810
+        ],
+        "title": "许昕 · 2016 世乒赛",
+        "sha256": "ce46c4760f68d6d32a8ed1c05f611bae095d15735dbbe7416652fb291a6d3691",
+        "source": "https://commons.wikimedia.org/wiki/File:Xu_Xin_WTTC2016_1.jpg",
+        "author": "Xiaoyu Tang",
+        "license": "CC BY-SA 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "n09",
+        "dimensions": [
+          3888,
+          2592
+        ],
+        "title": "陈梦 · 亚洲杯比赛现场",
+        "sha256": "8d21a716337c1c4f868d9dc7fdf3e7484c3401e77285e4b7321a60a8f616430b",
+        "source": "https://commons.wikimedia.org/wiki/File:Chen_Meng_ACTTC2016_1.jpeg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "p02",
+        "dimensions": [
+          4812,
+          3609
+        ],
+        "title": "章子怡 · 活动人像一",
+        "sha256": "a48dc5f320a8c4805e20804aa9783955b833e1406738ef53ed03c489d3dca897",
+        "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi-63339.jpg",
+        "author": "Harald Krichel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "p34",
+        "dimensions": [
+          4902,
+          3268
+        ],
+        "title": "马龙 · 2016 世乒赛",
+        "sha256": "e20735d8b2f23c0cb6bfa7a25e3b96b8ca60164e82e9e26019ffa13b2b1d4211",
+        "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_WTTC2016_6.jpg",
+        "author": "XIAOYU TANG",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      },
+      {
+        "id": "p39",
+        "dimensions": [
+          4000,
+          4998
+        ],
+        "title": "范冰冰 · 釜山电影节二",
+        "sha256": "cc73496ada955be78663504db0f735d51c7529b442e373099568929edcca6a6a",
+        "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_2026_Busan_International_Film_Festival_2.jpg",
+        "author": "Arielaortizb",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 1,
+        "status": "自动试修并重开",
+        "outsidePixels": 0,
+        "matchedReopen": true
+      },
+      {
+        "id": "p25",
+        "dimensions": [
+          3549,
+          5324
+        ],
+        "title": "赵涛 · 威尼斯电影节",
+        "sha256": "c2013ff0bd71d01623e3ba0df4df962537872a7f7f2e686dfde1ed547f8ad960",
+        "source": "https://commons.wikimedia.org/wiki/File:Zhao_Tao_at_82nd_Venice_International_Film_Festival-2.jpg",
+        "author": "LucaFazPhoto",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "group": false,
+        "autoFaces": 0,
+        "status": "人像保护跳过，另测预设导出",
+        "outsidePixels": null,
+        "matchedReopen": null
+      }
+    ]
+  }
+}

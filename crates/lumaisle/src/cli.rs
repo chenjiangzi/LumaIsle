@@ -306,6 +306,12 @@ enum Command {
     Ai(AiArgs),
     /// 列出可执行的 AI 修图工具、范围、别名和需要手动操作的功能
     AiTools,
+    /// 列出内置经典 LUT 或将其中一个导出为标准 .cube
+    Luts {
+        #[arg(long,requires="output")] export:Option<String>,
+        #[arg(short,long,requires="export")] output:Option<PathBuf>,
+        #[arg(long,conflicts_with="export")] json:bool,
+    },
     /// 列出内置的人像预设
     /// 预设：默认列出内置预设；--export 导出成 JSON，--import 导入用户预设
     Presets {
@@ -504,7 +510,7 @@ struct Common {
     /// 套用一个配方（扩展包里的；按 id 或 包id/配方id）
     #[arg(long)]
     recipe: Option<String>,
-    /// 套用滤镜：扩展包里的滤镜 id，或一个 .cube 路径
+    /// 套用内置或扩展包滤镜 ID，或提供一个 .cube 路径。用 luts 查看内置列表。
     #[arg(long)]
     lut: Option<String>,
 }
@@ -714,6 +720,8 @@ fn packs_cmd(a: PacksArgs) -> Result<String, String> {
                 catalog.skills.len(),
                 catalog.enabled_packs()
             ));
+            let builtin:Vec<_>=catalog.luts.iter().filter(|l|l.pack=="builtin-luts").map(|l|l.name.as_str()).collect();
+            if !builtin.is_empty(){text.push_str(&format!("\n内置经典 LUT {} 个：{}",builtin.len(),builtin.join("、")));}
             append_catalog_notes(&mut text, &catalog);
             Ok(text)
         }
@@ -800,7 +808,7 @@ fn packs_cmd(a: PacksArgs) -> Result<String, String> {
 struct AiArgs {
     #[command(flatten)]
     common: Common,
-    /// 输入图片：作为预览发给模型，也用于 --output 渲染
+    /// 输入图片。本机人像、风光、祛雾和离线回放不会请求网络模型。
     #[arg(short, long)]
     input: Option<PathBuf>,
     /// 修图指令，例如「皮肤白一点，眼睛大一点」
@@ -815,6 +823,17 @@ struct AiArgs {
     /// 人像试修力度上限 1–100
     #[arg(long,requires="portrait_style",value_parser=clap::value_parser!(u8).range(1..=100))]
     portrait_amount:Option<u8>,
+    /// 本机风光 auto / natural / clear / golden / teal-orange / forest / blue-hour / mono / dehaze
+    #[arg(long,requires="input",conflicts_with_all=["review","replay","dry_run","portrait_style","diagnose_portrait","only_layer","prompt"])]
+    landscape_style:Option<String>,
+    /// 风光试修力度 1–100
+    #[arg(long,requires="landscape_style",value_parser=clap::value_parser!(u8).range(1..=100))]
+    landscape_amount:Option<u8>,
+    /// 一键祛雾，0 不会被当作自动值，允许的力度范围为 1–100
+    #[arg(long,requires="input",value_parser=clap::value_parser!(u8).range(1..=100),conflicts_with_all=["review","replay","dry_run","portrait_style","diagnose_portrait","landscape_style","only_layer","prompt"])]
+    dehaze:Option<u8>,
+    /// 风光试修只用全局参数，不新增场景局部调色
+    #[arg(long,requires="landscape_style")] no_scene_masks:bool,
     /// 仅测量本机人像并以 JSON 输出，不请求模型
     #[arg(long,requires="input",conflicts_with_all=["review","replay","dry_run"])]
     diagnose_portrait:bool,
@@ -906,8 +925,12 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         set_param(&mut project.params, name, *value)?;
     }
     if let Some(name) = &common.lut {
-        let path = catalog.lut(name).map(|l| l.path.clone()).unwrap_or_else(|| PathBuf::from(name));
-        if !path.is_file() {
+        let lookup=catalog.lut(name);
+        let path = lookup.map(|l| l.path.clone()).unwrap_or_else(|| PathBuf::from(name));
+        if let Some(l)=lookup.filter(|l|lumacore::cube::classic::from_path(&l.path).is_some()) {
+            if !common.set.iter().any(|(key,_)|key=="cube_intensity"){project.params.cube_intensity=l.intensity;}
+        }
+        if !lumacore::cube::classic::is_reference(&path)&&!path.is_file() {
             return Err(format!("找不到滤镜 {name}（既不是扩展包里的，也不是存在的 .cube）"));
         }
         project.cube = Some(path);
@@ -1703,7 +1726,8 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
             .ok_or_else(|| "没有可用技能".to_string())?,
     };
 
-    if !a.diagnose_portrait && a.portrait_style.is_none() && a.prompt.trim().is_empty() && a.replay.is_none() && a.common.reference.is_none() && !a.dry_run {
+    let scenic=a.landscape_style.is_some()||a.dehaze.is_some();
+    if !a.diagnose_portrait && a.portrait_style.is_none() && !scenic && a.prompt.trim().is_empty() && a.replay.is_none() && a.common.reference.is_none() && !a.dry_run {
         return Err("请用 --prompt 填写修图指令，或提供 --reference / --replay".into());
     }
     cfg.with_image &= !a.no_image;
@@ -1722,7 +1746,11 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
     }
     let started=std::time::Instant::now();
     if a.diagnose_portrait{return serde_json::to_string_pretty(&session.diagnosis()?).map_err(|e|e.to_string());}
-    let result=if let Some(name)=&a.portrait_style {
+    let result=if scenic {
+        let style=lumacore::ai::guided::landscape::Style::parse(a.landscape_style.as_deref().unwrap_or("dehaze"))
+            .ok_or("风光风格可用 auto、natural、clear、golden、teal-orange、forest、blue-hour、mono 或 dehaze")?;
+        session.landscape_trial(style,a.dehaze.or(a.landscape_amount).unwrap_or(65),!a.no_scene_masks,&false.into())
+    }else if let Some(name)=&a.portrait_style {
         use lumacore::ai::guided::portrait::{Style,Recipe,Preferences};
         let automatic=matches!(name.as_str(),"auto"|"自动");
         let prefs=if let Some(file)=a.portrait_preferences.as_deref(){
@@ -1739,7 +1767,7 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
     };
     let ms=started.elapsed().as_millis() as u64;
     let image=cfg.with_image && (source.is_some()||options.reference.is_some());
-    if a.replay.is_none() && a.portrait_style.is_none(){
+    if a.replay.is_none() && a.portrait_style.is_none() && !scenic{
         log_ai_call(&cfg,&a.prompt,skill,image,ms,result.as_ref().map(|p|(p,p.changes.len())).map_err(String::as_str));
     }
     let plan=result?;
@@ -1754,10 +1782,10 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
     let used_model=&plan.model;
     let mut text = format!("模型：{}（{}）
 技能：{}（{}）
-", used_model, if a.replay.is_some()||a.portrait_style.is_some(){"本机"}else{&cfg.base_url}, skill.title, skill.id);
+", used_model, if scenic||a.replay.is_some()||a.portrait_style.is_some(){"本机"}else{&cfg.base_url}, if scenic{"风光修图"}else{&skill.title},if scenic{"landscape"}else{&skill.id});
     text.push_str(&format!("{note}\n"));
     if changes.is_empty() {
-        text.push_str("结构化修改已应用到选区、图层、曲线、点修或分人记录\n");
+        text.push_str("结构化修改已应用到滤镜、选区、图层、曲线、点修或分人记录\n");
     }
     if !plan.summary.is_empty() {
         text.push_str(&format!("方案：{}
@@ -1786,7 +1814,10 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
         if let Some(src)=&a.input {doc.source=std::path::absolute(src).map_err(|e|e.to_string())?;}
         if let Some(name)=&a.common.lut {
             let lut=catalog.lut(name).map(|l|l.path.clone()).unwrap_or_else(||PathBuf::from(name));
-            doc.cube=Some(std::path::absolute(lut).map_err(|e|e.to_string())?);
+            doc.cube=Some(lumacore::cube::classic::saved_path(&lut));
+        }
+        if let Some(look)=options.cube.as_ref().and_then(|v|v.builtin.as_deref()).and_then(lumacore::cube::classic::by_id){
+            doc.cube=Some(look.path());
         }
         doc.raw=options.raw.clone();
         doc.params=options.params.clone();
@@ -2101,6 +2132,15 @@ pub fn run() -> ExitCode {
         Some(Command::Packs(args)) => finish(packs_cmd(args)),
         Some(Command::Ai(args)) => finish(ai_cmd(args)),
         Some(Command::AiTools) => finish(serde_json::to_string_pretty(&lumacore::ai::tools::manifest()).map_err(|e|e.to_string())),
+        Some(Command::Luts{export,output,json})=>finish((||{
+            use lumacore::cube::classic;
+            if let (Some(id),Some(dest))=(export,output){
+                let entry=classic::by_id(&id).ok_or("没有对应的内置 LUT，请运行 luts 查看列表")?;
+                return Ok(format!("已导出 {}",entry.export(&dest)?.display()));
+            }
+            if json{return serde_json::to_string_pretty(classic::looks()).map_err(|e|e.to_string())}
+            Ok(classic::looks().iter().map(|l|format!("{}  {:<22}  {} · {}%  {}",l.family,l.id,l.name,l.intensity,l.description)).collect::<Vec<_>>().join("\n"))
+        })()),
         Some(Command::Presets { export, import }) => finish(presets_command(export.as_deref(), import.as_deref())),
     }
 }

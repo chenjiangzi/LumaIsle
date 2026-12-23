@@ -116,6 +116,28 @@ fn classify_image(work: &ImageF) -> Result<Vec<u8>,String> {
     labels(data)
 }
 
+/// Area fractions and brightness by class on the same scene grid as the
+/// editor. Ignore tiny, fragmentary classes when generating local edits.
+pub(crate) fn survey_scene(image:&ImageF)->Result<Vec<(Shape,f32,f32)>,String>{
+    let small=image.fit_within(1024);
+    let classes=classify_image(&small)?;
+    let rgb=small.resize(SIDE,SIDE);
+    let mut count=[0usize;CLASSES];
+    let mut light=[0f32;CLASSES];
+    for (i,&id) in classes.iter().enumerate(){
+        let [r,g,b]=rgb.get(i);
+        count[id as usize]+=1;
+        light[id as usize]+=0.2126*r+0.7152*g+0.0722*b;
+    }
+    Ok(PARTS.iter().filter_map(|&(shape,labels)|{
+        let n=labels.iter().map(|&k|count[k as usize]).sum::<usize>();
+        let fraction=n as f32/(SIDE*SIDE)as f32;
+        if fraction<0.045||fraction>0.97{return None;}
+        let l=labels.iter().map(|&k|light[k as usize]).sum::<f32>()/n as f32;
+        Some((shape,fraction,l))
+    }).collect())
+}
+
 pub(super) fn planes(work: &ImageF, target: &ImageF, people: Option<&People>) -> Result<Vec<(Shape, Arc<Plane>)>, String> {
     let fresh;
     let classes=if let Some(people)=people { &people.classes } else {

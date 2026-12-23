@@ -1,10 +1,13 @@
 //! .cube colour lookup tables (filters, group 14).
+pub mod classic;
 use crate::image::{clamp01, ImageF};
 use rayon::prelude::*;
 
 #[derive(Clone, Debug)]
 pub struct CubeLut {
     pub title: String,
+    /// Assigned only by the embedded library. A file TITLE is not a look ID.
+    pub builtin:Option<String>,
     pub size: usize,
     /// 3-D tables: size^3 entries, red fastest. 1-D tables: size entries.
     pub data: Vec<[f32; 3]>,
@@ -71,11 +74,17 @@ impl CubeLut {
         if size < 2 || expected != Some(data.len()) {
             return Err(format!("table is incomplete: declared {size}, found {}", data.len()));
         }
-        Ok(CubeLut { title, size, data, domain_min: dmin, domain_max: dmax, is_1d })
+        if data.iter().flatten().any(|x|!x.is_finite()) || (0..3).any(|k|!dmin[k].is_finite()||!dmax[k].is_finite()||dmin[k]>=dmax[k]) {
+            return Err("色表存在无效值或输入范围".into());
+        }
+        Ok(CubeLut { builtin:None,title, size, data, domain_min: dmin, domain_max: dmax, is_1d })
     }
 
     /// Reads a .cube file.
     pub fn load(path: &std::path::Path) -> Result<CubeLut, String> {
+        if classic::is_reference(path){
+            return classic::from_path(path).ok_or("此版本没有工程指定的内置 LUT")?.table();
+        }
         let text = std::fs::read_to_string(path).map_err(|err| format!("无法读取 {}：{err}", path.display()))?;
         CubeLut::parse(&text).map_err(|err| format!("{} 不是可用的 .cube 色表：{err}", path.display()))
     }

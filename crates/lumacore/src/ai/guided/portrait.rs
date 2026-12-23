@@ -849,6 +849,7 @@ impl Session<'_> {
             other,
             warning: assessment.warning(),
             portrait: Some(assessment),
+            landscape:None,
         };
         if prefer_first {
             result.select_pass(true);

@@ -12,6 +12,7 @@ use std::sync::{
 };
 
 pub mod portrait;
+pub mod landscape;
 
 /// A 1.8 recipe has no preview_edge marker. Preserve its 1100 px meter.
 pub fn uses_portrait_meter(path: &std::path::Path) -> bool {
@@ -196,6 +197,7 @@ pub struct Outcome {
     other: Option<Variant>,
     pub warning: String,
     pub portrait: Option<portrait::Assessment>,
+    pub landscape:Option<landscape::Report>,
 }
 
 impl Outcome {
@@ -272,6 +274,7 @@ impl Outcome {
 
     pub fn report(&self) -> Value {
         json!({"model":self.model,"before":self.original,"turns":self.turns,"summary":self.summary,"warning":self.warning,"portrait":self.portrait,
+            "landscape":self.landscape,
             "changes":self.changes.iter().map(|v|json!({"key":v.name,"from":v.before,"to":v.after})).collect::<Vec<_>>()})
     }
 
@@ -279,6 +282,7 @@ impl Outcome {
         let mut ops = Vec::<String>::new();
         for action in self.turns.iter().flat_map(|t| t.actions.iter()) {
             let label = match action.name.as_str() {
+                "adjust_photo" if action.arguments.get("use_lut").is_some() => "内置 LUT",
                 "adjust_photo" => "全局",
                 "grade_region" => "局部",
                 "retouch_face" => "分人",
@@ -293,6 +297,7 @@ impl Outcome {
         }
         let review = match self.turns.get(1) {
             _ if self.portrait.is_some() => "本机测光",
+            _ if self.landscape.is_some()=>"本机风光",
             Some(t) if t.actions[0].name == "finish_review" => "回看保留",
             Some(_) => "回看微调",
             None if self.other.is_some() => "首轮",
@@ -838,7 +843,8 @@ impl<'a> Session<'a> {
         if last.changed_pixels == Some(0) && other.is_none()
             || (before.is_none()
                 && self.initial.params == current.params
-                && self.initial.liquify == current.liquify)
+                && self.initial.liquify == current.liquify
+                && self.initial.cube.as_ref().and_then(|v|v.builtin.as_ref())==current.cube.as_ref().and_then(|v|v.builtin.as_ref()))
         {
             return Err(
                 "本地回看没有可见变化，未写入工程。请检查目标区域、配套模型和相关强度".into(),
@@ -858,6 +864,7 @@ impl<'a> Session<'a> {
             review_risk(&turns)
         };
         let mut outcome = Outcome {
+            landscape:None,
             warning,
             portrait: None,
             edits: current,

@@ -20,7 +20,7 @@ mod strand;
 mod person_selection;
 pub use segmentation::{pet_model, segmentation_model, scene_model,wardrobe_model};
 pub(crate) use segmentation::{portrait_alpha,visible_face,fabric_plane};
-pub(crate) use segmentation::pedestrian;
+pub(crate) use segmentation::{pedestrian,survey_scene};
 #[path = "selection.rs"]
 mod selection;
 #[path = "local_content.rs"]
@@ -553,10 +553,11 @@ fn prepare_layers(
     let hands=if layers.iter().any(|l|l.active()&&l.protect_hands) {
         Some(crate::hands::Guard::all(img)?)
     }else{None};
+    let mut defog_field = None;
     for (layer, settings) in prepared.iter_mut().zip(layers.iter().filter(|l| l.active())) {
         if settings.shape==Shape::DepthRange { layer.depth=Some(crate::bg::predict_depth(img)?); }
         if !settings.preview_mask && settings.action==Action::Grade && settings.advanced.graded(){
-            layer.fine=Some(advanced::Fine::new(img,&settings.advanced));
+            layer.fine = Some(advanced::Fine::new(img, &settings.advanced, &mut defog_field));
         }
         if settings.fabric.is_some() && settings.shape==Shape::Clothes && !settings.invert &&
             settings.action==Action::Grade && settings.include_points.is_empty(){
@@ -729,6 +730,26 @@ pub(crate) fn apply(
 mod tests {
     use super::*;
     use crate::{engine::{self, Engine, Assets}, liquify::Liquify, params::Params, project::Project};
+
+    #[test]
+    fn full_mask_defog_agrees_with_global_at_original_resolution() {
+        // 1 px branches are narrower than the detail proxy and the meter.
+        let mut source = ImageF::new(3029, 51);
+        for i in 0..source.n() {
+            let v = if (i % source.w) % 37 == 0 { 0.075 } else { 0.63 };
+            source.set(i, [v, v + 0.04, v + 0.07]);
+        }
+        let mut global = source.clone();
+        crate::lighting::defog::apply(&mut global, 78.);
+        let mut mask = LocalLayer { shape: Shape::Full, ..Default::default() };
+        mask.advanced.defog = 78.;
+        let local = apply(&source, &[mask.clone()], None, &mut None).unwrap().unwrap();
+        assert_ne!(source.to_u8(), global.to_u8());
+        assert!(local.data.iter().zip(&global.data).all(|(a,b)| (a-b).abs() < 1e-5));
+        mask.invert = true;
+        let excluded = apply(&source, &[mask], None, &mut None).unwrap();
+        assert!(excluded.is_none_or(|im| im.data == source.data));
+    }
 
     #[test]
     fn weighted_point_colors_can_be_muted_and_components_toggled_independently(){

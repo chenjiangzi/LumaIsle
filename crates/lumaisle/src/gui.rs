@@ -77,10 +77,11 @@ impl RailTab {
             match raw {
                 "背景编辑" | "证件照换背景" | "祛除背景瑕疵" => return RailTab::Background,
                 "衣服美化" | "衣服调整" | "衣服" => return RailTab::Cloth,
-                "滤镜列表" => return RailTab::Filters,
+                "滤镜列表" | "经典 LUT" | "LUT" => return RailTab::Filters,
                 "裁切" | "裁切工具" => return RailTab::Crop,
                 "扩展包" => return RailTab::Packs,
                 "修复" | "手动修复" | "智能消除" | "点选路人" | "光影画笔" => return RailTab::Repair,
+                "风光修图" | "本机风光" | "一键祛雾" | "风光" => return RailTab::Color,
                 "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
                 "人像" | "人像处理" => return RailTab::Portrait,
                 _ => {}
@@ -314,6 +315,28 @@ struct AiTask {
     receiver: std::sync::mpsc::Receiver<Result<lumacore::ai::guided::Outcome, String>>,
 }
 
+#[derive(Clone)]
+struct FilterSlot{
+    table:Option<Arc<CubeLut>>,
+    source:Option<PathBuf>,
+    label:String,
+}
+impl FilterSlot{
+    fn capture(photo:&Photo)->Self{
+        Self{table:photo.cube.clone(),source:photo.cube_path.clone(),label:photo.cube_name.clone()}
+    }
+    fn same(&self,photo:&Photo)->bool{
+        self.source==photo.cube_path&&self.label==photo.cube_name&&match (&self.table,&photo.cube){
+            (None,None)=>true,(Some(a),Some(b))=>Arc::ptr_eq(a,b),_=>false
+        }
+    }
+    fn apply(&self,photo:&mut Photo){
+        photo.cube.clone_from(&self.table);
+        photo.cube_name.clone_from(&self.label);
+        photo.cube_path.clone_from(&self.source);
+    }
+}
+
 pub(crate) struct AiPending {
     target: AiTarget,
     pub(crate) plan: lumacore::ai::guided::Outcome,
@@ -339,6 +362,7 @@ fn focus_group(panel: Option<&str>) -> Option<u8> {
     match text.trim() {
         "图片图层" | "图层" => return Some(23),
         "局部调色" | "深度范围" | "点颜色" | "选区点修" | "选区消除" | "换景" | "场景特效" => return Some(lumacore::groups::LOCAL_ADJUSTMENTS),
+        "祛雾" | "去雾" | "智能祛雾" => return Some(24),
         "光影" | "光影重塑" | "光影效果" | "光线复查" | "五官定向补光" | "人物与背景" | "参考光线" | "人物与背景分光" | "参考光线匹配" => return Some(20),
         "分人精修" | "生成式修复" | "手绘保护区" => return Some(10),
         "面部精修" => return Some(5),
@@ -832,7 +856,8 @@ impl Photo {
             photo.framepick=doc.framepick;
             photo.liquify=doc.liquify;
             photo.anchors=doc.anchors;
-            photo.cube_name=doc.cube.as_deref().and_then(Path::file_stem).unwrap_or_default().to_string_lossy().into_owned();
+            photo.cube_name=doc.cube.as_deref().and_then(lumacore::cube::classic::from_path).map(|look|look.name.clone())
+                .unwrap_or_else(||doc.cube.as_deref().and_then(Path::file_stem).unwrap_or_default().to_string_lossy().into_owned());
             photo.cube_path=doc.cube;
             photo.cube=catalog_lut;
         }
@@ -1163,6 +1188,7 @@ pub(crate) struct App {
     pub(crate) thumb_pool: ThumbPool,
     pub(crate) selected: std::collections::BTreeSet<PhotoId>,
     pub(crate) clipboard: Option<(Params, Crop)>,
+    copied_filter: Option<FilterSlot>,
     pub(crate) paste_with_crop: bool,
     pub(crate) export_marks: std::collections::HashMap<PhotoId, u8>,
     pub(crate) split_ab: bool,
@@ -1201,6 +1227,12 @@ pub(crate) struct App {
     ai_undo: Option<(PhotoId, u64, crate::history::EditSnapshot)>,
     pub(crate) ai_review: bool,
     pub(crate) portrait_recipe:lumacore::ai::guided::portrait::Recipe,
+    pub(crate) landscape_style:lumacore::ai::guided::landscape::Style,
+    pub(crate) landscape_amount:u8,
+    pub(crate) scenic_panel:bool,
+    pub(crate) scenic_regions:bool,
+    pub(crate) lut_family:usize,
+    pub(crate) lut_search:String,
     pub(crate) blind_portrait:bool,
     pub(crate) portrait_auto:bool,
     pub(crate) omitted_faces:Vec<[f32;4]>,
@@ -1252,7 +1284,7 @@ impl App {
         let open_ai_dialog = args
             .panel
             .as_deref()
-            .map(|s| matches!(s.trim(), "AI" | "ai" | "AI修图" | "AI助手"))
+            .map(|s| matches!(s.trim(), "AI" | "ai" | "AI修图" | "AI助手" | "风光" | "风光修图" | "本机风光" | "一键祛雾"))
             .unwrap_or(false);
         let ai_cfg = lumacore::ai::Config::load();
         let ai_models = lumacore::ai::list_configured_models(&ai_cfg);
@@ -1389,7 +1421,11 @@ impl App {
             ai_compare_held: false,
             ai_compare_gen: 0,
             ai_dialog_rect: None,
-            panel_query: if args.panel.as_deref()==Some("手绘保护区") { "手绘保护区".into() } else { String::new() },
+            panel_query: match args.panel.as_deref(){
+                Some("手绘保护区")=>"手绘保护区".into(),
+                Some("祛雾"|"去雾"|"智能祛雾")=>"智能祛雾".into(),
+                _=>String::new(),
+            },
             panel_search_focused: false,
             source_cache: crate::loader::SourceCache::new(),
             loader: crate::loader::PhotoLoader::with_update(Some(Arc::clone(&repaint_cb))),
@@ -1407,6 +1443,7 @@ impl App {
             thumb_pool: ThumbPool::new(),
             selected: std::collections::BTreeSet::new(),
             clipboard: None,
+            copied_filter:None,
             paste_with_crop: false,
             export_marks: std::collections::HashMap::new(),
             split_ab: false,
@@ -1451,6 +1488,9 @@ impl App {
             portrait_recipe:Default::default(),
             blind_portrait:args.panel.as_deref()==Some("人像盲选"),
             portrait_auto:true,omitted_faces:Vec::new(),taste:Default::default(),taste_enabled:true,
+            landscape_style:lumacore::ai::guided::landscape::Style::Auto, landscape_amount:65,
+            scenic_panel:matches!(args.panel.as_deref(),Some("风光"|"风光修图"|"本机风光"|"一键祛雾")),
+            scenic_regions:true,lut_family:0,lut_search:String::new(),
             taste_path:if cfg!(test){None}else{crate::runtime::taste_file()},taste_undo:None,taste_notice:String::new(),
             ai_preview_first: true,
             ai_send_preview: ai_cfg.with_image,
@@ -1520,6 +1560,11 @@ impl App {
         }
         if let Some(path)=&args.review_plan {app.start_offline_trial(path.clone());}
         if matches!(args.panel.as_deref(),Some("本机人像"|"人像盲选")){app.local_trial(None);}
+        if app.scenic_panel{
+            app.ai_skill="landscape".into();
+            if args.panel.as_deref()==Some("本机风光"){app.landscape_trial(app.landscape_style);}
+            if args.panel.as_deref()==Some("一键祛雾"){app.dehaze_trial();}
+        }
         if let Some(dir)=&args.edit_task { app.subscription.restore(dir); }
         if let Some(dir)=&args.queue_dir { app.subscription.restore_queue(dir); }
         if args.panel.as_deref() == Some("点选路人") { app.repair.enable_pedestrian(); }
@@ -1675,7 +1720,7 @@ impl App {
                     return Some((
                         self.ai_compare_gen,
                         &undo_params.params,
-                        photo.cube.clone(),
+                        undo_params.cube.clone(),
                         "对比 AI 修图前（松开恢复）".to_string(),
                     ));
                 }
@@ -1683,7 +1728,7 @@ impl App {
         }
         if let Some(hp) = &self.hover_preview {
             if let Some(gen) = hp.committed_gen {
-                let cube = hp.cube.clone().or_else(|| photo.cube.clone());
+                let cube = if hp.key=="lut_hover:original"{None}else{hp.cube.clone().or_else(|| photo.cube.clone())};
                 if hp.key.starts_with("show-local-mask-") {
                     return Some((gen,&hp.params,cube,hp.label.clone()));
                 }
@@ -1767,7 +1812,7 @@ impl App {
             items.push(ThumbItem::Original { key: "lut:original".into() });
             for lut in &self.catalog.luts {
                 items.push(ThumbItem::Lut {
-                    key: format!("lut:{}", lut.name),
+                    key: format!("lut:{}:{}", lut.pack,lut.id),
                     path: lut.path.clone(),
                     intensity: lut.intensity,
                 });
@@ -2102,7 +2147,8 @@ impl App {
                 .collect()
         };
         let count=if scope==0 {
-            self.apply_params_to_ids(&targets,&source_params,crop,"同步参数")
+            let filter=FilterSlot::capture(src);
+            self.apply_params_to_ids(&targets,&source_params,crop,"同步参数",Some(&filter))
         } else {
             self.sync_groups_from(self.current,&targets,&[scope],"同步选择项")
         };
@@ -2283,7 +2329,7 @@ impl App {
             params: photo.params.clone(),
             liquify: photo.liquify.clone(),
             anchors: photo.anchors,
-            cube: photo.cube_path.as_ref().map(|p| std::path::absolute(p).unwrap_or_else(|_| p.clone())),
+            cube: photo.cube_path.as_deref().map(lumacore::cube::classic::saved_path),
             packs: Vec::new(),
             rating: photo.rating,
             color_tag: photo.color_tag.map(|t| t.key().to_string()),
@@ -2353,7 +2399,7 @@ impl App {
 
         // Early projects stored the display name of a catalog LUT instead of a path.
         if let Some(asset) = &mut project.cube {
-            if !asset.is_file() {
+            if !lumacore::cube::classic::is_reference(asset)&&!asset.is_file() {
                 if let Some(lut) = self.catalog.luts.iter().find(|l| asset.file_name() == Some(l.name.as_ref())) {
                     *asset = lut.path.clone();
                 }
@@ -2654,6 +2700,38 @@ impl App {
         self.start_portrait_trial(path);
     }
 
+    pub(crate) fn landscape_trial(&mut self,style:lumacore::ai::guided::landscape::Style){
+        if self.ai_running()||self.ai_pending.is_some(){return;}
+        if self.layer_scope.is_some(){self.note("请先退出仅精调图层模式".into());return;}
+        let Some(photo)=self.photo()else{self.note("请先打开照片".into());return;};
+        if photo.raw_pending(){self.note("请等待 RAW 显影完成".into());return;}
+        let label=format!("本机风光 · {}",style.label());
+        let target=AiTarget{photo_id:photo.id,recipe_gen:photo.recipe_gen,source_rev:photo.source_rev,
+            crop_rev:photo.crop_rev,working_px:self.working_px,prompt:label.clone(),model:label.clone(),
+            ref_name:String::new(),sync_reference:false,preview_first:true};
+        let options=self.assistant_options_snapshot(photo);
+        let base=Arc::clone(&photo.base);
+        let catalog=self.catalog.clone();
+        let repaint=Arc::clone(&self.repaint_ctx);
+        let amount=self.landscape_amount;
+        let regions=self.scenic_regions;
+        let (sender,receiver)=std::sync::mpsc::channel();
+        let cancel=Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.ai_task=Some(AiTask{target,receiver,cancel:cancel.clone()});
+        self.show_ai_controls=true;
+        self.note(format!("{label} · 正在本机分析雾感和光影…"));
+        std::thread::spawn(move||{
+            let result=lumacore::ai::guided::Session::prepare(options,Some(&base),&catalog)
+                .and_then(|s|s.landscape_trial(style,amount,regions,&cancel));
+            let _=sender.send(result);
+            if let Some(ctx)=repaint.get(){ctx.request_repaint();}
+        });
+    }
+    pub(crate) fn dehaze_trial(&mut self){
+        self.scenic_panel=true;
+        self.landscape_trial(lumacore::ai::guided::landscape::Style::Dehaze);
+    }
+
     pub(crate) fn omit_from_trial(&mut self,index:Option<usize>){
         let Some(p)=self.ai_pending.as_ref()else{return;};
         if self.ai_running() || p.plan.portrait.is_none() || !self.target_current(&p.target)
@@ -2834,6 +2912,11 @@ impl App {
                 let note=plan.note();
                 model=plan.model;
                 let snapshot=photo.snapshot("AI 修图");
+                if let Some(look)=plan.edits.cube.as_ref().and_then(|table|table.builtin.as_deref()).and_then(lumacore::cube::classic::by_id){
+                    photo.cube_path=Some(look.path());
+                    photo.cube_name=look.name.clone();
+                    photo.cube=plan.edits.cube;
+                }
                 photo.params=plan.edits.params;
                 photo.liquify=plan.edits.liquify;
                 if target.sync_reference{
@@ -3173,13 +3256,17 @@ impl App {
 
     fn copy_params(&mut self) {
         let Some(photo) = self.photos.get(self.current) else { return };
-        self.clipboard = Some((photo.params.clone(), photo.crop));
+        let saved=(photo.params.clone(),photo.crop);
+        self.copied_filter=Some(FilterSlot::capture(photo));
+        self.clipboard=Some(saved);
         self.status = "已复制当前参数".into();
     }
 
     fn copy_params_from(&mut self, index: usize) {
         let Some(photo) = self.photos.get(index) else { return };
-        self.clipboard = Some((photo.params.clone(), photo.crop));
+        let saved=(photo.params.clone(),photo.crop);
+        self.copied_filter=Some(FilterSlot::capture(photo));
+        self.clipboard=Some(saved);
         self.status = "已复制参数".into();
     }
 
@@ -3197,22 +3284,24 @@ impl App {
     }
 
     fn paste_params_to_ids(&mut self, targets: &[PhotoId], params: &Params, crop: Crop) {
-        let pasted = self.apply_params_to_ids(targets, params, crop, "粘贴参数");
+        let filter=self.copied_filter.clone();
+        let pasted = self.apply_params_to_ids(targets, params, crop, "粘贴参数",filter.as_ref());
         self.status = format!("已粘贴参数到 {pasted} 张照片");
     }
 
-    fn apply_params_to_ids(&mut self, targets: &[PhotoId], params: &Params, crop: Crop, label: &str) -> usize {
+    fn apply_params_to_ids(&mut self, targets: &[PhotoId], params: &Params, crop: Crop, label: &str,filter:Option<&FilterSlot>) -> usize {
         let targets: std::collections::HashSet<_> = targets.iter().copied().collect();
         let mut pasted = 0;
         for photo in self.photos.iter_mut().filter(|p| targets.contains(&p.id)) {
             let crop = photo.crop_for_source(crop);
             let crop_changed = self.paste_with_crop && photo.crop != crop;
-            if !crop_changed && photo.params == *params {
+            if !crop_changed && photo.params == *params && filter.is_none_or(|f|f.same(photo)) {
                 continue;
             }
             let before = photo.snapshot(label);
             photo.history.push(before);
             photo.params.clone_from(params);
+            if let Some(filter)=filter{filter.apply(photo);}
             if crop_changed {
                 photo.crop = crop;
                 photo.mark_crop_dirty();
@@ -6150,6 +6239,8 @@ impl App {
                     && self.photo().is_some()
                 {
                     self.preset_thumbs.len() > self.catalog.presets.len() || self.screenshot_wait_frames >= 60
+                } else if self.rail_tab==RailTab::Filters&&self.photo().is_some(){
+                    self.preset_thumbs.keys().filter(|s|s.starts_with("lut:")).count()>self.catalog.luts.len()||self.screenshot_wait_frames>=180
                 } else {
                     true
                 };

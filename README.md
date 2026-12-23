@@ -1,13 +1,23 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
-<p align="center">Windows 人像精修、RAW 调色和可撤销的 AI 工具调用</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/development-115.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center">Windows 风光调色、人像精修、RAW 显影和可撤销的 AI 试修</p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/landscape-116.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
-## 1.15 主要变化
+## 1.16 风光与祛雾
+
+打开照片，在「色彩」上方拖动**智能祛雾**，或点「一键祛雾」先看对照。想保留云海或前景雾气，可以在「局部调色」选中山体，再展开「局部黑白场与细节」。全局和局部智能祛雾默认关闭。
+
+「AI 修图 → 风光修图」的**分析并试修**在电脑上完成。先用自动模式测光，或选自然风光、清透山水、林间青绿、金色日落、蓝调夜景、青橙电影、黑白地貌。开启智能分区后，程序会按实际画面选择天空、水面、山体、植被和建筑。点「应用到照片」后仍可逐层微调，Ctrl+Z 可撤销。
+
+「滤镜」内置 26 套 LUT，可以按反转片、负片、黑白、创意筛选。悬停试色，单击应用，再在上方调整强度。选中内置滤镜后可导出完整强度的 .cube 文件。随工程移动时，内置表无需单独复制。
+
+[风光用法与限制](docs/landscape-116.md)　·　[回归记录](docs/regression-116.json)　·　[可复现测试](tools/verify_landscape.py)
+
+## 摄影工作台
 
 | 要做的事 | 在哪里找 |
 | --- | --- |
@@ -18,7 +28,7 @@
 | 对比 AI 降噪处理，选用输出锐化 | 设置 → 导出 |
 | 检查打印色域，导出多页 PDF | 摄影 → 软打样、排版 |
 
-[本版说明与已知限制](docs/development-115.md)　·　[可复现的本地回归](tools/verify_lab.py)　·　[公开人像和合照测试记录](docs/regression-115.json)
+[摄影工作台说明与已知限制](docs/development-115.md)　·　[可复现的本地回归](tools/verify_lab.py)　·　[公开人像和合照测试记录](docs/regression-115.json)
 
 ## 三条人像修图路径
 
@@ -38,13 +48,13 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.15.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.16.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
 ## 修图助手
 
-「AI 修图」通过 OpenAI 兼容的 Chat Completions 服务调用本机工具。默认接入运行在本机的 Magpie 网关 `http://127.0.0.1:3425/v1`，默认路由为 `auto/deepseek-v4.1-flash`。点「刷新模型」可读取网关实际提供的列表。使用本地网关时，照片预览仍可能转发至你选用的服务。
+本机人像、本机风光和一键祛雾都可以离线使用。发送文字指令时，「AI 修图」通过 OpenAI 兼容的 Chat Completions 服务调用本机工具。默认接入运行在本机的 Magpie 网关 `http://127.0.0.1:3425/v1`，默认路由为 `auto/deepseek-v4.1-flash`。点「刷新模型」可读取网关实际提供的列表。使用本地网关时，照片预览仍可能转发至你选用的服务。
 
 - **发送预览** 开启时发送最长边 768 像素的预览和你选择的参考图。关闭后两种图片都留在设备上，仍会传输文字、可用工具、当前参数与亮度统计。
 - **回看一次** 允许同一路由在本机试修后再检查一轮。默认只发一次请求。启用回看时最多两次，失败后不会自动切换服务。实际用量由服务商计算。
@@ -53,7 +63,7 @@
 
 可以试试「只降低天空饱和度，地面不变」「把第一张已选人脸提亮 12，其他人保持不动」「保留当前曲线，把蓝色明度再提高 10」。人像和场景分割依赖本地模型，复杂遮挡与小脸请放大核对。
 
-[工具清单及限制](docs/engineering.md)涵盖 220 个独立数值控件、33 种选区、31 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
+[工具清单及限制](docs/engineering.md)涵盖 221 个独立数值控件、33 种选区、31 个分人参数、点修笔和可见图层。裁切、液化、生成式换装、批量同步、文件读写和导出由用户操作。
 
 ## 从选片到交付
 

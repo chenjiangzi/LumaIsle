@@ -281,6 +281,7 @@ pub(super) fn advanced(
                 ("白色", &mut a.whites, -100.),
                 ("纹理", &mut a.texture, -100.),
                 ("清晰度", &mut a.clarity, -100.),
+                ("智能祛雾", &mut a.defog, 0.),
                 ("去雾", &mut a.dehaze, -100.),
                 ("降噪", &mut a.noise, 0.),
                 ("锐化", &mut a.sharp, 0.),

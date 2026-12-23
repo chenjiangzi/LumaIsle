@@ -299,7 +299,7 @@ impl Catalog {
         if let Some((pack, name)) = split_qualified(id) {
             return self.luts.iter().find(|l| l.pack.eq_ignore_ascii_case(pack) && l.id.eq_ignore_ascii_case(name));
         }
-        self.luts.iter().find(|l| l.id.eq_ignore_ascii_case(id))
+        self.luts.iter().find(|l| l.id.eq_ignore_ascii_case(id)||l.name.eq_ignore_ascii_case(id))
     }
 
     /// 按 id（或 `包id/配方id`）找配方。
@@ -385,14 +385,27 @@ pub fn api_compatible(range: &str) -> bool {
 
 /// 读默认目录（`%APPDATA%\lumaisle\packs`）。
 pub fn load() -> Catalog {
-    match packs_dir() {
+    let mut catalog=match packs_dir() {
         Some(dir) => load_from(&dir),
         None => {
-            let mut catalog = Catalog { builtin: ai::skills().len(), skills: ai::skills().to_vec(), ..Catalog::default() };
+            let mut catalog = Catalog { builtin: ai::skills().len(), skills: ai::skills().to_vec(), presets:crate::presets::portrait().to_vec(), ..Catalog::default() };
             catalog.problems.push("找不到配置目录，跳过扩展包".into());
             catalog
         }
-    }
+    };
+    add_builtin_luts(&mut catalog);
+    catalog
+}
+
+// Keep user packs independent. An explicit qualified ID still selects a
+// user-supplied look even if a built-in has the same short name.
+fn add_builtin_luts(catalog:&mut Catalog) {
+    let mut items:Vec<_>=crate::cube::classic::looks().iter().map(|look|CatalogLut{
+        id:look.id.clone(),name:look.name.clone(),intensity:look.intensity as f32,
+        path:look.path(),pack:crate::cube::classic::PACK.into(),
+    }).collect();
+    items.append(&mut catalog.luts);
+    catalog.luts=items;
 }
 
 /// 读指定目录。永远不返回 Err：坏的东西进 `problems`，绝不 panic。
