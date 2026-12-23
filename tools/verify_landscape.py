@@ -53,10 +53,16 @@ def main():
         assert any(s['key'] == 'light_defog' for s in controls['controls'])
         assert 'landscape' in run('ai', '--list-skills')
         lut_list = json.loads(run('luts', '--json'))
-        assert len(lut_list) == 26 and len({v['id'] for v in lut_list}) == len(lut_list)
+        assert len(lut_list) == 64 and len({v['id'] for v in lut_list}) == len(lut_list)
         assert len({v['sha256'] for v in lut_list}) == len(lut_list)
-        assert {v["family"] for v in lut_list} == {"反转片", "负片", "黑白", "创意"}
+        assert {v["family"] for v in lut_list} == {"反转片", "负片", "黑白", "创意", "机内拟色", "电影"}
         assert controls['classic_luts'] == lut_list
+        for name, count in [("富士", 25), ("柯达", 30), ("CC", 1), ("NC", 1), ("NN", 1),
+                            ("Kodak NC", 2), ("Portra", 8), ("500T", 2), ("电影", 7), ("missing", 0)]:
+            found = json.loads(run("luts", "--search", name, "--json"))
+            if name == "电影":
+                found = [row for row in found if row["family"] == "电影"]
+            assert len(found) == count, (name, [row["id"] for row in found])
         base = root / 'base.png'
         run("process", "-i", photo, "-o", base, "--cpu")
         distinct = set()
@@ -68,9 +74,24 @@ def main():
         assert len(distinct) == len(lut_list)
         run("process", "--cpu", "-i", photo, "--lut", "gold-200", "--set", "cube_intensity=0", "-o", "off.png")
         assert sha(base) == sha(root / "off.png")
-        for look in ("velvia-50", "open-teal-orange", "tri-x-400"):
+        for alias, identity in [
+            ("cc", "fuji-classic-chrome"), ("富士 NC", "fuji-classic-neg"),
+            ("Nostalgic Neg.", "fuji-nostalgic-neg"), ("柯达 Portra 400 NC", "portra-400-nc"),
+            ("Kodak 5219", "vision3-500t-2383"), ("250D / 2393", "vision3-250d-2393"),
+        ]:
+            result = root / (identity + "-alias.png")
+            run("process", "--cpu", "-i", photo, "--lut", alias, "-o", result)
+            assert sha(result) == sha(root / (identity + ".png")), identity
+        for look in ("velvia-50", "open-teal-orange", "tri-x-400", "fuji-classic-chrome",
+                     "fuji-classic-neg", "fuji-nostalgic-neg", "vision3-500t-2383",
+                     "double-x-5222", "portra-800"):
             cube = root / (look + ".cube")
             run('luts', '--export', look, '-o', cube)
+            header = cube.read_text(encoding='utf8')[:10000]
+            if look == "double-x-5222":
+                assert "GlassMeter by Glass Works" in header and "CC-BY-4.0" in header
+            if look.startswith("vision3-"):
+                assert "Jan Lohse" in header and "João Almeida" not in header
             run('process', '--cpu', '-i', photo, '--lut', cube, '-o', "external.png")
             run('process', '--cpu', '-i', photo, '--lut', look, '--set', 'cube_intensity=100', '-o', "internal.png")
             with Image.open(root / 'external.png') as a, Image.open(root / 'internal.png') as b:
@@ -85,7 +106,7 @@ def main():
         assert sha(root / 'look.png') == sha(root / 'look-copy.png')
         run("luts", "--export", "../unknown", "-o", "bad.cube", fail=True)
         assert not (root / "bad.cube").exists()
-        print("PASS: 26 embedded looks, zero mix, CUBE roundtrips, AI selection and project portability", flush=True)
+        print("PASS: 64 embedded looks, multilingual search, film aliases, zero mix, CUBE roundtrips, AI selection and project portability", flush=True)
         for style in ["auto", "natural", "clear", "golden", "blue-hour", "teal-orange", "forest", "mono", "dehaze"]:
             opt = ["--dehaze", 65] if style == "dehaze" else ["--landscape-style", style, "--no-scene-masks"]
             run("ai", "--cpu", "-i", photo, *opt, "--trace", "trace.json",

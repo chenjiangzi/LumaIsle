@@ -16,6 +16,8 @@ const MANIFEST: &str = include_str!("../../assets/luts/catalog.json");
 pub struct Look {
     pub id: String,
     pub name: String,
+    pub brand: String,
+    pub aliases: Vec<String>,
     pub family: String,
     pub intensity: u8,
     pub description: String,
@@ -33,6 +35,60 @@ pub fn looks() -> &'static [Look] {
 pub fn by_id(id: &str) -> Option<&'static Look> {
     looks().iter().find(|v| v.id.eq_ignore_ascii_case(id))
 }
+// Do not normalize paths or reinterpret a missing external file as a film.
+fn key(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+fn split_brand(s: &str) -> (Option<&'static str>, &str) {
+    for (prefix, brand) in [
+        ("fujifilm", "Fujifilm"),
+        ("fuji", "Fujifilm"),
+        ("富士", "Fujifilm"),
+        ("kodak", "Kodak"),
+        ("柯达", "Kodak"),
+        ("伊尔福", "Ilford"),
+        ("爱克发", "Agfa"),
+        ("ilford", "Ilford"),
+        ("agfa", "Agfa"),
+    ] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            return (Some(brand), rest);
+        }
+    }
+    (None, s)
+}
+
+/// Names and nicknames are accepted at user-facing entry points only.
+/// Project files and the tool protocol continue to use canonical stable IDs.
+pub fn resolve(name: &str) -> Option<&'static Look> {
+    let name = name.trim();
+    if let Some(look) = by_id(name) {
+        return Some(look);
+    }
+    // A displayed film pair has a spaced slash, e.g. "250D / 2383".
+    if name.replace(" / ", " ").contains(['/', '\\', ':'])
+        || name.to_ascii_lowercase().ends_with(".cube")
+    {
+        return None;
+    }
+    let query = key(name);
+    let (brand, needle) = split_brand(&query);
+    if needle.is_empty() {
+        return None;
+    }
+    let mut found = looks().iter().filter(|l| {
+        brand.is_none_or(|b| b == l.brand)
+            && (key(&l.name) == needle
+                || key(&l.id) == needle
+                || l.aliases.iter().any(|a| key(a) == needle))
+    });
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
+}
+
 pub fn from_path(path: &Path) -> Option<&'static Look> {
     by_id(path.to_str()?.strip_prefix(PREFIX)?)
 }
@@ -47,6 +103,31 @@ pub fn saved_path(path: &Path) -> PathBuf {
     }
 }
 impl Look {
+    pub fn matches(&self, search: &str) -> bool {
+        let query = key(search);
+        let (brand, needle) = split_brand(&query);
+        if !brand.is_none_or(|b| b == self.brand) {
+            return false;
+        }
+        if needle.is_empty() {
+            return true;
+        }
+        // "NC" by itself names Classic Neg. "Kodak NC" names Portra NC.
+        if matches!(needle, "cc" | "nc" | "nn" | "ra") && brand != Some("Kodak") {
+            return self.aliases.iter().any(|s| s.eq_ignore_ascii_case(needle));
+        }
+        [
+            &self.name,
+            &self.id,
+            &self.description,
+            &self.family,
+            &self.brand,
+        ]
+        .into_iter()
+        .chain(&self.aliases)
+        .any(|s| key(s).contains(needle))
+    }
+
     pub fn path(&self) -> PathBuf {
         PathBuf::from(format!("{PREFIX}{}", self.id))
     }
@@ -60,6 +141,44 @@ impl Look {
             };
         }
         builtins!(
+            "fuji-classic-chrome",
+            "fuji-classic-neg",
+            "fuji-nostalgic-neg",
+            "fuji-eterna",
+            "fuji-reala-ace",
+            "fuji-pro-neg-std",
+            "fuji-pro-neg-hi",
+            "vision3-250d-2383",
+            "vision3-500t-2383",
+            "vision3-50d-2383",
+            "vision3-200t-2383",
+            "vision3-250d-2393",
+            "vision3-500t-2393",
+            "eterna-500-3513",
+            "portra-800",
+            "portra-160-nc",
+            "portra-160-vc",
+            "portra-400-nc",
+            "portra-400-vc",
+            "portra-400-uc",
+            "kodachrome-25",
+            "kodachrome-200",
+            "ektachrome-100g",
+            "ektachrome-100gx",
+            "t-max-3200",
+            "velvia-100",
+            "superia-100",
+            "superia-200",
+            "superia-800",
+            "superia-1600",
+            "pro-160c",
+            "pro-800z",
+            "neopan-1600",
+            "double-x-5222",
+            "t-max-100",
+            "t-max-400",
+            "ektachrome-e100",
+            "industrial-100",
             "velvia-50",
             "provia-100f",
             "astia-100f",
@@ -85,7 +204,7 @@ impl Look {
             "open-exposure",
             "gtg-color-science",
             "gtg-color-science-v2",
-            "gtg-warm"
+            "gtg-warm",
         )
     }
     pub fn table(&self) -> Result<CubeLut, String> {
@@ -123,10 +242,28 @@ impl Look {
             "TITLE \"{}\"\n# LumaIsle · {}\n# Source: {}\n# License: {}\n",
             self.name, self.id, self.source, self.license
         );
-        if self.license == "MIT" {
-            for line in include_str!("../../licenses/t3mujinpack-MIT.txt").lines() {
-                writeln!(text, "# {line}").unwrap();
+        writeln!(
+            text,
+            "# Display sRGB / {} / Mix suggestion {}%",
+            self.brand, self.intensity
+        )
+        .unwrap();
+        let notice = match self.license.as_str() {
+            "MIT" if self.family == "电影" => {
+                writeln!(text, "# Generated with Jan Lohse's Spectral Film LUT. LumaIsle display tone adjustment.").unwrap();
+                include_str!("../../licenses/Spectral-Film-LUT-MIT.txt")
             }
+            "MIT" => include_str!("../../licenses/t3mujinpack-MIT.txt"),
+            "CC-BY-4.0" => "Film simulations from GlassMeter by Glass Works (glass-works.ai)\nhttps://creativecommons.org/licenses/by/4.0/\nRe-encoded via 16-bit RGB samples by LumaIsle.",
+            "LicenseRef-MITNC-1.0" => {
+                writeln!(text, "# Independent LumaIsle interpretation. Not an official Fujifilm profile.").unwrap();
+                include_str!("../../../../LICENSE")
+            }
+            "CC0-1.0" => "https://creativecommons.org/publicdomain/zero/1.0/",
+            _ => return Err("未知色表授权，未导出".into()),
+        };
+        for line in notice.lines() {
+            writeln!(text, "# {line}").unwrap();
         }
         writeln!(text, "LUT_3D_SIZE {}", lut.size).unwrap();
         for [r, g, b] in lut.data {
@@ -142,7 +279,7 @@ mod tests {
     fn embedded_tables_are_distinct_and_available_without_files() {
         let mut ids = std::collections::BTreeSet::new();
         let mut signatures = std::collections::BTreeSet::new();
-        assert_eq!(looks().len(), 26);
+        assert_eq!(looks().len(), 64);
         for look in looks() {
             assert!(ids.insert(&look.id));
             assert!(signatures.insert(&look.sha256));
@@ -159,6 +296,68 @@ mod tests {
         }
         assert!(CubeLut::load(Path::new("lumaisle-lut:missing")).is_err());
     }
+    #[test]
+    fn abbreviations_brand_and_external_paths_are_unambiguous() {
+        for (q, id) in [
+            ("CC", "fuji-classic-chrome"),
+            ("富士 cc", "fuji-classic-chrome"),
+            ("FujiFilm Classic Neg.", "fuji-classic-neg"),
+            ("经典负片", "fuji-classic-neg"),
+            ("富士NN", "fuji-nostalgic-neg"),
+            ("NC", "fuji-classic-neg"),
+            ("柯达 Portra 400 NC", "portra-400-nc"),
+            ("Kodak 5219", "vision3-500t-2383"),
+            ("柯达 250D / 2393", "vision3-250d-2393"),
+            ("Gold 200", "gold-200"),
+        ] {
+            let v = resolve(q).unwrap_or_else(|| panic!("missing {q}"));
+            assert_eq!(v.id, id);
+            assert!(v.matches(q), "{q}");
+        }
+        for invalid in [
+            "C:\\cc.cube",
+            "cc.cube",
+            "../nc",
+            "lumaisle-lut:CC",
+            "柯达 NC",
+            "Portra",
+            "fuji",
+            "",
+            "/",
+        ] {
+            assert!(resolve(invalid).is_none(), "{invalid}");
+        }
+        let count = |q| looks().iter().filter(|v| v.matches(q)).count();
+        assert_eq!(count("NC"), 1);
+        assert_eq!(count("柯达NC"), 2);
+        assert_eq!(count("富士"), 25);
+        assert_eq!(count("Kodak"), 30);
+        for look in looks() {
+            assert_eq!(resolve(&look.id).unwrap().id, look.id);
+        }
+    }
+    #[test]
+    fn camera_interpretations_keep_grey_ramps_monotone_and_have_distinct_tints() {
+        for look in looks()
+            .iter()
+            .filter(|l| l.family == "机内拟色" || l.family == "电影")
+        {
+            let lut = look.table().unwrap();
+            let mut last = -1.;
+            for i in 0..=255 {
+                let c = lut.lookup([i as f32 / 255.; 3]);
+                let y = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+                assert!(y >= last, "{} {i}", look.id);
+                last = y;
+            }
+        }
+        let sample = |s, y| resolve(s).unwrap().table().unwrap().lookup([y; 3]);
+        let cc = sample("CC", 0.24);
+        let nc = sample("NC", 0.21);
+        let nn = sample("NN", 0.78);
+        assert!(cc[2] > cc[0] && nc[1] > nc[0] && nn[0] > nn[2]);
+    }
+
     #[test]
     fn saved_project_survives_moving_to_another_directory() {
         let look = by_id("velvia-50").unwrap();

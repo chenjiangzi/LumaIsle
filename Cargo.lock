@@ -2340,7 +2340,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lumacore"
-version = "1.16.0"
+version = "1.17.0"
 dependencies = [
  "ab_glyph",
  "chrono",
@@ -2360,7 +2360,7 @@ dependencies = [
 
 [[package]]
 name = "lumaisle"
-version = "1.16.0"
+version = "1.17.0"
 dependencies = [
  "arboard",
  "base64",

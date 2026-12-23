@@ -308,6 +308,8 @@ enum Command {
     AiTools,
     /// 列出内置经典 LUT 或将其中一个导出为标准 .cube
     Luts {
+        /// 按品牌、胶片别名、型号或题材筛选，如 富士、CC、柯达 NC、500T
+        #[arg(long,conflicts_with="export")] search:Option<String>,
         #[arg(long,requires="output")] export:Option<String>,
         #[arg(short,long,requires="export")] output:Option<PathBuf>,
         #[arg(long,conflicts_with="export")] json:bool,
@@ -2132,14 +2134,16 @@ pub fn run() -> ExitCode {
         Some(Command::Packs(args)) => finish(packs_cmd(args)),
         Some(Command::Ai(args)) => finish(ai_cmd(args)),
         Some(Command::AiTools) => finish(serde_json::to_string_pretty(&lumacore::ai::tools::manifest()).map_err(|e|e.to_string())),
-        Some(Command::Luts{export,output,json})=>finish((||{
+        Some(Command::Luts{export,output,json,search})=>finish((||{
             use lumacore::cube::classic;
             if let (Some(id),Some(dest))=(export,output){
-                let entry=classic::by_id(&id).ok_or("没有对应的内置 LUT，请运行 luts 查看列表")?;
+                let entry=classic::resolve(&id).ok_or("没有对应的内置 LUT，请运行 luts 查看列表")?;
                 return Ok(format!("已导出 {}",entry.export(&dest)?.display()));
             }
-            if json{return serde_json::to_string_pretty(classic::looks()).map_err(|e|e.to_string())}
-            Ok(classic::looks().iter().map(|l|format!("{}  {:<22}  {} · {}%  {}",l.family,l.id,l.name,l.intensity,l.description)).collect::<Vec<_>>().join("\n"))
+            let looks:Vec<_> = classic::looks().iter()
+                .filter(|l| search.as_deref().is_none_or(|s|l.matches(s))).collect();
+            if json{return serde_json::to_string_pretty(&looks).map_err(|e|e.to_string())}
+            Ok(looks.iter().map(|l|format!("{}  {}  {:<24}  {} · {}%  {}",l.brand,l.family,l.id,l.name,l.intensity,l.description)).collect::<Vec<_>>().join("\n"))
         })()),
         Some(Command::Presets { export, import }) => finish(presets_command(export.as_deref(), import.as_deref())),
     }

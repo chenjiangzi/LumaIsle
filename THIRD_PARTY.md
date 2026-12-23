@@ -43,9 +43,12 @@ Windows 构建依赖的版本和许可见发行包内 `licenses/Rust-components.
 
 ## 内置经典 LUT
 
-- 20 个反转片、负片和黑白模拟来自 João Almeida 的 [t3mujinpack](https://github.com/t3mujin/t3mujinpack/tree/0b421f3e25209ed78253d1724a29cc6255c5e7fe/haldcluts)，采用 [MIT 许可](crates/lumacore/licenses/t3mujinpack-MIT.txt)。光屿将 sRGB Hald CLUT 重采样为 49 × 49 × 49 色表。
+- 7 套富士机内拟色参考[厂商对风格的文字说明](https://www.fujifilm-x.com/en-us/products/film-simulation/)，由光屿[独立计算](tools/film_looks.py)，采用[项目许可](LICENSE)。没有复制相机厂商的配置文件，也未将 abpy 的社区色表纳入光屿程序、源码或 55 套独立下载包。
+- 7 套电影效果以 Jan Lohse 的 [Spectral Film LUT](https://github.com/JanLohse/spectral_film_lut/tree/dd6b3ff2131c3c52ffabcc72196d71d73e717a2c) 模拟负片和拷贝片。光屿按已显影的 sRGB 照片调整白点和影调，适用[该组件的 MIT 许可](crates/lumacore/licenses/Spectral-Film-LUT-MIT.txt)。
+- 5 套来自 [GlassMeter film looks](https://github.com/TrondW/glassmeter-film-looks/tree/6a65ee016120d6fc3e17219c8a7d7a1d187abd90)，保留 33³ 网格，转为每通道 16 位。Film simulations from GlassMeter by Glass Works (glass-works.ai). [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，[许可全文](crates/lumacore/licenses/GlassMeter-CC-BY-4.0.txt)。分享时请保留署名、许可与修改说明。
+- 39 个反转片、负片和黑白模拟来自 João Almeida 的 [t3mujinpack](https://github.com/t3mujin/t3mujinpack/tree/0b421f3e25209ed78253d1724a29cc6255c5e7fe/haldcluts)，采用 [MIT 许可](crates/lumacore/licenses/t3mujinpack-MIT.txt)。光屿将 sRGB Hald CLUT 重采样为 49 × 49 × 49 色表。
 - 6 个创意和明暗变换来自 Tanishq Pal 的 [OpenLUTs](https://github.com/darkyboys/openluts/tree/b30533c4d292a66e0733b69981bde709cc3fda68) 和 [GTG Color Grading](https://github.com/darkyboys/gtg-color-grading/tree/62fe12d95099b6ce4b0e495e80a13b3f85e23017)。上游采用 [CC0 1.0](crates/lumacore/licenses/OpenLUTs-CC0.txt)。光屿保留 64 × 64 × 64 原网格。
-- 两类色表以每通道 16 位小端整数编码，保留原表通道顺序。每个 ID 的原文件链接、摘要、许可和转制摘要见[源码目录清单](https://github.com/chenjiangzi/LumaIsle/blob/v1.16.0/crates/lumacore/assets/luts/catalog.json)，便携包另有 docs/classic-luts.json。产品名称用于说明模拟对象，未获胶片厂商认证。
+- 所有内置色表以每通道 16 位小端整数编码，保留原表通道顺序。每个 ID 的来源、原文件或生成脚本摘要、许可和转制摘要见[源码目录清单](https://github.com/chenjiangzi/LumaIsle/blob/v1.17.0/crates/lumacore/assets/luts/catalog.json)，便携包另有 docs/classic-luts.json。产品名称用于说明模拟对象，未获胶片厂商认证。
 - 祛雾在 Rust 中独立实现，参考 He、Sun、Tang 的[暗通道先验](https://people.csail.mit.edu/kaiming/cvpr09/index.html)和[导向滤波](https://people.csail.mit.edu/kaiming/eccv10/index.html)原理。[O-HAZE](https://data.vision.ee.ethz.ch/cvl/ntire18/o-haze/) 仅用于本机评测。发行包不含评测集照片。
 
 ## 摄影工具与选装模型

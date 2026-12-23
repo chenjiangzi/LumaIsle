@@ -47,11 +47,16 @@ const ID_PHOTO_SIZES: &[(&str, u32, u32)] = &[
 const PRESET_CAPTION_H: f32 = 21.0;
 
 fn paint_thumbnail(ui: &egui::Ui, tex: &egui::TextureHandle, rect: Rect, corners: CornerRadius) {
+    paint_thumbnail_at(ui, tex, rect, corners, 0.5);
+}
+
+fn paint_thumbnail_at(ui: &egui::Ui, tex: &egui::TextureHandle, rect: Rect, corners: CornerRadius, anchor_y: f32) {
     let aspect = tex.aspect_ratio() / rect.aspect_ratio();
     let uv_size = Vec2::new(aspect.recip().min(1.0), aspect.min(1.0));
+    let offset = Pos2::new((1. - uv_size.x) * 0.5, (1. - uv_size.y) * anchor_y);
     egui::Image::from_texture((tex.id(), rect.size()))
         .corner_radius(corners)
-        .uv(Rect::from_center_size(Pos2::new(0.5, 0.5), uv_size))
+        .uv(Rect::from_min_size(offset, uv_size))
         .paint_at(ui, rect);
 }
 
@@ -1937,29 +1942,59 @@ impl App {
                 }
             }
         });
-        let families=["全部","反转片","负片","黑白","创意","扩展包"];
-        ui.horizontal(|ui|{
-            egui::ComboBox::from_id_salt("classic-family").width(74.).selected_text(families[self.lut_family]).show_ui(ui,|ui|{
-                for (i,name) in families.into_iter().enumerate(){ui.selectable_value(&mut self.lut_family,i,name);}
-            });
-            ui.add(egui::TextEdit::singleline(&mut self.lut_search).hint_text("搜索胶片或场景").desired_width(ui.available_width()));
+        if widgets::segmented_tabs(ui, &["全部", "富士", "柯达", "其他"], &mut self.lut_brand) {
+            self.lut_family = 0;
+            self.lut_search.clear();
+        }
+        let families = ["全部类型","机内拟色","反转片","负片","黑白","电影","创意","扩展包"];
+        ui.horizontal(|ui| {
+            egui::ComboBox::from_id_salt("classic-family").width(79.)
+                .selected_text(families[self.lut_family]).show_ui(ui, |ui| {
+                    for (i, name) in families.into_iter().enumerate() {
+                        ui.selectable_value(&mut self.lut_family, i, name);
+                    }
+                });
+            let clear = !self.lut_search.is_empty() || self.lut_family != 0;
+            let width = ui.available_width() - if clear { 42. } else { 0. };
+            ui.add(egui::TextEdit::singleline(&mut self.lut_search)
+                .hint_text("CC、NC、Portra、500T").desired_width(width.max(72.)));
+            if clear && ui.small_button("清空").clicked() {
+                self.lut_search.clear();
+                self.lut_family = 0;
+            }
         });
-        ui.small("悬停试色，点击应用。可在上方调整强度。");
-        ui.add_space(4.);
         let cur_name = self.photo().map(|p| p.cube_name.clone()).unwrap_or_default();
         let has_photo = self.photo().is_some();
-
         let tile_w = ((ui.available_width() - 8.0) * 0.5).max(88.0);
-        let tile_h = 104.0;
-        let selected=self.photo().and_then(|p|p.cube_path.clone());
-        let term=self.lut_search.trim().to_lowercase();
-        let luts=self.catalog.luts.iter().filter(|lut|{
-            let info=classic::from_path(&lut.path);
-            let family=info.map_or("扩展包",|l|&l.family);
-            let description=info.map_or("",|l|l.description.as_str());
-            (self.lut_family==0||family==families[self.lut_family]) &&
-                (term.is_empty()||format!("{} {} {family} {description}",lut.id,lut.name).to_lowercase().contains(&term))
+        let portrait = self.photo().is_some_and(|p| p.base.h > p.base.w);
+        let tile_h = if portrait { tile_w.clamp(100., 158.) + PRESET_CAPTION_H } else { 104. };
+        let selected = self.photo().and_then(|p| p.cube_path.clone());
+        let mut term = self.lut_search.trim().to_lowercase();
+        // "NC" in the Kodak tab specifically refers to Portra Natural Color.
+        if self.lut_brand == 2 && term == "nc" {
+            term = "kodak nc".into();
+        }
+        let mut luts = self.catalog.luts.iter().filter(|lut| {
+            let info = classic::from_path(&lut.path);
+            let family = info.map_or("扩展包", |l| l.family.as_str());
+            let brand = match info.map(|l| l.brand.as_str()) {
+                Some("Fujifilm") => 1,
+                Some("Kodak") => 2,
+                _ => 3,
+            };
+            (self.lut_brand == 0 || self.lut_brand == brand)
+                && (self.lut_family == 0 || family == families[self.lut_family])
+                && (term.is_empty() || info.map_or_else(
+                    || format!("{} {}",lut.id,lut.name).to_lowercase().contains(&term),
+                    |l|l.matches(&term)))
         }).cloned().collect::<Vec<_>>();
+        // Start with everyday film stocks, then keep each family in catalogue order.
+        let featured = ["fuji-classic-chrome","fuji-classic-neg","fuji-nostalgic-neg",
+            "portra-400","portra-800","gold-200","vision3-250d-2383","vision3-500t-2383",
+            "ektar-100","kodachrome-64","fuji-eterna","fuji-reala-ace","provia-100f","velvia-50"];
+        luts.sort_by_key(|l| featured.iter().position(|&id|id == l.id).unwrap_or(usize::MAX));
+        ui.small(format!("{} 款 · 悬停试色，单击应用，上方调强度",luts.len()));
+        ui.add_space(4.);
 
         // Build unified list: Original + catalog LUTs in 2-column real-photo thumbnail grid
         let mut clicked_original = false;
@@ -1969,7 +2004,7 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
 
-            // Card 0: Original (no LUT)
+            // Use the same framing for the unfiltered comparison and each look.
             let orig_sel = cur_name.is_empty();
             let (rect, resp) = ui.allocate_exact_size(
                 Vec2::new(tile_w, tile_h),
@@ -1977,15 +2012,15 @@ impl App {
             );
             Self::paint_photo_preset_card(
                 ui,
-                "lut_card_orig",
+                "lut:original",
                 rect,
                 self.preset_thumbs.get("lut:original"),
-                "原图（无滤镜）",
+                "无滤镜",
                 None,
                 orig_sel,
                 resp.hovered(),
                 has_photo,
-                true,
+                false,
             );
             if has_photo && resp.hovered() {
                 hovered_lut = Some(None);
@@ -2008,14 +2043,19 @@ impl App {
                     rect,
                     self.preset_thumbs.get(&thumb_key),
                     &lut.name,
-                    classic::from_path(&lut.path).map(|s|s.family.as_str()).or(Some("LUT")),
+                    Some(classic::from_path(&lut.path).map_or("扩展", |s| match s.brand.as_str() {
+                        "Fujifilm" => "富士", "Kodak" => "柯达", _ => s.family.as_str()
+                    })),
                     sel,
                     resp.hovered(),
                     has_photo,
                     false,
                 );
                 if let Some(info)=classic::from_path(&lut.path){
-                    resp.clone().on_hover_text(format!("{}  ·  建议 {}%\n{}",info.name,info.intensity,info.description));
+                    let alias = info.aliases.get(1).filter(|_|info.family=="机内拟色" && info.aliases.len()>=3)
+                        .filter(|v|v.is_ascii()).map_or("",String::as_str);
+                    resp.clone().on_hover_text(format!("{}  {}  {}\n{} · 建议 {}%\n{}",
+                        info.brand,info.name,alias,info.family,info.intensity,info.description));
                 }
                 if has_photo && !sel && resp.hovered() {
                     hovered_lut = Some(Some(lut.clone()));
@@ -2079,7 +2119,7 @@ impl App {
 
         if luts.is_empty() {
             ui.add_space(6.0);
-            ui.weak("没有匹配的滤镜。切回全部、清空搜索，或拖入自己的 .cube 文件。");
+            ui.weak("没有匹配的滤镜。切回全部品牌或清空筛选，也可拖入 .cube 文件。");
         }
     }
 
@@ -3113,8 +3153,9 @@ impl App {
             };
             theme::draw_icon(painter, img_rect.center(), (img_rect.height() * 0.44).clamp(18.0, 26.0), Icon::OriginalPreset, icon_col);
         } else if let Some(t) = tex {
-            // Center-crop live thumbs to the tile aspect instead of stretching faces.
-            paint_thumbnail(ui, t, img_rect, corners);
+            // Bias tall film crops toward the upper third, keeping eyes in view.
+            let anchor = if id_salt.starts_with("lut:") && t.aspect_ratio() < 1.0 { 0.20 } else { 0.50 };
+            paint_thumbnail_at(ui, t, img_rect, corners, anchor);
         } else {
             painter.rect_filled(img_rect, corners, pal.glass_well_bg);
             theme::draw_icon(painter, img_rect.center(), 18.0, Icon::Portrait, pal.text_muted);
@@ -3136,7 +3177,8 @@ impl App {
         painter.galley(cap_rect.center() - galley.size() * 0.5, galley, caption);
 
         if let Some(b) = badge {
-            let br = Rect::from_min_size(Pos2::new(card_rect.right() - 24.0, card_rect.top() + 3.0), Vec2::new(21.0, 14.0));
+            let badge_width = (b.chars().count() as f32 * 8.5 + 6.).max(22.).min((card_rect.width() - 6.).max(1.));
+            let br = Rect::from_min_size(Pos2::new(card_rect.right() - badge_width - 3.0, card_rect.top() + 3.0), Vec2::new(badge_width, 14.0));
             painter.rect_filled(br, CornerRadius::same(theme::INNER_RADIUS), Color32::from_black_alpha(170));
             painter.text(
                 br.center(),
@@ -3930,7 +3972,7 @@ impl App {
                         if self.ai_ref_image.is_some(){
                             &[("参考光色","参考第二张图的明暗和颜色，保持第一张的云层和地形"),("只仿天空","参考第二张图，只调整第一张图的天空色调和高光"),("参考胶片","按参考图的色彩选一款合适的内置胶片 LUT，先用低强度试色")]
                         }else{
-                            &[("远山祛雾","只对山体适度祛雾，保留天空和前景"),("保留晚霞","保护落日高光和天空颜色，轻提暗部，保留剪影"),("林木层次","林木增加层次，避免绿色过饱和，保留自然晨雾"),("反转片","套用 Velvia 50 内置 LUT，强度 45%，不改变其他参数")]
+                            &[("远山祛雾","只对山体适度祛雾，保留天空和前景"),("保留晚霞","保护落日高光和天空颜色，轻提暗部，保留剪影"),("林木层次","林木增加层次，避免绿色过饱和，保留自然晨雾"),("富士 CC","只套用富士 CC 经典正片内置 LUT，强度 75%"),("电影 250D","只套用柯达 VISION3 250D / 2383，强度 55%")]
                         }
                     }else if self.ai_ref_image.is_some() {
                         &[
@@ -3945,6 +3987,8 @@ impl App {
                             ("胶片暖调", "柔和日系暖调胶片质感，轻微高光压制与自然颗粒"),
                             ("精致五官", "自然瘦脸提拉下颌线，轻微放大眼睛并提亮眼神"),
                             ("通透冷白皮", "肤色透亮美白，适当去黄提气色，背景保持自然"),
+                            ("富士 NC", "只用富士 NC 经典负片内置色表，强度 60%，保留其他调整"),
+                            ("Portra", "只用柯达 Portra 400 内置色表，强度 55%，保持五官不变"),
                         ]
                     };
                     if let Some(hint)=self.photo().and_then(|p|p.framepick.as_ref()).and_then(|m|m.suggestion()) {

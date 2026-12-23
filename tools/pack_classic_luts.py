@@ -1,9 +1,11 @@
 """Reproduce and verify the embedded LUTs using checked-out upstream files.
 
 Run from the source root with Python 3.11+, NumPy and Pillow. Place t3mujinpack,
-openluts and gtg-color-grading below the upstream directory. Exact commits,
-paths and checksums are specified in catalog.json. No network or writes to
-the source tables are required. Optionally save copies to a new directory.
+glassmeter-film-looks, openluts and gtg-color-grading below the upstream directory.
+For the seven negative/print simulations, put the pinned spectral_film_lut package
+on PYTHONPATH with its numerical dependencies (see docs/film-117.md).
+No network or writes to the source tables are required. Optionally save copies
+to a new directory.
 """
 import argparse
 import hashlib
@@ -13,6 +15,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import numpy as np
+import film_looks
 from PIL import Image, ImageCms
 
 
@@ -32,6 +35,15 @@ def resample(table, size):
 
 
 def convert(row, upstream):
+    if row["id"] in film_looks.CAMERA or row["id"] in film_looks.CINEMA:
+        recipe = Path(film_looks.__file__).read_text("utf8").encode()
+        if hashlib.sha256(recipe).hexdigest() != row["source_sha256"]:
+            raise ValueError("Film recipe was modified")
+        raw = film_looks.make(row["id"], row["size"])
+        packed = resample(raw, row["size"])
+        if hashlib.sha256(packed).hexdigest() != row["sha256"]:
+            raise ValueError(f"Recalculated table differs for {row['id']}")
+        return packed
     url = urlparse(row["source"])
     _, _, repository, kind, _, name = unquote(url.path).split("/", 5)
     source = (upstream / repository / name).resolve(strict=True)
@@ -41,8 +53,12 @@ def convert(row, upstream):
     if hashlib.sha256(data).hexdigest() != row["source_sha256"]:
         raise ValueError(f"Wrong upstream file for {row['id']}")
     if source.suffix == ".cube":
-        # The six pinned 64-grid tables have unit domains and three header lines.
-        raw = np.loadtxt(io.BytesIO(data), skiprows=3, dtype="float32").reshape(64, 64, 64, 3)
+        # Pinned .cube inputs are sRGB tables with unit domains.
+        size = row["size"]
+        header = 8 if repository == "glassmeter-film-looks" else 3
+        if f"LUT_3D_SIZE {size}".encode() not in data[:640]:
+            raise ValueError(f"Wrong cube size for {row['id']}")
+        raw = np.loadtxt(io.BytesIO(data), skiprows=header, dtype="float32").reshape(size, size, size, 3)
     else:
         with Image.open(io.BytesIO(data)) as img:
             profile = ImageCms.ImageCmsProfile(io.BytesIO(img.info["icc_profile"]))
@@ -75,7 +91,7 @@ def main():
             (args.out / name).write_bytes(table)
         elif (home / name).read_bytes() != table:
             raise ValueError(f"Local file differs for {name}")
-    print(f"Verified {len(rows)} upstream checksums and packed tables")
+    print(f"Verified {len(rows)} film sources, recipes and packed tables")
 
 
 if __name__ == "__main__":

@@ -1,21 +1,35 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 风光调色、人像精修、RAW 显影和可撤销的 AI 试修</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/landscape-116.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="docs/film-117.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
-## 1.16 风光与祛雾
+## 1.17 富士与柯达胶片库
+
+打开「滤镜」选品牌，或直接搜索 CC、NC、NN、Portra、500T 和 5219。经典正片、经典负片、怀旧负片使用光屿自制的显示色彩拟色。机内同名模式、第三方胶片模拟和实体胶片在不同输入上的表现会有差异。
+
+| 想试的颜色 | 推荐先试 |
+| --- | --- |
+| 低饱和街拍、阴天纪实 | 富士 CC · 经典正片 |
+| 偏青绿的暗部、浓一些的色彩对比 | 富士 NC · 经典负片 |
+| 琥珀亮部、暖调生活感 | 富士 NN · 怀旧负片 |
+| 自然肤色、多人合照 | 柯达 Portra 160 NC、400 NC |
+| 夜色、日光电影感 | 柯达 VISION3 500T / 2383、250D / 2383 |
+
+新版共 64 套内置 LUT，其中 25 套富士、30 套柯达。品牌版的 55 份 .cube 另附独立压缩包。已使用光屿 1.17 时无需再次安装。点击滤镜应用，拖动强度微调，选择「无滤镜」保留其余调整。
+
+[胶片目录与输入条件](docs/film-117.md)　·　[实测数据](docs/regression-117.json)　·　[滤镜与风光回归](tools/verify_landscape.py)
+
+## 风光与祛雾
 
 打开照片，在「色彩」上方拖动**智能祛雾**，或点「一键祛雾」先看对照。想保留云海或前景雾气，可以在「局部调色」选中山体，再展开「局部黑白场与细节」。全局和局部智能祛雾默认关闭。
 
 「AI 修图 → 风光修图」的**分析并试修**在电脑上完成。先用自动模式测光，或选自然风光、清透山水、林间青绿、金色日落、蓝调夜景、青橙电影、黑白地貌。开启智能分区后，程序会按实际画面选择天空、水面、山体、植被和建筑。点「应用到照片」后仍可逐层微调，Ctrl+Z 可撤销。
 
-「滤镜」内置 26 套 LUT，可以按反转片、负片、黑白、创意筛选。悬停试色，单击应用，再在上方调整强度。选中内置滤镜后可导出完整强度的 .cube 文件。随工程移动时，内置表无需单独复制。
-
-[风光用法与限制](docs/landscape-116.md)　·　[回归记录](docs/regression-116.json)　·　[可复现测试](tools/verify_landscape.py)
+[风光用法与限制](docs/landscape-116.md)　·　[1.16 祛雾回归](docs/regression-116.json)
 
 ## 摄影工作台
 
@@ -48,7 +62,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.16.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.17.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 

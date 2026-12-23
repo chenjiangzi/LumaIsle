@@ -296,10 +296,15 @@ impl Catalog {
     /// 按 id（或 `包id/滤镜id`）找滤镜。
     pub fn lut(&self, id: &str) -> Option<&CatalogLut> {
         let id = id.trim();
-        if let Some((pack, name)) = split_qualified(id) {
+        if let Some((pack, name)) = split_qualified(id).filter(|_| !id.contains(" / ")) {
             return self.luts.iter().find(|l| l.pack.eq_ignore_ascii_case(pack) && l.id.eq_ignore_ascii_case(name));
         }
-        self.luts.iter().find(|l| l.id.eq_ignore_ascii_case(id)||l.name.eq_ignore_ascii_case(id))
+        // An existing extension ID still wins over a new short alias.
+        self.luts.iter().find(|l| l.id.eq_ignore_ascii_case(id) || l.name.eq_ignore_ascii_case(id))
+            .or_else(|| {
+                let look = crate::cube::classic::resolve(id)?;
+                self.luts.iter().find(|l| l.pack==crate::cube::classic::PACK && l.id==look.id)
+            })
     }
 
     /// 按 id（或 `包id/配方id`）找配方。
@@ -943,6 +948,21 @@ LUT_3D_SIZE 2
         let names: Vec<&str> = changes.iter().map(|c| c.0.as_str()).collect();
         assert!(names.contains(&"brightening_skin_tone_value"));
         assert!(!names.contains(&"exposure_c"), "竖图：跳过 landscape 的步骤");
+    }
+
+    #[test]
+    fn a_pack_id_wins_over_an_alias_and_print_pairs_work_as_names() {
+        let mut catalog = Catalog::default();
+        catalog.luts.push(CatalogLut {
+            id: "cc".into(), name: "Custom".into(), pack: "mine".into(),
+            path: "custom.cube".into(), intensity: 41.,
+        });
+        add_builtin_luts(&mut catalog);
+        assert_eq!(catalog.lut("cc").unwrap().pack, "mine");
+        assert_eq!(catalog.lut("mine/cc").unwrap().pack, "mine");
+        assert_eq!(catalog.lut("富士CC").unwrap().id, "fuji-classic-chrome");
+        assert_eq!(catalog.lut("250D / 2383").unwrap().id, "vision3-250d-2383");
+        assert!(catalog.lut("Z:/looks/CC.cube").is_none());
     }
 
     #[test]

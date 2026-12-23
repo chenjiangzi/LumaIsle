@@ -85,7 +85,7 @@ def main():
             raise SystemExit("Missing or stale embedded LUT: " + item["id"])
     del binary
     sources["docs/classic-luts.json"] = catalog
-    for notice in ["t3mujinpack-MIT.txt", "OpenLUTs-CC0.txt"]:
+    for notice in ["t3mujinpack-MIT.txt", "OpenLUTs-CC0.txt", "GlassMeter-CC-BY-4.0.txt", "Spectral-Film-LUT-MIT.txt"]:
         if "crates/lumacore/licenses/" + notice not in sources:
             raise SystemExit("Missing LUT notice: " + notice)
     root = opts.out / "LumaIsle"

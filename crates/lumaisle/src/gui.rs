@@ -77,7 +77,7 @@ impl RailTab {
             match raw {
                 "背景编辑" | "证件照换背景" | "祛除背景瑕疵" => return RailTab::Background,
                 "衣服美化" | "衣服调整" | "衣服" => return RailTab::Cloth,
-                "滤镜列表" | "经典 LUT" | "LUT" => return RailTab::Filters,
+                "滤镜列表" | "经典 LUT" | "LUT" | "富士胶片" | "柯达胶片" | "电影胶片" => return RailTab::Filters,
                 "裁切" | "裁切工具" => return RailTab::Crop,
                 "扩展包" => return RailTab::Packs,
                 "修复" | "手动修复" | "智能消除" | "点选路人" | "光影画笔" => return RailTab::Repair,
@@ -1231,6 +1231,7 @@ pub(crate) struct App {
     pub(crate) landscape_amount:u8,
     pub(crate) scenic_panel:bool,
     pub(crate) scenic_regions:bool,
+    pub(crate) lut_brand: usize,
     pub(crate) lut_family:usize,
     pub(crate) lut_search:String,
     pub(crate) blind_portrait:bool,
@@ -1490,7 +1491,12 @@ impl App {
             portrait_auto:true,omitted_faces:Vec::new(),taste:Default::default(),taste_enabled:true,
             landscape_style:lumacore::ai::guided::landscape::Style::Auto, landscape_amount:65,
             scenic_panel:matches!(args.panel.as_deref(),Some("风光"|"风光修图"|"本机风光"|"一键祛雾")),
-            scenic_regions:true,lut_family:0,lut_search:String::new(),
+            scenic_regions:true,
+            lut_brand: match args.panel.as_deref().map(str::trim) {
+                Some("富士胶片") => 1, Some("柯达胶片") => 2, _ => 0,
+            },
+            lut_family: if args.panel.as_deref().map(str::trim)==Some("电影胶片") { 5 } else { 0 },
+            lut_search:String::new(),
             taste_path:if cfg!(test){None}else{crate::runtime::taste_file()},taste_undo:None,taste_notice:String::new(),
             ai_preview_first: true,
             ai_send_preview: ai_cfg.with_image,
@@ -1753,7 +1759,7 @@ impl App {
                 self.preset_thumbs_pending.push_back(ready);
             }
         }
-        // Upload up to 4 tiny 96px thumbnails per UI frame (24KB each -> <0.2ms total)
+        // Bound per-frame texture uploads for both film and preset thumbnails.
         for _ in 0..4 {
             let Some(ready) = self.preset_thumbs_pending.pop_front() else { break };
             if Some(ready.photo_id) != active_id {

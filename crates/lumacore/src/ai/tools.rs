@@ -263,8 +263,9 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
     let mut text = String::new();
     let p = &o.params;
     let _=writeln!(text,"内置 LUT 可用 adjust_photo.use_lut 按 ID 选择，可附 lut_strength。仅在用户明确需要滤镜/胶片时替换。当前 {}。",o.cube.as_ref().map(|c|c.builtin.as_deref().unwrap_or("外部 LUT")).unwrap_or("无"));
+    text.push_str("富士 CC=fuji-classic-chrome、NC=fuji-classic-neg、NN=fuji-nostalgic-neg，柯达 Portra NC 是独立负片。未指定拷贝片时 VISION3 用 2383。只用下列 ID，强度写入 lut_strength，不要同时提交 cube_intensity。\n");
     for look in crate::cube::classic::looks(){
-        let _=write!(text,"{}={}({}) ",look.id,look.name,look.intensity);
+        let _=write!(text,"{}={} {}({}) ",look.id,look.brand,look.name,look.intensity);
     }
     text.push('\n');
     let _ = writeln!(

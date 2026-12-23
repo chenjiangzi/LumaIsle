@@ -28,6 +28,8 @@ use crate::{
 };
 
 pub const PRESET_THUMB_EDGE: usize = 96;
+// Two-column film cards need more detail than the compact portrait presets.
+const LUT_THUMB_EDGE: usize = 256;
 
 pub enum ThumbItem {
     Original { key: String },
@@ -96,16 +98,12 @@ impl PresetThumbWorker {
                         continue;
                     }
 
-                    // Downscale once to 96px long edge (~96x64 = 6k pixels)
-                    let long = req.base.w.max(req.base.h).max(1);
-                    let tiny = if long <= PRESET_THUMB_EDGE {
-                        (*req.base).clone()
+                    let edge = if req.items.iter().any(|item| matches!(item, ThumbItem::Lut { .. })) {
+                        LUT_THUMB_EDGE
                     } else {
-                        let scale = PRESET_THUMB_EDGE as f32 / long as f32;
-                        let tw = ((req.base.w as f32 * scale).round() as usize).max(1);
-                        let th = ((req.base.h as f32 * scale).round() as usize).max(1);
-                        req.base.resize(tw, th)
+                        PRESET_THUMB_EDGE
                     };
+                    let tiny = req.base.fit_within(edge);
                     let render_scale = tiny.w.max(tiny.h) as f32 / 3000.0;
 
                     let models=crate::runtime::ModelRegistry::global();

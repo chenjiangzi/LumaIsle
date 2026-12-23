@@ -1,0 +1,2899 @@
+{
+  "version": "1.17.0",
+  "generated": "2026-12-24",
+  "binarySHA256": "923ae612eba51dfa19b84c5e82dd792db48988e17b3352f7efdd817e7cb1a4e5",
+  "catalog": {
+    "total": 64,
+    "brands": {
+      "Fujifilm": 25,
+      "Kodak": 30,
+      "Agfa": 1,
+      "Ilford": 2,
+      "OpenLUTs": 3,
+      "GTG": 3
+    },
+    "families": {
+      "机内拟色": 7,
+      "电影": 7,
+      "负片": 22,
+      "反转片": 13,
+      "黑白": 9,
+      "创意": 6
+    },
+    "uniqueTables": 64,
+    "previousLooksRetained": 26,
+    "previousTwoPhotoComparisons": 52,
+    "unchanged": 52,
+    "externalSrgbCubes": 55,
+    "exactRoundTrips": 55,
+    "cubeArchiveSHA256": "da8963f4c7492f09a0cd99e8ac2d08d6b68a452454d6e831ae2f4de1b896dcc6",
+    "cubeArchiveBytes": 46189026
+  },
+  "checks": {
+    "cargo": 570,
+    "extraFixtures": 5,
+    "verifiedRenderPairs": 60,
+    "modelServiceRequests": 0,
+    "maskedCombinations": [
+      {
+        "id": "fuji-classic-chrome",
+        "scene": "sc25",
+        "mask": "mountain",
+        "sha256": "7e79354512385af40e0564d3634001f94c7e3aec349a7122f3c4db7a336c7044",
+        "exact": true
+      },
+      {
+        "id": "vision3-500t-2383",
+        "scene": "sc04",
+        "mask": "water",
+        "sha256": "8efa238d1c61fc94077a46adb89224d3b50b362097151416a0a30ece77a7f8da",
+        "exact": true
+      },
+      {
+        "id": "fuji-classic-neg",
+        "scene": "sc07",
+        "mask": "building",
+        "sha256": "4bc2daf6139f9a4a5f42dced9316421ec225aa78396c2342d4bc63fd06abdf74",
+        "exact": true
+      },
+      {
+        "id": "fuji-nostalgic-neg",
+        "scene": "sc16",
+        "mask": "trees",
+        "sha256": "8e2356dc8729367ba731cafb8eb17ae923aa184d4cd087adbde0de4ed2fbd9c4",
+        "exact": true
+      },
+      {
+        "id": "portra-400-nc",
+        "scene": "sc25",
+        "mask": "mountain",
+        "sha256": "61a905bab809182ce425d5c2eb37e58920091477c60277dbd0d32d80a6ec0469",
+        "exact": true
+      },
+      {
+        "id": "vision3-250d-2393",
+        "scene": "sc31",
+        "mask": "trees",
+        "sha256": "87036671f354ce837c2cbc30fe6943f2c707665db17aacfddfbc4245cf56633c",
+        "exact": true
+      }
+    ],
+    "samples": 30,
+    "peopleSubjects": 24,
+    "multiPerson": 12,
+    "scenery": 6,
+    "smallPhotos": 6,
+    "smallRenders": 330
+  },
+  "notes": [
+    "测试来自 1.16 公开来源清单中不同的 30 张原片，含 24 张中国人物题材照片与 6 张风光。按公开图注和资料划分，未逐人推断国籍。测试图片未随包提供。",
+    "原尺寸每张测试两个色表。工程重开时按稳定 ID 重新加载，导出 PNG 摘要全部相同。另选其中 6 张缩至长边 1140，逐套应用 55 个富士和柯达模拟，全部按建议强度渲染。",
+    "mae 表示输出与未套表图像之间的 RGB 平均绝对差。clipDiffPct 为 0 或 255 的通道占比变化，单位是百分点。chroma99 为像素最大和最小通道差的第 99 百分位。它们不能用于衡量与特定机身的颜色相似性。",
+    "测试中 T-MAX 100 在部分亮部或阴影增加了约 3.4 个百分点的端点通道。强反差场景请看直方图，酌情降低混合强度。",
+    "本次 AI 工具验证采用本机记录与隔离的模拟服务。未测厂商机内 JPEG 的色差，未测所有第三方 LUT 编辑器。"
+  ],
+  "sources": [
+    {
+      "id": "c01",
+      "dimensions": [
+        3648,
+        5472
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Peng%2C_Jin_-_2018_GPF.jpg",
+      "author": "David W. Carmichael",
+      "title": "中国双人滑组合室内合影",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sha256": "7ea8762f9a5a679a0180e0d1b817ff827a8651bf8d7589728a9dac440233f3f3",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "fuji-classic-chrome",
+          "matched": true,
+          "digest": "fdb4f2e36b86818ea3b40631ea4b3a40f881bb1c4ea3c8330867550a57603197"
+        },
+        {
+          "id": "vision3-500t-2383",
+          "matched": true,
+          "digest": "c49b8e915f1fec8365441e5068b65c78412c3ea80ad26d34890269baccf79b3b"
+        }
+      ],
+      "preview1140": [
+        {
+          "lut": "fuji-classic-chrome",
+          "mae": 3.4092,
+          "clipDiffPct": -0.36477,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "fuji-classic-neg",
+          "mae": 5.97474,
+          "clipDiffPct": -0.36438,
+          "chroma99": 79.0
+        },
+        {
+          "lut": "fuji-nostalgic-neg",
+          "mae": 4.16782,
+          "clipDiffPct": -0.35896,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "fuji-eterna",
+          "mae": 4.63788,
+          "clipDiffPct": -0.36477,
+          "chroma99": 68.0
+        },
+        {
+          "lut": "fuji-reala-ace",
+          "mae": 2.63884,
+          "clipDiffPct": -0.36461,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "fuji-pro-neg-std",
+          "mae": 6.03868,
+          "clipDiffPct": -0.36477,
+          "chroma99": 72.0
+        },
+        {
+          "lut": "fuji-pro-neg-hi",
+          "mae": 3.67054,
+          "clipDiffPct": -0.36473,
+          "chroma99": 77.0
+        },
+        {
+          "lut": "vision3-250d-2383",
+          "mae": 4.49713,
+          "clipDiffPct": -0.33849,
+          "chroma99": 68.0
+        },
+        {
+          "lut": "vision3-500t-2383",
+          "mae": 4.22659,
+          "clipDiffPct": -0.33849,
+          "chroma99": 70.0
+        },
+        {
+          "lut": "vision3-50d-2383",
+          "mae": 4.60356,
+          "clipDiffPct": -0.33849,
+          "chroma99": 67.0
+        },
+        {
+          "lut": "vision3-200t-2383",
+          "mae": 4.47531,
+          "clipDiffPct": -0.33849,
+          "chroma99": 69.0
+        },
+        {
+          "lut": "vision3-250d-2393",
+          "mae": 4.67264,
+          "clipDiffPct": -0.11723,
+          "chroma99": 68.0
+        },
+        {
+          "lut": "vision3-500t-2393",
+          "mae": 4.00557,
+          "clipDiffPct": -0.12458,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "eterna-500-3513",
+          "mae": 4.39695,
+          "clipDiffPct": -0.25793,
+          "chroma99": 73.0
+        },
+        {
+          "lut": "portra-800",
+          "mae": 7.36259,
+          "clipDiffPct": -0.33241,
+          "chroma99": 106.0
+        },
+        {
+          "lut": "portra-160-nc",
+          "mae": 6.56001,
+          "clipDiffPct": 0.11727,
+          "chroma99": 89.0
+        },
+        {
+          "lut": "portra-160-vc",
+          "mae": 5.45441,
+          "clipDiffPct": -0.26924,
+          "chroma99": 90.0
+        },
+        {
+          "lut": "portra-400-nc",
+          "mae": 6.24193,
+          "clipDiffPct": -0.35199,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "portra-400-vc",
+          "mae": 5.88929,
+          "clipDiffPct": -0.26789,
+          "chroma99": 93.0
+        },
+        {
+          "lut": "portra-400-uc",
+          "mae": 4.19132,
+          "clipDiffPct": -0.32529,
+          "chroma99": 90.0
+        },
+        {
+          "lut": "kodachrome-25",
+          "mae": 6.06648,
+          "clipDiffPct": -0.24523,
+          "chroma99": 83.0
+        },
+        {
+          "lut": "kodachrome-200",
+          "mae": 5.68153,
+          "clipDiffPct": 0.17636,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "ektachrome-100g",
+          "mae": 7.88913,
+          "clipDiffPct": -0.27805,
+          "chroma99": 93.0
+        },
+        {
+          "lut": "ektachrome-100gx",
+          "mae": 1.88432,
+          "clipDiffPct": -0.34753,
+          "chroma99": 79.0
+        },
+        {
+          "lut": "t-max-3200",
+          "mae": 14.59905,
+          "clipDiffPct": -0.35184,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "velvia-100",
+          "mae": 2.79813,
+          "clipDiffPct": -0.35592,
+          "chroma99": 88.0
+        },
+        {
+          "lut": "superia-100",
+          "mae": 4.79588,
+          "clipDiffPct": -0.35515,
+          "chroma99": 83.0
+        },
+        {
+          "lut": "superia-200",
+          "mae": 5.262,
+          "clipDiffPct": -0.34407,
+          "chroma99": 88.0
+        },
+        {
+          "lut": "superia-800",
+          "mae": 4.17723,
+          "clipDiffPct": -0.35042,
+          "chroma99": 87.0
+        },
+        {
+          "lut": "superia-1600",
+          "mae": 6.52853,
+          "clipDiffPct": -0.35546,
+          "chroma99": 85.0
+        },
+        {
+          "lut": "pro-160c",
+          "mae": 3.99131,
+          "clipDiffPct": -0.32171,
+          "chroma99": 99.0
+        },
+        {
+          "lut": "pro-800z",
+          "mae": 5.17205,
+          "clipDiffPct": -0.11257,
+          "chroma99": 93.0
+        },
+        {
+          "lut": "neopan-1600",
+          "mae": 17.07737,
+          "clipDiffPct": -0.35622,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "double-x-5222",
+          "mae": 19.58459,
+          "clipDiffPct": -0.36477,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-100",
+          "mae": 19.53655,
+          "clipDiffPct": 0.13685,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-400",
+          "mae": 18.67484,
+          "clipDiffPct": -0.13589,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "ektachrome-e100",
+          "mae": 11.0429,
+          "clipDiffPct": -0.35549,
+          "chroma99": 112.0
+        },
+        {
+          "lut": "industrial-100",
+          "mae": 6.57693,
+          "clipDiffPct": -0.36461,
+          "chroma99": 88.0
+        },
+        {
+          "lut": "velvia-50",
+          "mae": 5.31131,
+          "clipDiffPct": 0.12627,
+          "chroma99": 84.0
+        },
+        {
+          "lut": "provia-100f",
+          "mae": 5.21154,
+          "clipDiffPct": 0.13554,
+          "chroma99": 87.0
+        },
+        {
+          "lut": "astia-100f",
+          "mae": 2.84394,
+          "clipDiffPct": -0.35511,
+          "chroma99": 81.0
+        },
+        {
+          "lut": "kodachrome-64",
+          "mae": 5.16216,
+          "clipDiffPct": 0.21326,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "ektachrome-100vs",
+          "mae": 3.34278,
+          "clipDiffPct": -0.01385,
+          "chroma99": 83.0
+        },
+        {
+          "lut": "fortia-50",
+          "mae": 6.31703,
+          "clipDiffPct": -0.29232,
+          "chroma99": 103.0
+        },
+        {
+          "lut": "sensia-100",
+          "mae": 7.14821,
+          "clipDiffPct": -0.35553,
+          "chroma99": 83.0
+        },
+        {
+          "lut": "portra-160",
+          "mae": 5.98483,
+          "clipDiffPct": -0.02712,
+          "chroma99": 98.0
+        },
+        {
+          "lut": "portra-400",
+          "mae": 5.33139,
+          "clipDiffPct": -0.07033,
+          "chroma99": 101.0
+        },
+        {
+          "lut": "gold-200",
+          "mae": 8.85978,
+          "clipDiffPct": -0.35034,
+          "chroma99": 102.0
+        },
+        {
+          "lut": "ektar-100",
+          "mae": 8.50134,
+          "clipDiffPct": -0.01966,
+          "chroma99": 107.0
+        },
+        {
+          "lut": "superia-400",
+          "mae": 6.36246,
+          "clipDiffPct": -0.3483,
+          "chroma99": 92.0
+        },
+        {
+          "lut": "pro-400h",
+          "mae": 4.61659,
+          "clipDiffPct": -0.34726,
+          "chroma99": 97.0
+        },
+        {
+          "lut": "ultramax-400",
+          "mae": 6.61992,
+          "clipDiffPct": -0.35307,
+          "chroma99": 95.0
+        },
+        {
+          "lut": "colorplus-200",
+          "mae": 8.91715,
+          "clipDiffPct": -0.0791,
+          "chroma99": 100.0
+        },
+        {
+          "lut": "tri-x-400",
+          "mae": 18.05025,
+          "clipDiffPct": -0.35622,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "acros-100",
+          "mae": 10.28491,
+          "clipDiffPct": -0.36477,
+          "chroma99": 0.0
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "dimensions": [
+        5392,
+        3592
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages.jpg",
+      "author": "YantsImages",
+      "title": "中国冰舞双人直立动作",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "208c08552707e9e04163564d9de8eed8b3e312bb48eda45af6f041a7e576b193",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "fuji-classic-neg",
+          "matched": true,
+          "digest": "6f6417d6fb851ede0bedaadb6ae6e83f9c46bb917d0f9fb191bed95f3ac092b4"
+        },
+        {
+          "id": "vision3-250d-2393",
+          "matched": true,
+          "digest": "3cccf142eb875ec8eb485026fabaeda16cfdde881daf3d1fe0cc3642702c13ce"
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "dimensions": [
+        5392,
+        3592
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Shiyue_Wang_and_Xinyu_Liu_of_China_at_the_2026_Winter_Olympics_by_YantsImages_01.jpg",
+      "author": "YantsImages",
+      "title": "中国冰舞双人托举动作",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "be186946180497e02778c62ba5d8eb4e45b8f61f20e9f05df73abdb65b3fe30c",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "fuji-nostalgic-neg",
+          "matched": true,
+          "digest": "e6e557020991665ced5bff4b12428c92753a5dbb05dd98d904f1cdc5f6847dbf"
+        },
+        {
+          "id": "gold-200",
+          "matched": true,
+          "digest": "9b69ac1725138a363d9d9e9b42b092aeee5e14cfa27dd3814b49a47920dae52a"
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "dimensions": [
+        3888,
+        2592
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_Curling_W_2010.jpg",
+      "author": "Tracy Bains",
+      "title": "中国女子冰壶队场间交流",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "sha256": "fd2a447dc9292a92e4fe48fc1ea383534b692c37c5dd4a9394f02674ab321e13",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "portra-400-nc",
+          "matched": true,
+          "digest": "3f4395adb6201d124076a2beefd149e2e6b8c6895cf704772e1d3620737cf9d0"
+        },
+        {
+          "id": "pro-160c",
+          "matched": true,
+          "digest": "04cd49bc2c2ccfd88cc27f0684e653d38be3f6b1d124c7e49dd244627c7b4c35"
+        }
+      ]
+    },
+    {
+      "id": "cn01",
+      "dimensions": [
+        4201,
+        2801
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_%26_teammates_WTTC2016.jpeg",
+      "author": "XIAOYU TANG",
+      "title": "Ding Ning & teammates WTTC2016.jpeg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sha256": "fa6ad4d6d9e6b1b684cafe28f570d4ab4c1baf902aadb4718f5b2944c03cdc00",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "gold-200",
+          "matched": true,
+          "digest": "81dd8a40d8fe93869a8691c2335f5db3d9fb5705989a292c41032ff6bfb0b420"
+        },
+        {
+          "id": "fuji-classic-chrome",
+          "matched": true,
+          "digest": "fd72b44380c3f11450d35a6407b374e7d5c2992375f3b6f2efd508ac0b92d1b7"
+        }
+      ]
+    },
+    {
+      "id": "cn02",
+      "dimensions": [
+        4048,
+        2699
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_ATTC2017_3.jpeg",
+      "author": "XIAOYU TANG",
+      "title": "China WNT ATTC2017 3.jpeg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sha256": "c272d14d25ce5036afc93eee31a1b35249f89b77206584e1139c7be3c2506908",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "pro-160c",
+          "matched": true,
+          "digest": "4979e6fa4e7f375e3763382643a6e1ecf6315275935a8e1a25fec92c5a818887"
+        },
+        {
+          "id": "fuji-classic-neg",
+          "matched": true,
+          "digest": "f032e3e0e0032425036e58683da19b486d0bc45646f80e54eb2ded1c093ff524"
+        }
+      ]
+    },
+    {
+      "id": "cn05",
+      "dimensions": [
+        3637,
+        2425
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_WNT_WTTC_2016_1.jpg",
+      "author": "Xiaoyu Tang",
+      "title": "China WNT WTTC 2016 1.jpg",
+      "license": "CC BY-SA 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+      "sha256": "a884fc6eada9260cea6923724e43afe48db707f4477d960871adddb0fe5c46cf",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "eterna-500-3513",
+          "matched": true,
+          "digest": "898f8fd9519a352215d96d22c41e62925d8008e47cf3910918d985a87e947285"
+        },
+        {
+          "id": "fuji-nostalgic-neg",
+          "matched": true,
+          "digest": "1a4a58d3a43f2af5da37047b53d7ef4c0eeb46fd975788c0e83508ebf9018784"
+        }
+      ]
+    },
+    {
+      "id": "cn12",
+      "dimensions": [
+        4833,
+        3222
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ding_Ning_ATTC2017_11.jpeg",
+      "author": "XIAOYU TANG",
+      "title": "Ding Ning ATTC2017 11.jpeg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sha256": "617e8ebeb1c0536d38f3fbea1b5a6ee96509f0c9d2de2bee641e4f6568019559",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "vision3-250d-2393",
+          "matched": true,
+          "digest": "310b046af1bbe1f565d29cc900a09ab0a6ca810407acc7d73590c9b95daf66ed"
+        },
+        {
+          "id": "ektachrome-e100",
+          "matched": true,
+          "digest": "bb8c450f18b1975d5dad7607269f70c2142f2cdec6f8d952053cdaa63850078f"
+        }
+      ]
+    },
+    {
+      "id": "mix04",
+      "dimensions": [
+        4912,
+        3264
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_national_volleyball_team_at_the_2012_Summer_Olympics_%287913914604%29.jpg",
+      "author": "cdephotos",
+      "title": "China national volleyball team at the 2012 Summer Olympics (7913914604).jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "a58b6c6bd78f648f12057a80c412b9910cb9bf97c06af447b9a76afc3f33453b",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "portra-800",
+          "matched": true,
+          "digest": "4a3c77fea12f208eb3d17040587c3772ec41aef45073b9270223ecaf8d245527"
+        },
+        {
+          "id": "eterna-500-3513",
+          "matched": true,
+          "digest": "4ce4a45c03898aba6a6034d9915ecb728c974c94cd1478e39fdbd414841859c8"
+        }
+      ],
+      "preview1140": [
+        {
+          "lut": "fuji-classic-chrome",
+          "mae": 6.49,
+          "clipDiffPct": 0.10454,
+          "chroma99": 160.0
+        },
+        {
+          "lut": "fuji-classic-neg",
+          "mae": 8.2155,
+          "clipDiffPct": 0.06843,
+          "chroma99": 194.0
+        },
+        {
+          "lut": "fuji-nostalgic-neg",
+          "mae": 3.84774,
+          "clipDiffPct": -0.13937,
+          "chroma99": 192.0
+        },
+        {
+          "lut": "fuji-eterna",
+          "mae": 7.1842,
+          "clipDiffPct": -0.21324,
+          "chroma99": 157.0
+        },
+        {
+          "lut": "fuji-reala-ace",
+          "mae": 3.61611,
+          "clipDiffPct": -0.08737,
+          "chroma99": 182.0
+        },
+        {
+          "lut": "fuji-pro-neg-std",
+          "mae": 6.91348,
+          "clipDiffPct": -0.2107,
+          "chroma99": 168.0
+        },
+        {
+          "lut": "fuji-pro-neg-hi",
+          "mae": 5.3017,
+          "clipDiffPct": -0.14257,
+          "chroma99": 180.0
+        },
+        {
+          "lut": "vision3-250d-2383",
+          "mae": 8.03119,
+          "clipDiffPct": -0.21027,
+          "chroma99": 168.0
+        },
+        {
+          "lut": "vision3-500t-2383",
+          "mae": 7.45205,
+          "clipDiffPct": -0.21027,
+          "chroma99": 171.0
+        },
+        {
+          "lut": "vision3-50d-2383",
+          "mae": 8.1908,
+          "clipDiffPct": -0.21027,
+          "chroma99": 166.0
+        },
+        {
+          "lut": "vision3-200t-2383",
+          "mae": 7.90352,
+          "clipDiffPct": -0.21027,
+          "chroma99": 170.0
+        },
+        {
+          "lut": "vision3-250d-2393",
+          "mae": 8.16989,
+          "clipDiffPct": -0.18481,
+          "chroma99": 169.0
+        },
+        {
+          "lut": "vision3-500t-2393",
+          "mae": 6.89056,
+          "clipDiffPct": -0.18717,
+          "chroma99": 173.0
+        },
+        {
+          "lut": "eterna-500-3513",
+          "mae": 6.87738,
+          "clipDiffPct": -0.19712,
+          "chroma99": 168.0
+        },
+        {
+          "lut": "portra-800",
+          "mae": 9.36626,
+          "clipDiffPct": -0.05219,
+          "chroma99": 218.0
+        },
+        {
+          "lut": "portra-160-nc",
+          "mae": 8.02091,
+          "clipDiffPct": 0.25,
+          "chroma99": 207.0
+        },
+        {
+          "lut": "portra-160-vc",
+          "mae": 6.62779,
+          "clipDiffPct": 0.18674,
+          "chroma99": 212.0
+        },
+        {
+          "lut": "portra-400-nc",
+          "mae": 8.056,
+          "clipDiffPct": 0.18663,
+          "chroma99": 222.0
+        },
+        {
+          "lut": "portra-400-vc",
+          "mae": 7.25028,
+          "clipDiffPct": 0.19511,
+          "chroma99": 216.0
+        },
+        {
+          "lut": "portra-400-uc",
+          "mae": 6.21033,
+          "clipDiffPct": -0.11468,
+          "chroma99": 201.0
+        },
+        {
+          "lut": "kodachrome-25",
+          "mae": 9.37537,
+          "clipDiffPct": -0.00409,
+          "chroma99": 212.0
+        },
+        {
+          "lut": "kodachrome-200",
+          "mae": 6.16758,
+          "clipDiffPct": 0.1467,
+          "chroma99": 191.0
+        },
+        {
+          "lut": "ektachrome-100g",
+          "mae": 9.22211,
+          "clipDiffPct": 0.14462,
+          "chroma99": 213.0
+        },
+        {
+          "lut": "ektachrome-100gx",
+          "mae": 3.65207,
+          "clipDiffPct": 0.05794,
+          "chroma99": 184.0
+        },
+        {
+          "lut": "t-max-3200",
+          "mae": 35.65427,
+          "clipDiffPct": -0.20329,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "velvia-100",
+          "mae": 5.25762,
+          "clipDiffPct": -0.05678,
+          "chroma99": 217.0
+        },
+        {
+          "lut": "superia-100",
+          "mae": 6.79038,
+          "clipDiffPct": 0.09493,
+          "chroma99": 215.0
+        },
+        {
+          "lut": "superia-200",
+          "mae": 9.42434,
+          "clipDiffPct": -0.02245,
+          "chroma99": 222.0
+        },
+        {
+          "lut": "superia-800",
+          "mae": 5.45024,
+          "clipDiffPct": -0.0611,
+          "chroma99": 187.0
+        },
+        {
+          "lut": "superia-1600",
+          "mae": 8.30186,
+          "clipDiffPct": -0.06967,
+          "chroma99": 199.0
+        },
+        {
+          "lut": "pro-160c",
+          "mae": 6.41902,
+          "clipDiffPct": -0.0616,
+          "chroma99": 214.0
+        },
+        {
+          "lut": "pro-800z",
+          "mae": 6.24915,
+          "clipDiffPct": 0.04999,
+          "chroma99": 210.0
+        },
+        {
+          "lut": "neopan-1600",
+          "mae": 34.78248,
+          "clipDiffPct": -0.20734,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "double-x-5222",
+          "mae": 32.58099,
+          "clipDiffPct": -0.21324,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-100",
+          "mae": 33.59464,
+          "clipDiffPct": 3.10424,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-400",
+          "mae": 33.77235,
+          "clipDiffPct": 2.9958,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "ektachrome-e100",
+          "mae": 13.50829,
+          "clipDiffPct": 0.00258,
+          "chroma99": 229.0
+        },
+        {
+          "lut": "industrial-100",
+          "mae": 6.89355,
+          "clipDiffPct": -0.09189,
+          "chroma99": 210.0
+        },
+        {
+          "lut": "velvia-50",
+          "mae": 6.07301,
+          "clipDiffPct": 0.22925,
+          "chroma99": 210.0
+        },
+        {
+          "lut": "provia-100f",
+          "mae": 6.95278,
+          "clipDiffPct": 0.11252,
+          "chroma99": 207.0
+        },
+        {
+          "lut": "astia-100f",
+          "mae": 5.24298,
+          "clipDiffPct": -0.0748,
+          "chroma99": 211.0
+        },
+        {
+          "lut": "kodachrome-64",
+          "mae": 6.05717,
+          "clipDiffPct": 0.18855,
+          "chroma99": 191.0
+        },
+        {
+          "lut": "ektachrome-100vs",
+          "mae": 4.99747,
+          "clipDiffPct": 0.13625,
+          "chroma99": 211.0
+        },
+        {
+          "lut": "fortia-50",
+          "mae": 8.91126,
+          "clipDiffPct": -0.07109,
+          "chroma99": 212.0
+        },
+        {
+          "lut": "sensia-100",
+          "mae": 9.5052,
+          "clipDiffPct": -0.08984,
+          "chroma99": 201.0
+        },
+        {
+          "lut": "portra-160",
+          "mae": 7.23261,
+          "clipDiffPct": 0.29923,
+          "chroma99": 209.0
+        },
+        {
+          "lut": "portra-400",
+          "mae": 7.34345,
+          "clipDiffPct": 0.00231,
+          "chroma99": 213.0
+        },
+        {
+          "lut": "gold-200",
+          "mae": 10.91607,
+          "clipDiffPct": 0.02276,
+          "chroma99": 220.0
+        },
+        {
+          "lut": "ektar-100",
+          "mae": 11.63129,
+          "clipDiffPct": 0.18157,
+          "chroma99": 221.0
+        },
+        {
+          "lut": "superia-400",
+          "mae": 9.44038,
+          "clipDiffPct": -0.07144,
+          "chroma99": 204.0
+        },
+        {
+          "lut": "pro-400h",
+          "mae": 6.39382,
+          "clipDiffPct": -0.06319,
+          "chroma99": 208.0
+        },
+        {
+          "lut": "ultramax-400",
+          "mae": 9.73848,
+          "clipDiffPct": 0.18041,
+          "chroma99": 224.0
+        },
+        {
+          "lut": "colorplus-200",
+          "mae": 11.18047,
+          "clipDiffPct": 0.19199,
+          "chroma99": 223.0
+        },
+        {
+          "lut": "tri-x-400",
+          "mae": 36.62317,
+          "clipDiffPct": -0.20665,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "acros-100",
+          "mae": 26.70134,
+          "clipDiffPct": -0.21324,
+          "chroma99": 0.0
+        }
+      ]
+    },
+    {
+      "id": "mix05",
+      "dimensions": [
+        4912,
+        3264
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_national_volleyball_team_at_the_2012_Summer_Olympics_%287913853124%29.jpg",
+      "author": "cdephotos",
+      "title": "China national volleyball team at the 2012 Summer Olympics (7913853124).jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "313d6deedc61af7890cfa4c1a0a0c61521af0cbe58e2e8353b20319ffb23b0f3",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "vision3-500t-2383",
+          "matched": true,
+          "digest": "e705cb6148bcdb00a81afc5525e43dd0c00fd4d531af50fe0bd737067f8aafec"
+        },
+        {
+          "id": "kodachrome-25",
+          "matched": true,
+          "digest": "a553f18d03f2a9c93329fb6fc7cc254ce6174bdc71e92b4a0ed24091880501a0"
+        }
+      ]
+    },
+    {
+      "id": "mix13",
+      "dimensions": [
+        1897,
+        3095
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_the_73_Berlin_International_Film_Festival_2023.jpg",
+      "author": "Elena Ternovaja",
+      "title": "Fan Bingbing at the 73 Berlin International Film Festival 2023.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "af9ae366f0ed81fa2b61f20617b31e62e070a8c46a5b06ccd43a0a9e3a6bfc3d",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "fuji-nostalgic-neg",
+          "matched": true,
+          "digest": "9c1a598935040c783a7a480d5d3857800fe073a36c96d4b6e3d948f1c399dba4"
+        },
+        {
+          "id": "gold-200",
+          "matched": true,
+          "digest": "fee7d5874df90e882930b813da76cbaa60f7cfb136392f6b30729d38683d738e"
+        }
+      ],
+      "preview1140": [
+        {
+          "lut": "fuji-classic-chrome",
+          "mae": 4.30436,
+          "clipDiffPct": 0.0,
+          "chroma99": 72.0
+        },
+        {
+          "lut": "fuji-classic-neg",
+          "mae": 4.97383,
+          "clipDiffPct": 0.0,
+          "chroma99": 81.0
+        },
+        {
+          "lut": "fuji-nostalgic-neg",
+          "mae": 3.21524,
+          "clipDiffPct": 0.0,
+          "chroma99": 82.0
+        },
+        {
+          "lut": "fuji-eterna",
+          "mae": 4.46224,
+          "clipDiffPct": 0.0,
+          "chroma99": 70.0
+        },
+        {
+          "lut": "fuji-reala-ace",
+          "mae": 2.47037,
+          "clipDiffPct": 0.0,
+          "chroma99": 82.0
+        },
+        {
+          "lut": "fuji-pro-neg-std",
+          "mae": 5.32826,
+          "clipDiffPct": 0.0,
+          "chroma99": 74.0
+        },
+        {
+          "lut": "fuji-pro-neg-hi",
+          "mae": 3.73783,
+          "clipDiffPct": 0.0,
+          "chroma99": 79.0
+        },
+        {
+          "lut": "vision3-250d-2383",
+          "mae": 5.19607,
+          "clipDiffPct": 0.0,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "vision3-500t-2383",
+          "mae": 4.89744,
+          "clipDiffPct": 0.0,
+          "chroma99": 72.0
+        },
+        {
+          "lut": "vision3-50d-2383",
+          "mae": 5.24075,
+          "clipDiffPct": 0.0,
+          "chroma99": 69.0
+        },
+        {
+          "lut": "vision3-200t-2383",
+          "mae": 5.13451,
+          "clipDiffPct": 0.0,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "vision3-250d-2393",
+          "mae": 5.51495,
+          "clipDiffPct": 0.0,
+          "chroma99": 72.0
+        },
+        {
+          "lut": "vision3-500t-2393",
+          "mae": 4.71442,
+          "clipDiffPct": 0.0,
+          "chroma99": 74.0
+        },
+        {
+          "lut": "eterna-500-3513",
+          "mae": 4.53337,
+          "clipDiffPct": 0.0,
+          "chroma99": 75.0
+        },
+        {
+          "lut": "portra-800",
+          "mae": 4.8777,
+          "clipDiffPct": 0.0,
+          "chroma99": 111.0
+        },
+        {
+          "lut": "portra-160-nc",
+          "mae": 5.20991,
+          "clipDiffPct": 0.0,
+          "chroma99": 92.0
+        },
+        {
+          "lut": "portra-160-vc",
+          "mae": 5.62426,
+          "clipDiffPct": 0.0,
+          "chroma99": 94.0
+        },
+        {
+          "lut": "portra-400-nc",
+          "mae": 5.41766,
+          "clipDiffPct": 0.0,
+          "chroma99": 99.0
+        },
+        {
+          "lut": "portra-400-vc",
+          "mae": 6.14931,
+          "clipDiffPct": 0.0,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "portra-400-uc",
+          "mae": 3.37207,
+          "clipDiffPct": 0.0,
+          "chroma99": 94.0
+        },
+        {
+          "lut": "kodachrome-25",
+          "mae": 4.35293,
+          "clipDiffPct": 0.0,
+          "chroma99": 86.0
+        },
+        {
+          "lut": "kodachrome-200",
+          "mae": 6.34392,
+          "clipDiffPct": 0.0,
+          "chroma99": 83.0
+        },
+        {
+          "lut": "ektachrome-100g",
+          "mae": 6.25807,
+          "clipDiffPct": 0.0,
+          "chroma99": 98.0
+        },
+        {
+          "lut": "ektachrome-100gx",
+          "mae": 1.2815,
+          "clipDiffPct": 0.0,
+          "chroma99": 81.0
+        },
+        {
+          "lut": "t-max-3200",
+          "mae": 7.07225,
+          "clipDiffPct": 0.0,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "velvia-100",
+          "mae": 2.04793,
+          "clipDiffPct": 0.0,
+          "chroma99": 90.0
+        },
+        {
+          "lut": "superia-100",
+          "mae": 2.36122,
+          "clipDiffPct": 0.0,
+          "chroma99": 85.0
+        },
+        {
+          "lut": "superia-200",
+          "mae": 2.41881,
+          "clipDiffPct": 0.0,
+          "chroma99": 90.0
+        },
+        {
+          "lut": "superia-800",
+          "mae": 2.05669,
+          "clipDiffPct": 0.0,
+          "chroma99": 89.0
+        },
+        {
+          "lut": "superia-1600",
+          "mae": 3.5149,
+          "clipDiffPct": 0.0,
+          "chroma99": 89.0
+        },
+        {
+          "lut": "pro-160c",
+          "mae": 3.12516,
+          "clipDiffPct": 0.0,
+          "chroma99": 102.0
+        },
+        {
+          "lut": "pro-800z",
+          "mae": 4.50634,
+          "clipDiffPct": 0.0,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "neopan-1600",
+          "mae": 14.14284,
+          "clipDiffPct": 0.0,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "double-x-5222",
+          "mae": 19.82777,
+          "clipDiffPct": 0.0,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-100",
+          "mae": 21.09927,
+          "clipDiffPct": 0.01845,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-400",
+          "mae": 20.52323,
+          "clipDiffPct": 0.02083,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "ektachrome-e100",
+          "mae": 11.60665,
+          "clipDiffPct": 0.0,
+          "chroma99": 114.0
+        },
+        {
+          "lut": "industrial-100",
+          "mae": 8.17694,
+          "clipDiffPct": 0.0,
+          "chroma99": 90.0
+        },
+        {
+          "lut": "velvia-50",
+          "mae": 7.64123,
+          "clipDiffPct": 0.0,
+          "chroma99": 86.0
+        },
+        {
+          "lut": "provia-100f",
+          "mae": 3.81834,
+          "clipDiffPct": 0.0,
+          "chroma99": 89.0
+        },
+        {
+          "lut": "astia-100f",
+          "mae": 1.88332,
+          "clipDiffPct": 0.0,
+          "chroma99": 85.0
+        },
+        {
+          "lut": "kodachrome-64",
+          "mae": 5.28739,
+          "clipDiffPct": 0.0,
+          "chroma99": 83.0
+        },
+        {
+          "lut": "ektachrome-100vs",
+          "mae": 3.52562,
+          "clipDiffPct": 0.0,
+          "chroma99": 86.0
+        },
+        {
+          "lut": "fortia-50",
+          "mae": 4.50743,
+          "clipDiffPct": 0.0,
+          "chroma99": 105.0
+        },
+        {
+          "lut": "sensia-100",
+          "mae": 4.01307,
+          "clipDiffPct": 0.0,
+          "chroma99": 86.0
+        },
+        {
+          "lut": "portra-160",
+          "mae": 4.57325,
+          "clipDiffPct": 0.0,
+          "chroma99": 101.0
+        },
+        {
+          "lut": "portra-400",
+          "mae": 3.93539,
+          "clipDiffPct": 0.0,
+          "chroma99": 104.0
+        },
+        {
+          "lut": "gold-200",
+          "mae": 5.7033,
+          "clipDiffPct": 0.0,
+          "chroma99": 105.0
+        },
+        {
+          "lut": "ektar-100",
+          "mae": 5.14361,
+          "clipDiffPct": 0.0,
+          "chroma99": 108.0
+        },
+        {
+          "lut": "superia-400",
+          "mae": 3.58271,
+          "clipDiffPct": 0.0,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "pro-400h",
+          "mae": 3.35696,
+          "clipDiffPct": 0.0,
+          "chroma99": 101.0
+        },
+        {
+          "lut": "ultramax-400",
+          "mae": 3.01764,
+          "clipDiffPct": 0.0,
+          "chroma99": 98.0
+        },
+        {
+          "lut": "colorplus-200",
+          "mae": 5.38616,
+          "clipDiffPct": 0.0,
+          "chroma99": 103.0
+        },
+        {
+          "lut": "tri-x-400",
+          "mae": 14.31679,
+          "clipDiffPct": 0.0,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "acros-100",
+          "mae": 10.35774,
+          "clipDiffPct": 0.0,
+          "chroma99": 0.0
+        }
+      ]
+    },
+    {
+      "id": "mix17",
+      "dimensions": [
+        3439,
+        4299
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Team_China_at_the_2026_Swiss_Cup_artistic_gymnastics_competition_in_Zurich_Switzerland_13.jpg",
+      "author": "Quejaytee",
+      "title": "Team China at the 2026 Swiss Cup artistic gymnastics competition in Zurich Switzerland 13.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sha256": "5de3907f19dfc59a9203a264505535771316bb2fa2776c25f6dee70347b20b20",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "gold-200",
+          "matched": true,
+          "digest": "716450c422e0409cb30ecfc4f629a1e57f3a3cb8d8a559447bc4c708dcdca6f3"
+        },
+        {
+          "id": "fuji-classic-chrome",
+          "matched": true,
+          "digest": "7e56c4c587ffcd37b122df352321c7d0e5d358b63733593f460318912b45083e"
+        }
+      ]
+    },
+    {
+      "id": "mix31",
+      "dimensions": [
+        3569,
+        2379
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Open_Make_Up_For_Ever_2013_-_Team_-_China%2C_Jiangsu_-_01.jpg",
+      "author": "Pierre-Yves Beaudouin",
+      "title": "Open Make Up For Ever 2013 - Team - China, Jiangsu - 01.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "cd81ebb7cfee44231ef27c7594807cbf2e47f332ccd561ccbddef86f12649423",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "vision3-250d-2393",
+          "matched": true,
+          "digest": "ee15864fa37222ac3abe03d4a7a79f9fb9531c7bdacda04c00c0bc725543ee1c"
+        },
+        {
+          "id": "ektachrome-e100",
+          "matched": true,
+          "digest": "6af0b36010168e2647ce337214f6628277e4a39e5fe5cdc8d0a273fad4f91abc"
+        }
+      ]
+    },
+    {
+      "id": "n05",
+      "dimensions": [
+        5464,
+        7285
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei-9522.jpg",
+      "author": "Harald Krichel",
+      "title": "辛芷蕾 · 室外侧光特写",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "56b8127469f8dd98706c0c0cb3bc395f0b2f423e074bd2ae755e18fa046899fa",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "fuji-classic-chrome",
+          "matched": true,
+          "digest": "d54878f7192ffb0c9f58e056089cb605ff3cb3ec3e773b7b3673e4f155320d08"
+        },
+        {
+          "id": "vision3-500t-2383",
+          "matched": true,
+          "digest": "7f2f2347c210833a749e3b7d0e0895e629dbf74480e6a0eb29c3aa8e9aa0968b"
+        }
+      ],
+      "preview1140": [
+        {
+          "lut": "fuji-classic-chrome",
+          "mae": 3.31242,
+          "clipDiffPct": -0.03618,
+          "chroma99": 61.0
+        },
+        {
+          "lut": "fuji-classic-neg",
+          "mae": 7.59265,
+          "clipDiffPct": -0.03618,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "fuji-nostalgic-neg",
+          "mae": 3.85963,
+          "clipDiffPct": -0.03618,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "fuji-eterna",
+          "mae": 4.05526,
+          "clipDiffPct": -0.03618,
+          "chroma99": 58.0
+        },
+        {
+          "lut": "fuji-reala-ace",
+          "mae": 3.5033,
+          "clipDiffPct": -0.03618,
+          "chroma99": 69.0
+        },
+        {
+          "lut": "fuji-pro-neg-std",
+          "mae": 5.75631,
+          "clipDiffPct": -0.03618,
+          "chroma99": 63.0
+        },
+        {
+          "lut": "fuji-pro-neg-hi",
+          "mae": 4.88644,
+          "clipDiffPct": -0.03618,
+          "chroma99": 67.0
+        },
+        {
+          "lut": "vision3-250d-2383",
+          "mae": 4.77561,
+          "clipDiffPct": -0.03468,
+          "chroma99": 60.0
+        },
+        {
+          "lut": "vision3-500t-2383",
+          "mae": 4.46984,
+          "clipDiffPct": -0.03468,
+          "chroma99": 61.0
+        },
+        {
+          "lut": "vision3-50d-2383",
+          "mae": 4.78982,
+          "clipDiffPct": -0.03468,
+          "chroma99": 59.0
+        },
+        {
+          "lut": "vision3-200t-2383",
+          "mae": 4.6621,
+          "clipDiffPct": -0.03468,
+          "chroma99": 60.0
+        },
+        {
+          "lut": "vision3-250d-2393",
+          "mae": 4.94768,
+          "clipDiffPct": -0.03157,
+          "chroma99": 60.0
+        },
+        {
+          "lut": "vision3-500t-2393",
+          "mae": 4.2023,
+          "clipDiffPct": -0.0316,
+          "chroma99": 62.0
+        },
+        {
+          "lut": "eterna-500-3513",
+          "mae": 4.21127,
+          "clipDiffPct": -0.03464,
+          "chroma99": 63.0
+        },
+        {
+          "lut": "portra-800",
+          "mae": 9.87781,
+          "clipDiffPct": -0.03618,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "portra-160-nc",
+          "mae": 7.86567,
+          "clipDiffPct": -0.01238,
+          "chroma99": 76.0
+        },
+        {
+          "lut": "portra-160-vc",
+          "mae": 6.59809,
+          "clipDiffPct": -0.02308,
+          "chroma99": 78.0
+        },
+        {
+          "lut": "portra-400-nc",
+          "mae": 8.21084,
+          "clipDiffPct": -0.03618,
+          "chroma99": 82.0
+        },
+        {
+          "lut": "portra-400-vc",
+          "mae": 7.35199,
+          "clipDiffPct": -0.02308,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "portra-400-uc",
+          "mae": 5.34022,
+          "clipDiffPct": -0.03618,
+          "chroma99": 79.0
+        },
+        {
+          "lut": "kodachrome-25",
+          "mae": 8.45724,
+          "clipDiffPct": -0.03464,
+          "chroma99": 72.0
+        },
+        {
+          "lut": "kodachrome-200",
+          "mae": 5.83153,
+          "clipDiffPct": 0.0,
+          "chroma99": 73.0
+        },
+        {
+          "lut": "ektachrome-100g",
+          "mae": 9.58785,
+          "clipDiffPct": -0.03618,
+          "chroma99": 85.0
+        },
+        {
+          "lut": "ektachrome-100gx",
+          "mae": 2.53646,
+          "clipDiffPct": -0.00458,
+          "chroma99": 69.0
+        },
+        {
+          "lut": "t-max-3200",
+          "mae": 20.59894,
+          "clipDiffPct": 0.31931,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "velvia-100",
+          "mae": 3.59505,
+          "clipDiffPct": -0.03618,
+          "chroma99": 74.0
+        },
+        {
+          "lut": "superia-100",
+          "mae": 5.6395,
+          "clipDiffPct": -0.03618,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "superia-200",
+          "mae": 8.64247,
+          "clipDiffPct": -0.00458,
+          "chroma99": 77.0
+        },
+        {
+          "lut": "superia-800",
+          "mae": 5.20798,
+          "clipDiffPct": -0.01768,
+          "chroma99": 77.0
+        },
+        {
+          "lut": "superia-1600",
+          "mae": 8.21075,
+          "clipDiffPct": -0.03618,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "pro-160c",
+          "mae": 5.47141,
+          "clipDiffPct": -0.03618,
+          "chroma99": 87.0
+        },
+        {
+          "lut": "pro-800z",
+          "mae": 5.68426,
+          "clipDiffPct": -0.03468,
+          "chroma99": 83.0
+        },
+        {
+          "lut": "neopan-1600",
+          "mae": 21.54573,
+          "clipDiffPct": 0.1292,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "double-x-5222",
+          "mae": 19.84353,
+          "clipDiffPct": -0.03618,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-100",
+          "mae": 20.03535,
+          "clipDiffPct": 3.27232,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-400",
+          "mae": 19.91208,
+          "clipDiffPct": 3.24524,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "ektachrome-e100",
+          "mae": 11.66736,
+          "clipDiffPct": -0.03618,
+          "chroma99": 97.0
+        },
+        {
+          "lut": "industrial-100",
+          "mae": 7.05168,
+          "clipDiffPct": -0.03618,
+          "chroma99": 76.0
+        },
+        {
+          "lut": "velvia-50",
+          "mae": 4.30243,
+          "clipDiffPct": -0.03314,
+          "chroma99": 69.0
+        },
+        {
+          "lut": "provia-100f",
+          "mae": 6.8611,
+          "clipDiffPct": -0.01081,
+          "chroma99": 77.0
+        },
+        {
+          "lut": "astia-100f",
+          "mae": 3.313,
+          "clipDiffPct": -0.03618,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "kodachrome-64",
+          "mae": 5.33695,
+          "clipDiffPct": 0.02072,
+          "chroma99": 73.0
+        },
+        {
+          "lut": "ektachrome-100vs",
+          "mae": 4.25684,
+          "clipDiffPct": -0.0331,
+          "chroma99": 74.0
+        },
+        {
+          "lut": "fortia-50",
+          "mae": 9.41266,
+          "clipDiffPct": -0.00458,
+          "chroma99": 91.0
+        },
+        {
+          "lut": "sensia-100",
+          "mae": 9.7062,
+          "clipDiffPct": -0.03618,
+          "chroma99": 73.0
+        },
+        {
+          "lut": "portra-160",
+          "mae": 7.33037,
+          "clipDiffPct": -0.004,
+          "chroma99": 85.0
+        },
+        {
+          "lut": "portra-400",
+          "mae": 7.71618,
+          "clipDiffPct": -0.03468,
+          "chroma99": 89.0
+        },
+        {
+          "lut": "gold-200",
+          "mae": 12.21904,
+          "clipDiffPct": -0.03618,
+          "chroma99": 89.0
+        },
+        {
+          "lut": "ektar-100",
+          "mae": 13.27881,
+          "clipDiffPct": -0.0316,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "superia-400",
+          "mae": 9.04651,
+          "clipDiffPct": -0.01313,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "pro-400h",
+          "mae": 6.29301,
+          "clipDiffPct": -0.0145,
+          "chroma99": 87.0
+        },
+        {
+          "lut": "ultramax-400",
+          "mae": 9.99556,
+          "clipDiffPct": -0.03618,
+          "chroma99": 81.01
+        },
+        {
+          "lut": "colorplus-200",
+          "mae": 12.55241,
+          "clipDiffPct": -0.03314,
+          "chroma99": 84.0
+        },
+        {
+          "lut": "tri-x-400",
+          "mae": 22.36251,
+          "clipDiffPct": 0.1292,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "acros-100",
+          "mae": 11.35694,
+          "clipDiffPct": -0.03618,
+          "chroma99": 0.0
+        }
+      ]
+    },
+    {
+      "id": "n06",
+      "dimensions": [
+        3571,
+        5356
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-5.jpg",
+      "author": "LucaFazPhoto",
+      "title": "辛芷蕾 · 白裙与奖杯",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "baab2d94a23dbcb5997c405e7c8fd9870916572f411380822baeed61dbc05f67",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "fuji-classic-neg",
+          "matched": true,
+          "digest": "d46869d18cafdf7c48d57c7da8a88afdea789c2d6d70bae3f1b1e2c72d0a87ba"
+        },
+        {
+          "id": "vision3-250d-2393",
+          "matched": true,
+          "digest": "459bb63df147e0b1552273ba440e06e095999598f221e94749a82d82a38e2b79"
+        }
+      ]
+    },
+    {
+      "id": "n09",
+      "dimensions": [
+        3888,
+        2592
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Chen_Meng_ACTTC2016_1.jpeg",
+      "author": "XIAOYU TANG",
+      "title": "陈梦 · 亚洲杯比赛现场",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+      "sha256": "8d21a716337c1c4f868d9dc7fdf3e7484c3401e77285e4b7321a60a8f616430b",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "kodachrome-25",
+          "matched": true,
+          "digest": "d459f06e214d300a204c923f3a442f89edf6fb968ab1936e898b60072bad5a44"
+        },
+        {
+          "id": "portra-400-nc",
+          "matched": true,
+          "digest": "34a1bacc906a01e9ba5f4c4ffcb1a4bb71742a11548ec6cb9aabb43c835f8736"
+        }
+      ]
+    },
+    {
+      "id": "n11",
+      "dimensions": [
+        3016,
+        4524
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Xin_Zhilei_at_82nd_Venice_International_Film_Festival-7.jpg",
+      "author": "LucaFazPhoto",
+      "title": "辛芷蕾 · 奖杯侧面人像",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "8563a69c93738e6973dd0a97b97ff6292e2571c99997afb0b15e695a5cb76ee7",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "vision3-500t-2383",
+          "matched": true,
+          "digest": "e72f8ab294e9fc365cfd0ece8351170777fd713cbbe60463761779539d030bff"
+        },
+        {
+          "id": "kodachrome-25",
+          "matched": true,
+          "digest": "34b320f919b118f1e79a0756689fa7be748fdff54ce7843f48e1d4751f281bd3"
+        }
+      ]
+    },
+    {
+      "id": "p02",
+      "dimensions": [
+        4812,
+        3609
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi-63339.jpg",
+      "author": "Harald Krichel",
+      "title": "章子怡 · 活动人像一",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "a48dc5f320a8c4805e20804aa9783955b833e1406738ef53ed03c489d3dca897",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "portra-400-nc",
+          "matched": true,
+          "digest": "987fedc67c6eaef24ba21299f47c45dfdfe93d3cca42202303ea6ef07b608f30"
+        },
+        {
+          "id": "pro-160c",
+          "matched": true,
+          "digest": "e106bbf081968b856a59754770f42add97f38f89a78bcce4ff1864d7a6c3960b"
+        }
+      ]
+    },
+    {
+      "id": "p25",
+      "dimensions": [
+        3549,
+        5324
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhao_Tao_at_82nd_Venice_International_Film_Festival-2.jpg",
+      "author": "LucaFazPhoto",
+      "title": "赵涛 · 威尼斯电影节",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "c2013ff0bd71d01623e3ba0df4df962537872a7f7f2e686dfde1ed547f8ad960",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "ektachrome-e100",
+          "matched": true,
+          "digest": "b6fba476dbf56b912813eb70eab7a0741d40454770a5b403841ab8b99d96d3bf"
+        },
+        {
+          "id": "portra-800",
+          "matched": true,
+          "digest": "10f5ae4d5a1ae6f87741d57b10ebbfb78f95303023f0c4eead554e9b2ab33c5e"
+        }
+      ]
+    },
+    {
+      "id": "p39",
+      "dimensions": [
+        4000,
+        4998
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Fan_Bingbing_at_2026_Busan_International_Film_Festival_2.jpg",
+      "author": "Arielaortizb",
+      "title": "范冰冰 · 釜山电影节二",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sha256": "cc73496ada955be78663504db0f735d51c7529b442e373099568929edcca6a6a",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "portra-800",
+          "matched": true,
+          "digest": "2b490836b3f7f0acc863dcda8a8d95c6ae62bec99063327c915ae04ae5bc575c"
+        },
+        {
+          "id": "eterna-500-3513",
+          "matched": true,
+          "digest": "70c035508a1da247a8c48d083f6b0cc2d5e791b44746ea411fde9bf553b199cd"
+        }
+      ]
+    },
+    {
+      "id": "red01",
+      "dimensions": [
+        4000,
+        6000
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013444988%29.jpg",
+      "author": "Dick Thomas Johnson from Tokyo, Japan",
+      "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013444988).jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "9f663508db4132ef06865c2d4706983c1c8557d9509767db30c3f309571ee85f",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "pro-160c",
+          "matched": true,
+          "digest": "5e9b2342f40818a8102d25911fa59503302929da3dc48f746422e258e65b2e68"
+        },
+        {
+          "id": "fuji-classic-neg",
+          "matched": true,
+          "digest": "bff12b71436e5e389cc14431c5a42636dcb1767fda542ab86abe25c526c6c4dc"
+        }
+      ]
+    },
+    {
+      "id": "red03",
+      "dimensions": [
+        4000,
+        6000
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Zhang_Ziyi_the_Jury_President_at_Opening_Ceremony_of_the_Tokyo_International_Film_Festival_2019_%2849013445768%29.jpg",
+      "author": "Dick Thomas Johnson from Tokyo, Japan",
+      "title": "Zhang Ziyi the Jury President at Opening Ceremony of the Tokyo International Film Festival 2019 (49013445768).jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "ce5dd1530dae5690d0edd3e0e7ca48064351e7d6409a99751bff94622394b5d1",
+      "type": "portrait",
+      "group": false,
+      "native": [
+        {
+          "id": "eterna-500-3513",
+          "matched": true,
+          "digest": "7a943f2b56fa5817bdb64130f8227f7c6dc2b87287ff285df5b74dce9fbc8185"
+        },
+        {
+          "id": "fuji-nostalgic-neg",
+          "matched": true,
+          "digest": "00d24aac4056842888b0ffaaf729f3ab9d312f268fe045e50020c82cc4951a4a"
+        }
+      ]
+    },
+    {
+      "id": "sc04",
+      "dimensions": [
+        4707,
+        2932
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Shanghai_-_Skyline_Sunset_0057.jpg",
+      "author": "Stefan Fussan",
+      "title": "Shanghai - Skyline Sunset 0057.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "5add50c321f89c884869f56aff9037bc73f45d440602428ebab4a3efe00dbd72",
+      "type": "landscape",
+      "group": false,
+      "native": [
+        {
+          "id": "fuji-classic-chrome",
+          "matched": true,
+          "digest": "44d6fed9466a376263df3db00c33b91dc1b0af36266b990ac3ec133b643f54dd"
+        },
+        {
+          "id": "vision3-500t-2383",
+          "matched": true,
+          "digest": "aa5d2d07fea2c5ca3980e230986e83ba5f5390446464f5835abfffbd799cb17b"
+        }
+      ],
+      "preview1140": [
+        {
+          "lut": "fuji-classic-chrome",
+          "mae": 10.32343,
+          "clipDiffPct": -0.09966,
+          "chroma99": 150.0
+        },
+        {
+          "lut": "fuji-classic-neg",
+          "mae": 11.24743,
+          "clipDiffPct": 0.17313,
+          "chroma99": 172.0
+        },
+        {
+          "lut": "fuji-nostalgic-neg",
+          "mae": 2.22625,
+          "clipDiffPct": -0.09752,
+          "chroma99": 187.0
+        },
+        {
+          "lut": "fuji-eterna",
+          "mae": 4.06372,
+          "clipDiffPct": -0.10053,
+          "chroma99": 148.0
+        },
+        {
+          "lut": "fuji-reala-ace",
+          "mae": 3.59121,
+          "clipDiffPct": -0.07141,
+          "chroma99": 174.0
+        },
+        {
+          "lut": "fuji-pro-neg-std",
+          "mae": 5.23335,
+          "clipDiffPct": -0.10053,
+          "chroma99": 159.0
+        },
+        {
+          "lut": "fuji-pro-neg-hi",
+          "mae": 5.52609,
+          "clipDiffPct": -0.01903,
+          "chroma99": 167.0
+        },
+        {
+          "lut": "vision3-250d-2383",
+          "mae": 6.32937,
+          "clipDiffPct": -0.10057,
+          "chroma99": 147.0
+        },
+        {
+          "lut": "vision3-500t-2383",
+          "mae": 6.12967,
+          "clipDiffPct": -0.10057,
+          "chroma99": 150.0
+        },
+        {
+          "lut": "vision3-50d-2383",
+          "mae": 6.25822,
+          "clipDiffPct": -0.10057,
+          "chroma99": 145.0
+        },
+        {
+          "lut": "vision3-200t-2383",
+          "mae": 6.7656,
+          "clipDiffPct": -0.10057,
+          "chroma99": 148.0
+        },
+        {
+          "lut": "vision3-250d-2393",
+          "mae": 6.25878,
+          "clipDiffPct": -0.10057,
+          "chroma99": 148.0
+        },
+        {
+          "lut": "vision3-500t-2393",
+          "mae": 5.53798,
+          "clipDiffPct": -0.10057,
+          "chroma99": 154.0
+        },
+        {
+          "lut": "eterna-500-3513",
+          "mae": 5.95469,
+          "clipDiffPct": -0.10053,
+          "chroma99": 154.0
+        },
+        {
+          "lut": "portra-800",
+          "mae": 5.65768,
+          "clipDiffPct": 0.05827,
+          "chroma99": 205.0
+        },
+        {
+          "lut": "portra-160-nc",
+          "mae": 5.87878,
+          "clipDiffPct": -0.06795,
+          "chroma99": 182.0
+        },
+        {
+          "lut": "portra-160-vc",
+          "mae": 3.23105,
+          "clipDiffPct": 0.06433,
+          "chroma99": 198.0
+        },
+        {
+          "lut": "portra-400-nc",
+          "mae": 6.16231,
+          "clipDiffPct": -0.03126,
+          "chroma99": 189.0
+        },
+        {
+          "lut": "portra-400-vc",
+          "mae": 3.54305,
+          "clipDiffPct": 0.067,
+          "chroma99": 199.0
+        },
+        {
+          "lut": "portra-400-uc",
+          "mae": 3.83095,
+          "clipDiffPct": -0.02051,
+          "chroma99": 202.0
+        },
+        {
+          "lut": "kodachrome-25",
+          "mae": 5.78242,
+          "clipDiffPct": 0.21394,
+          "chroma99": 207.0
+        },
+        {
+          "lut": "kodachrome-200",
+          "mae": 5.68437,
+          "clipDiffPct": 0.00832,
+          "chroma99": 188.0
+        },
+        {
+          "lut": "ektachrome-100g",
+          "mae": 6.62994,
+          "clipDiffPct": 0.00494,
+          "chroma99": 197.0
+        },
+        {
+          "lut": "ektachrome-100gx",
+          "mae": 1.37255,
+          "clipDiffPct": 0.23169,
+          "chroma99": 193.0
+        },
+        {
+          "lut": "t-max-3200",
+          "mae": 20.14196,
+          "clipDiffPct": -0.04571,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "velvia-100",
+          "mae": 4.74207,
+          "clipDiffPct": -0.02022,
+          "chroma99": 203.0
+        },
+        {
+          "lut": "superia-100",
+          "mae": 3.70113,
+          "clipDiffPct": 0.03682,
+          "chroma99": 193.0
+        },
+        {
+          "lut": "superia-200",
+          "mae": 3.27811,
+          "clipDiffPct": 0.24071,
+          "chroma99": 214.0
+        },
+        {
+          "lut": "superia-800",
+          "mae": 2.85477,
+          "clipDiffPct": 0.05642,
+          "chroma99": 194.0
+        },
+        {
+          "lut": "superia-1600",
+          "mae": 4.79479,
+          "clipDiffPct": -0.03702,
+          "chroma99": 194.0
+        },
+        {
+          "lut": "pro-160c",
+          "mae": 4.95318,
+          "clipDiffPct": 0.21955,
+          "chroma99": 208.0
+        },
+        {
+          "lut": "pro-800z",
+          "mae": 5.91239,
+          "clipDiffPct": -0.01347,
+          "chroma99": 203.0
+        },
+        {
+          "lut": "neopan-1600",
+          "mae": 19.75762,
+          "clipDiffPct": -0.0619,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "double-x-5222",
+          "mae": 23.44656,
+          "clipDiffPct": -0.10057,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-100",
+          "mae": 22.86021,
+          "clipDiffPct": 0.3893,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-400",
+          "mae": 24.251,
+          "clipDiffPct": 0.39041,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "ektachrome-e100",
+          "mae": 13.49214,
+          "clipDiffPct": 0.21246,
+          "chroma99": 222.0
+        },
+        {
+          "lut": "industrial-100",
+          "mae": 8.2544,
+          "clipDiffPct": 0.18409,
+          "chroma99": 197.0
+        },
+        {
+          "lut": "velvia-50",
+          "mae": 8.33347,
+          "clipDiffPct": 0.21621,
+          "chroma99": 200.0
+        },
+        {
+          "lut": "provia-100f",
+          "mae": 4.89967,
+          "clipDiffPct": 0.06659,
+          "chroma99": 198.0
+        },
+        {
+          "lut": "astia-100f",
+          "mae": 5.63948,
+          "clipDiffPct": 0.21506,
+          "chroma99": 206.0
+        },
+        {
+          "lut": "kodachrome-64",
+          "mae": 5.39515,
+          "clipDiffPct": 0.00898,
+          "chroma99": 188.0
+        },
+        {
+          "lut": "ektachrome-100vs",
+          "mae": 3.92098,
+          "clipDiffPct": 0.21736,
+          "chroma99": 200.0
+        },
+        {
+          "lut": "fortia-50",
+          "mae": 7.34045,
+          "clipDiffPct": -0.04209,
+          "chroma99": 197.0
+        },
+        {
+          "lut": "sensia-100",
+          "mae": 3.51036,
+          "clipDiffPct": 0.13281,
+          "chroma99": 198.0
+        },
+        {
+          "lut": "portra-160",
+          "mae": 4.17725,
+          "clipDiffPct": -0.00869,
+          "chroma99": 189.0
+        },
+        {
+          "lut": "portra-400",
+          "mae": 3.98204,
+          "clipDiffPct": 0.1698,
+          "chroma99": 201.0
+        },
+        {
+          "lut": "gold-200",
+          "mae": 8.17111,
+          "clipDiffPct": 0.10485,
+          "chroma99": 201.0
+        },
+        {
+          "lut": "ektar-100",
+          "mae": 6.31452,
+          "clipDiffPct": 0.05696,
+          "chroma99": 204.0
+        },
+        {
+          "lut": "superia-400",
+          "mae": 4.19514,
+          "clipDiffPct": 0.23087,
+          "chroma99": 206.0
+        },
+        {
+          "lut": "pro-400h",
+          "mae": 4.92925,
+          "clipDiffPct": -0.04155,
+          "chroma99": 191.0
+        },
+        {
+          "lut": "ultramax-400",
+          "mae": 4.42619,
+          "clipDiffPct": 0.17091,
+          "chroma99": 201.0
+        },
+        {
+          "lut": "colorplus-200",
+          "mae": 6.51066,
+          "clipDiffPct": 0.11815,
+          "chroma99": 200.01
+        },
+        {
+          "lut": "tri-x-400",
+          "mae": 22.49503,
+          "clipDiffPct": -0.06165,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "acros-100",
+          "mae": 18.35731,
+          "clipDiffPct": -0.10057,
+          "chroma99": 0.0
+        }
+      ]
+    },
+    {
+      "id": "sc07",
+      "dimensions": [
+        4288,
+        2848
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:BEIJING_CBD_IN_THE_SMOG.jpg",
+      "author": "Charlie fong",
+      "title": "BEIJING CBD IN THE SMOG.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sha256": "574a9f3b3cf85ea2e4520b46e8ea0bf58dc6c484a0216952581d77646c77fbb5",
+      "type": "landscape",
+      "group": false,
+      "native": [
+        {
+          "id": "fuji-classic-neg",
+          "matched": true,
+          "digest": "8df71487178ad28183ee027e8023222d79dd63bcabe1371d1585abe8c98e51fe"
+        },
+        {
+          "id": "vision3-250d-2393",
+          "matched": true,
+          "digest": "82b804a3992a5b9fbbc38dba71ef170ddc8f813bb360f3fe4134736424dcf137"
+        }
+      ]
+    },
+    {
+      "id": "sc14",
+      "dimensions": [
+        2048,
+        1536
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:HuangshanSunrise.JPG",
+      "author": "Bgwwlm",
+      "title": "HuangshanSunrise.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sha256": "afcf91504c43dff2d718928d4b9028f66546828e914691f519d92d632fb14586",
+      "type": "landscape",
+      "group": false,
+      "native": [
+        {
+          "id": "fuji-nostalgic-neg",
+          "matched": true,
+          "digest": "9cdc21cbe4697742a1111b5344ae71ca380ba693dc201678c2064948af96eae7"
+        },
+        {
+          "id": "gold-200",
+          "matched": true,
+          "digest": "a84b2f9187007561f673631f2c069ebbd29ada7ff7615f87ae2d5c08322430c2"
+        }
+      ]
+    },
+    {
+      "id": "sc21",
+      "dimensions": [
+        4092,
+        2261
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Huangshan%2C_China_%28YELLOW_MOUNTAIN-LANDSCAPE%29_XII_%281071076723%29.jpg",
+      "author": "Chi King",
+      "title": "Huangshan, China (YELLOW MOUNTAIN-LANDSCAPE) XII (1071076723).jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "3429ed20857a8b0eb3cae635620f9d18be54b76a1026f2032c81ddd1ae00ad83",
+      "type": "landscape",
+      "group": false,
+      "native": [
+        {
+          "id": "portra-400-nc",
+          "matched": true,
+          "digest": "8a5505eef8196921a36d27e650f49114492206c026a81286f5c47f7a82e6fb16"
+        },
+        {
+          "id": "pro-160c",
+          "matched": true,
+          "digest": "1c0f4da61ebf946b020bf0e9fca409e839951cce582d12513d1a953c2f5a4bfe"
+        }
+      ]
+    },
+    {
+      "id": "sc25",
+      "dimensions": [
+        5472,
+        3648
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Yangshuo-Li-River-2019-Luka-Peternel.jpg",
+      "author": "Luka Peternel",
+      "title": "Yangshuo-Li-River-2019-Luka-Peternel.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sha256": "c9623cea85868715b63d4a2a9bdd8d6f4e5ddf168d5fdb1c8201cf06eea53d11",
+      "type": "landscape",
+      "group": false,
+      "native": [
+        {
+          "id": "portra-800",
+          "matched": true,
+          "digest": "3633a3e192e64aa6a5dd8b6b6bd29e692ec25bdd505868c5af1b8fe09a3b381a"
+        },
+        {
+          "id": "eterna-500-3513",
+          "matched": true,
+          "digest": "b472f9f1f2050027848315adeafa0b27571b8a95743ac30cd3d202a26017b60e"
+        }
+      ],
+      "preview1140": [
+        {
+          "lut": "fuji-classic-chrome",
+          "mae": 4.83949,
+          "clipDiffPct": -0.0102,
+          "chroma99": 81.0
+        },
+        {
+          "lut": "fuji-classic-neg",
+          "mae": 7.13513,
+          "clipDiffPct": -0.01039,
+          "chroma99": 91.0
+        },
+        {
+          "lut": "fuji-nostalgic-neg",
+          "mae": 4.3512,
+          "clipDiffPct": -0.02558,
+          "chroma99": 89.0
+        },
+        {
+          "lut": "fuji-eterna",
+          "mae": 4.85898,
+          "clipDiffPct": -0.02601,
+          "chroma99": 81.0
+        },
+        {
+          "lut": "fuji-reala-ace",
+          "mae": 3.50568,
+          "clipDiffPct": -0.02166,
+          "chroma99": 95.0
+        },
+        {
+          "lut": "fuji-pro-neg-std",
+          "mae": 6.15759,
+          "clipDiffPct": -0.02601,
+          "chroma99": 84.0
+        },
+        {
+          "lut": "fuji-pro-neg-hi",
+          "mae": 4.88702,
+          "clipDiffPct": -0.02197,
+          "chroma99": 90.0
+        },
+        {
+          "lut": "vision3-250d-2383",
+          "mae": 7.34649,
+          "clipDiffPct": -0.02601,
+          "chroma99": 72.0
+        },
+        {
+          "lut": "vision3-500t-2383",
+          "mae": 6.82753,
+          "clipDiffPct": -0.02601,
+          "chroma99": 75.0
+        },
+        {
+          "lut": "vision3-50d-2383",
+          "mae": 7.37458,
+          "clipDiffPct": -0.02601,
+          "chroma99": 71.0
+        },
+        {
+          "lut": "vision3-200t-2383",
+          "mae": 7.28236,
+          "clipDiffPct": -0.02601,
+          "chroma99": 73.0
+        },
+        {
+          "lut": "vision3-250d-2393",
+          "mae": 7.16421,
+          "clipDiffPct": -0.02601,
+          "chroma99": 73.0
+        },
+        {
+          "lut": "vision3-500t-2393",
+          "mae": 6.09176,
+          "clipDiffPct": -0.02601,
+          "chroma99": 77.0
+        },
+        {
+          "lut": "eterna-500-3513",
+          "mae": 7.16204,
+          "clipDiffPct": -0.02589,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "portra-800",
+          "mae": 9.90082,
+          "clipDiffPct": -0.00719,
+          "chroma99": 106.0
+        },
+        {
+          "lut": "portra-160-nc",
+          "mae": 7.04137,
+          "clipDiffPct": 0.09014,
+          "chroma99": 100.0
+        },
+        {
+          "lut": "portra-160-vc",
+          "mae": 5.76427,
+          "clipDiffPct": 0.01712,
+          "chroma99": 104.0
+        },
+        {
+          "lut": "portra-400-nc",
+          "mae": 7.37554,
+          "clipDiffPct": 0.02966,
+          "chroma99": 117.0
+        },
+        {
+          "lut": "portra-400-vc",
+          "mae": 6.17424,
+          "clipDiffPct": 0.0187,
+          "chroma99": 108.0
+        },
+        {
+          "lut": "portra-400-uc",
+          "mae": 5.4825,
+          "clipDiffPct": -0.02331,
+          "chroma99": 108.0
+        },
+        {
+          "lut": "kodachrome-25",
+          "mae": 6.81551,
+          "clipDiffPct": 0.03955,
+          "chroma99": 91.0
+        },
+        {
+          "lut": "kodachrome-200",
+          "mae": 5.08964,
+          "clipDiffPct": 0.05094,
+          "chroma99": 85.0
+        },
+        {
+          "lut": "ektachrome-100g",
+          "mae": 9.56148,
+          "clipDiffPct": 0.00793,
+          "chroma99": 98.0
+        },
+        {
+          "lut": "ektachrome-100gx",
+          "mae": 2.60889,
+          "clipDiffPct": -0.01158,
+          "chroma99": 93.0
+        },
+        {
+          "lut": "t-max-3200",
+          "mae": 25.30277,
+          "clipDiffPct": -0.01966,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "velvia-100",
+          "mae": 4.3534,
+          "clipDiffPct": -0.02251,
+          "chroma99": 112.0
+        },
+        {
+          "lut": "superia-100",
+          "mae": 5.98106,
+          "clipDiffPct": -0.00566,
+          "chroma99": 109.0
+        },
+        {
+          "lut": "superia-200",
+          "mae": 7.91427,
+          "clipDiffPct": -0.00662,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "superia-800",
+          "mae": 4.78392,
+          "clipDiffPct": -0.0167,
+          "chroma99": 95.0
+        },
+        {
+          "lut": "superia-1600",
+          "mae": 7.6963,
+          "clipDiffPct": -0.01277,
+          "chroma99": 103.0
+        },
+        {
+          "lut": "pro-160c",
+          "mae": 6.14372,
+          "clipDiffPct": -0.0145,
+          "chroma99": 97.0
+        },
+        {
+          "lut": "pro-800z",
+          "mae": 6.95712,
+          "clipDiffPct": 0.00858,
+          "chroma99": 108.0
+        },
+        {
+          "lut": "neopan-1600",
+          "mae": 24.21244,
+          "clipDiffPct": -0.02358,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "double-x-5222",
+          "mae": 25.41816,
+          "clipDiffPct": -0.02601,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-100",
+          "mae": 25.25542,
+          "clipDiffPct": 3.4374,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "t-max-400",
+          "mae": 24.24322,
+          "clipDiffPct": 2.68025,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "ektachrome-e100",
+          "mae": 11.57376,
+          "clipDiffPct": -0.02289,
+          "chroma99": 128.0
+        },
+        {
+          "lut": "industrial-100",
+          "mae": 6.59376,
+          "clipDiffPct": -0.02462,
+          "chroma99": 101.0
+        },
+        {
+          "lut": "velvia-50",
+          "mae": 5.59714,
+          "clipDiffPct": 0.04024,
+          "chroma99": 114.0
+        },
+        {
+          "lut": "provia-100f",
+          "mae": 6.77462,
+          "clipDiffPct": 0.01289,
+          "chroma99": 99.0
+        },
+        {
+          "lut": "astia-100f",
+          "mae": 6.22124,
+          "clipDiffPct": -0.02447,
+          "chroma99": 80.0
+        },
+        {
+          "lut": "kodachrome-64",
+          "mae": 5.23432,
+          "clipDiffPct": 0.02416,
+          "chroma99": 84.0
+        },
+        {
+          "lut": "ektachrome-100vs",
+          "mae": 4.04952,
+          "clipDiffPct": 0.00793,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "fortia-50",
+          "mae": 7.83379,
+          "clipDiffPct": -0.00735,
+          "chroma99": 123.0
+        },
+        {
+          "lut": "sensia-100",
+          "mae": 9.25852,
+          "clipDiffPct": -0.01712,
+          "chroma99": 94.0
+        },
+        {
+          "lut": "portra-160",
+          "mae": 6.46239,
+          "clipDiffPct": 0.09087,
+          "chroma99": 106.0
+        },
+        {
+          "lut": "portra-400",
+          "mae": 6.86951,
+          "clipDiffPct": -0.00142,
+          "chroma99": 103.0
+        },
+        {
+          "lut": "gold-200",
+          "mae": 10.85774,
+          "clipDiffPct": -0.00793,
+          "chroma99": 105.0
+        },
+        {
+          "lut": "ektar-100",
+          "mae": 10.27256,
+          "clipDiffPct": 0.02428,
+          "chroma99": 114.0
+        },
+        {
+          "lut": "superia-400",
+          "mae": 9.11526,
+          "clipDiffPct": -0.00831,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "pro-400h",
+          "mae": 6.38421,
+          "clipDiffPct": -0.01427,
+          "chroma99": 96.0
+        },
+        {
+          "lut": "ultramax-400",
+          "mae": 9.15933,
+          "clipDiffPct": 0.01781,
+          "chroma99": 113.0
+        },
+        {
+          "lut": "colorplus-200",
+          "mae": 10.58639,
+          "clipDiffPct": 0.02724,
+          "chroma99": 112.0
+        },
+        {
+          "lut": "tri-x-400",
+          "mae": 26.88819,
+          "clipDiffPct": -0.02301,
+          "chroma99": 0.0
+        },
+        {
+          "lut": "acros-100",
+          "mae": 17.52276,
+          "clipDiffPct": -0.02601,
+          "chroma99": 0.0
+        }
+      ]
+    },
+    {
+      "id": "sc34",
+      "dimensions": [
+        10229,
+        1914
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:%E4%B9%9D%E5%AF%A8%E6%B2%9F%E4%BA%94%E8%8A%B1%E6%B5%B7%E5%85%A8%E6%99%AF_Jiuzhaigou_Five_Flower_Lake_Panorama.jpg",
+      "author": "George Lu",
+      "title": "九寨沟五花海全景 Jiuzhaigou Five Flower Lake Panorama.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sha256": "cc94ed9e53fa57b5235416e11fbb960869df70792733bae9158c1551fd8b8c00",
+      "type": "landscape",
+      "group": false,
+      "native": [
+        {
+          "id": "vision3-500t-2383",
+          "matched": true,
+          "digest": "9d87eb794e7c38eb64b5da7f9c48b8b087b8f87ff88c22d432adb615166ebf51"
+        },
+        {
+          "id": "kodachrome-25",
+          "matched": true,
+          "digest": "58f2806d4c376983f7e0a79d34c520f6d87bdf15a55a48f9f896054619b7cc3b"
+        }
+      ]
+    },
+    {
+      "id": "w05",
+      "dimensions": [
+        4527,
+        3018
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:Ma_Long_%26_teammates_WTTC2016_1.jpeg",
+      "author": "XIAOYU TANG",
+      "title": "Ma Long & teammates WTTC2016 1.jpeg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sha256": "9cf27d4948cac247996f7d2ca7f9f070e5dd94204ed38641bbc1fd04a0ce63c6",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "kodachrome-25",
+          "matched": true,
+          "digest": "86d066247b102bda2a1b3074f3a15562874dc9a6602b55234be596e0dfa137af"
+        },
+        {
+          "id": "portra-400-nc",
+          "matched": true,
+          "digest": "9515be3654b04a14c4f7479e236055e2af5aa0b7c2afe182aea8e2f84021c9d5"
+        }
+      ]
+    },
+    {
+      "id": "w47",
+      "dimensions": [
+        4588,
+        3059
+      ],
+      "source": "https://commons.wikimedia.org/wiki/File:China_MNT_WTTC2016_6.jpeg",
+      "author": "XIAOYU TANG",
+      "title": "China MNT WTTC2016 6.jpeg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sha256": "3a4bdf5e53d68016423bb67a631c867aba4546b0327f2b691e1302d2c632bdb2",
+      "type": "portrait",
+      "group": true,
+      "native": [
+        {
+          "id": "ektachrome-e100",
+          "matched": true,
+          "digest": "e5693ea867146fa559c5e64e1990d9d8e83a260561127eecf02ff9413466dbdc"
+        },
+        {
+          "id": "portra-800",
+          "matched": true,
+          "digest": "356ffaf1795be1f2f44fb8ede989b1f0f21e9ca0c75d5c8613b047f86a1b9a8e"
+        }
+      ]
+    }
+  ]
+}
