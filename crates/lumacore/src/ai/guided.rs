@@ -742,6 +742,7 @@ impl<'a> Session<'a> {
         let original = before.as_ref().map(measure);
         let mut current = self.initial.clone();
         if let Some(r) = reference {
+            current.params.color_profile = Some(crate::color_match::Profile::measure(&r)?);
             current.reference = Some(r);
         }
         let mut turns = Vec::new();

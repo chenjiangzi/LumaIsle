@@ -88,6 +88,9 @@ def main():
     for notice in ["t3mujinpack-MIT.txt", "OpenLUTs-CC0.txt", "GlassMeter-CC-BY-4.0.txt", "Spectral-Film-LUT-MIT.txt"]:
         if "crates/lumacore/licenses/" + notice not in sources:
             raise SystemExit("Missing LUT notice: " + notice)
+    notice = "crates/lumacore/licenses/same-file-MIT.txt"
+    if notice not in sources:
+        raise SystemExit("Missing file identity library notice: " + notice)
     root = opts.out / "LumaIsle"
     root.mkdir(exist_ok=False, parents=True)
     rows = {}
@@ -99,6 +102,11 @@ def main():
             lines = data.decode("utf8").splitlines()
             if lines[0].startswith("Windows build dependency notices"):
                 lines[0] = f"Windows build dependency notices · LumaIsle {version}"
+                if not any(row.startswith("same-file ") for row in lines):
+                    # An older assets folder may predate the direct Windows dependency.
+                    lock = tomllib.loads(Path("Cargo.lock").read_text("utf8"))
+                    release = next(p["version"] for p in lock["package"] if p["name"] == "same-file")
+                    lines.insert(2, f"same-file {release}   MIT   https://crates.io/crates/same-file/{release}    [{notice}]")
                 data=("\n".join(lines)+"\n").encode("utf8")
         if src.suffix not in (".onnx", ".dll", ".zip", ".pyd"):
             for needle in [str(Path.home()).lower(), Path.home().as_posix().lower(), "wx" + "id_"]:

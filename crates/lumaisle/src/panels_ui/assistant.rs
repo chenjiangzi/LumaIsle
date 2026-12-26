@@ -412,7 +412,7 @@ impl App {
                         img.crop(left, top, side, side)
                     });
                     let frame =
-                        PreviewFrame::from_image_f(&crop.as_ref().unwrap_or(img).fit_within(640));
+                        PreviewFrame::from_image_f(&crop.as_ref().unwrap_or(img).fit_within(crate::gui::PREVIEW_EDGE));
                     ui.ctx().load_texture(
                         name,
                         frame.into_color_image(),

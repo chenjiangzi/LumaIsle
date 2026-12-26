@@ -8,7 +8,10 @@ from pathlib import Path
 from subprocess import run
 import tempfile
 import threading
+import sys
 
+# The portable Python distribution runs in isolated mode without a script directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from charts import chart
 
 

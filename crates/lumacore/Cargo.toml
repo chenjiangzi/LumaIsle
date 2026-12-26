@@ -10,6 +10,8 @@ description = "Local editing and rendering engine for LumaIsle"
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 ab_glyph = "0.2"
 serde.workspace = true
+same-file = "1.0.6"
+sha2 = "0.10"
 serde_json.workspace = true
 xml-rs = "0.8.29"
 moxcms.workspace = true

@@ -2,6 +2,10 @@
 
 以下出处与许可适用于各自的作品。仓库没有附带个人照片、账号凭据或第三方应用的安装文件。发行包中的第三方许可与通知位于 `licenses` 和 `runtime`，模型的来源、固定版本及 SHA-256 见 [tools/models.json](tools/models.json)。
 
+## 文件操作
+
+- [same-file 1.0.6](https://crates.io/crates/same-file/1.0.6) 用于核对导出路径是否指向原片。此处选用 [MIT 许可](crates/lumacore/licenses/same-file-MIT.txt)。文件内容摘要使用 RustCrypto 的 sha2，相关许可见便携包中的 `licenses/Rust-components.txt`。
+
 ## 图像算法与数据
 
 - [PhotoCraft](https://github.com/storytold/photocraft/tree/f58d30c04719237d61e2cfd0c93938de957e1221/crates/algo/src) 的魔棒和选区边缘处理、去饱和、液化、焦带、重照明及镜头光晕算法使用 MIT 许可。改编代码中保留了出处，作者与许可全文见 [PhotoCraft-MIT.txt](crates/lumacore/licenses/PhotoCraft-MIT.txt)。

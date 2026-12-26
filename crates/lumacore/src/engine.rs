@@ -266,8 +266,7 @@ fn apply_group_cached(
                 color: crate::spec::current(params,"color_match_color"),
                 regions: crate::spec::current(params,"color_match_use_regions") > 0.0,
             };
-            let Some(reference) = reference else { return Ok(None) };
-            Ok(color_match::apply(img, reference, &m))
+            color_match::render(img, params.color_profile.as_ref(), reference, &m)
         }
         4 => {
             let choice = num(params, &["idphoto_bg_color"]) as u32;
@@ -975,7 +974,7 @@ impl Engine {
         }
         .is_identity();
         let live_meter = params.light_match_strength > 0. && params.light_profile.is_none();
-        let reference = if g3_active || live_meter { assets.reference.as_ref().map(Arc::downgrade) } else { None };
+        let reference = if (g3_active && params.color_profile.is_none()) || live_meter { assets.reference.as_ref().map(Arc::downgrade) } else { None };
         let reference_same = match (&self.reference_applied, &reference) {
             (None, None) => true,
             (Some(a), Some(b)) => Weak::ptr_eq(a, b),

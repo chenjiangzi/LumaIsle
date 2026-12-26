@@ -2352,8 +2352,10 @@ dependencies = [
  "ort",
  "rawler",
  "rayon",
+ "same-file",
  "serde",
  "serde_json",
+ "sha2",
  "ureq",
  "xml-rs",
 ]

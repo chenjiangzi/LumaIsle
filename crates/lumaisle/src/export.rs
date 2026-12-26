@@ -379,6 +379,9 @@ fn run_one(
     cancel: &Arc<AtomicBool>,
     on_update: &Option<OnUpdate>,
 ) -> Result<(), String> {
+    if overwrite {
+        lumacore::batch::ensure_output_not_source(&job.source_path, &job.output_path)?;
+    }
     let name = job.display_name.as_str();
     let source = if let Some(cached) = &job.cached_source {
         std::borrow::Cow::Borrowed(cached.as_ref())

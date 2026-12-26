@@ -35,6 +35,8 @@ macro_rules! define_params {
             /// A measured reference travels with the edit. No pixels or file paths.
             #[serde(skip_serializing_if = "Option::is_none")]
             pub light_profile: Option<crate::lighting::LightProfile>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            pub color_profile: Option<crate::color_match::Profile>,
             /// Parameters of groups 1 to 13, kept as they are.
             #[serde(flatten)]
             pub other: BTreeMap<String, Value>,
@@ -49,12 +51,13 @@ macro_rules! define_params {
                     local_layers: Vec::new(),
                     image_layers: Vec::new(),
                     light_profile: None,
+                    color_profile: None,
                     other: BTreeMap::new(),
                 }
             }
 
             fn is_non_numeric_wire_name(name: &str) -> bool {
-                matches!(name, "local_layers" | "image_layers" | "light_profile" | $( stringify!($sf) )|*)
+                matches!(name, "local_layers" | "image_layers" | "light_profile" | "color_profile" | $( stringify!($sf) )|*)
             }
 
             /// Reads one numeric parameter by its wire name, without going through the JSON map.
@@ -83,6 +86,7 @@ macro_rules! define_params {
             pub fn sync_groups(&mut self, source:&Self, groups:&[u8]) {
                 $( if groups.contains(&$sg) { self.$sf.clone_from(&source.$sf); } )*
                 $( if groups.contains(&$fg) { self.$ff=source.$ff; } )*
+                if groups.contains(&3) { self.color_profile = source.color_profile; }
                 if groups.contains(&20) { self.light_profile.clone_from(&source.light_profile); }
                 let allowed=|k:&str|crate::groups::group_of(k).is_some_and(|g|groups.contains(&g));
                 self.other.retain(|key,_|!allowed(key));
@@ -252,6 +256,7 @@ impl Params {
         map.remove("epoch");
         map.remove("local_layers");
         map.remove("light_profile");
+        map.remove("color_profile");
         map.remove("image_layers");
         map.remove("detail_texture");
         map.remove("detail_moire");
@@ -532,6 +537,7 @@ impl Params {
             }
         }
         self.diff_typed_fields(prev, processed_only, &mut bump);
+        if self.color_profile != prev.color_profile { bump(3); }
         if self.light_profile != prev.light_profile { bump(20); }
         if self.local_layers != prev.local_layers || self.image_layers != prev.image_layers {
             bump(crate::groups::LOCAL_ADJUSTMENTS);

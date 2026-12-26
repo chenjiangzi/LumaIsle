@@ -2000,6 +2000,7 @@ impl App {
         let mut clicked_original = false;
         let mut clicked_lut: Option<lumacore::pack::CatalogLut> = None;
         let mut hovered_lut: Option<Option<lumacore::pack::CatalogLut>> = None;
+        self.visible_lut_keys.clear();
 
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
@@ -2037,6 +2038,7 @@ impl App {
                     Vec2::new(tile_w, tile_h),
                     if has_photo { Sense::click() } else { Sense::hover() },
                 );
+                if ui.is_rect_visible(rect) { self.visible_lut_keys.push(thumb_key.clone()); }
                 Self::paint_photo_preset_card(
                     ui,
                     &thumb_key,
@@ -3069,7 +3071,13 @@ impl App {
             let name = self
                 .photos
                 .get(self.current)
-                .map(|p| p.reference_name.clone())
+                .map(|p| {
+                    if p.reference_name.is_empty() && p.params.color_profile.is_some() {
+                        "已保存仿色数据".to_owned()
+                    } else {
+                        p.reference_name.clone()
+                    }
+                })
                 .unwrap_or_default();
             ui.label(
                 egui::RichText::new(if name.is_empty() { "参考图：未选择".to_string() } else { format!("参考图：{name}") })
@@ -3084,7 +3092,12 @@ impl App {
                     match lumacore::io::load(&path) {
                         Ok(src) => {
                             let rname = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                            let profile = match lumacore::color_match::Profile::measure(&src.img) {
+                                Ok(profile) => profile,
+                                Err(reason) => { self.status = reason; return; }
+                            };
                             self.edit_current("参考图", false, |p| {
+                                p.params.color_profile = Some(profile);
                                 p.reference = Some(Arc::new(src.img));
                                 p.reference_name = rname;
                             });
@@ -3094,11 +3107,11 @@ impl App {
                     }
                 }
             }
-            if !name.is_empty() && ui.small_button("清除").clicked() {
-                self.edit_current("清除参考图", false, |p| {
-                    p.reference = None;
-                    p.reference_name.clear();
-                });
+            let missing = name.is_empty() && self.photo().is_some_and(|p|
+                effective_param(&p.params, "color_match_strength") > 0.);
+            if missing { ui.weak("缺少仿色数据，请选择参考图或停用仿色"); }
+            if (!name.is_empty() || missing) && ui.small_button(if missing { "停用仿色" } else { "清除" }).clicked() {
+                self.edit_current("清除参考图", false, crate::gui::Photo::clear_color_reference);
                 self.status = "参考图已清除".into();
             }
         });
@@ -3475,6 +3488,27 @@ impl App {
         });
     }
 
+    fn export_dimensions_ui(&mut self, ui: &mut egui::Ui) {
+        if self.photo().is_none() { return; }
+        let size = self.current_export_size(false);
+        match &size {
+            Ok(s) => { ui.strong(self.export_summary(*s)); }
+            Err(reason) => { ui.colored_label(ui.visuals().warn_fg_color, reason); }
+        }
+        if self.working_px != lumacore::project::ORIGINAL_SIZE || self.long_edge.is_some() || self.super_resolution {
+            match self.current_export_size(true) {
+                Ok(s) if size.as_ref().ok() != Some(&s) => {
+                    let label = format!("仅本次按原尺寸导出 · {}×{}…", s.output.0, s.output.1);
+                    if ui.button(label).on_hover_text("保留裁切和旋转，本次忽略工作长边、导出长边和超分设置，不改变工程").clicked() {
+                        self.export_dialog_size(true);
+                    }
+                }
+                Err(reason) => { ui.weak(reason); }
+                _ => {}
+            }
+        }
+    }
+
     pub(crate) fn settings_contents(&mut self, ui: &mut egui::Ui) {
         egui::ComboBox::from_id_salt("export-fmt")
             .selected_text(self.format.name())
@@ -3503,6 +3537,8 @@ impl App {
         if let Some(edge) = &mut self.long_edge {
             ui.add(egui::Slider::new(edge, 500..=8000).text("长边像素"));
         }
+        ui.separator();
+        self.export_dimensions_ui(ui);
         ui.separator();
         ui.strong("导出画质增强");
         if ui.button("摄影工具 · 合成 / 打样 / XMP…").clicked(){self.lab.open=true;self.show_settings_window=false;}
@@ -3711,6 +3747,7 @@ impl App {
 
                 self.proof_controls(ui);
                 let count = self.batch_options(ui);
+                self.export_dimensions_ui(ui);
                 let watermark = if self.watermark.enabled { "水印已开启" } else { "设置导出水印" };
                 if ui.link(watermark).clicked() {
                     self.show_settings_window = true;
@@ -3747,6 +3784,33 @@ impl App {
 
     /// Studio AI Retouch Dialog supporting drag-and-drop reference imitation, multi-model selection,
     /// per-parameter revert chips, and hold-to-compare AI Before.
+    pub(crate) fn trial_panel(&mut self, ctx: &egui::Context) {
+        self.ai_prompt_focused = false;
+        self.ai_compare_held = false;
+        let pal = theme::current(ctx);
+        let width = (ctx.available_rect().width() * 0.37).clamp(338., 490.);
+        let response = egui::SidePanel::right("ai-trial-review")
+            .exact_width(width)
+            .resizable(false)
+            .frame(egui::Frame::new().fill(pal.panel_bg)
+                .inner_margin(egui::Margin::symmetric(theme::PANEL_INSET, theme::PANEL_TOP)))
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.heading("AI 修图助手");
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.small_button("收起").on_hover_text("保留试修，点击 AI 修图重新打开").clicked() {
+                            self.show_ai_controls = false;
+                        }
+                    });
+                });
+                ui.separator();
+                egui::ScrollArea::vertical().id_salt("trial-options").auto_shrink([false, false])
+                    .show(ui, |ui| self.assistant_trial(ui));
+            });
+        self.ai_dialog_rect = Some(response.response.rect);
+        if self.ai_pending.is_none() { self.show_ai_controls = false; }
+    }
+
     pub(crate) fn ai_dialog_window(&mut self, ctx: &egui::Context) {
         if !self.show_ai_controls {
             self.ai_prompt_focused = false;

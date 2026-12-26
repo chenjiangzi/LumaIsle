@@ -469,7 +469,7 @@ struct Common {
     /// 输出 16 位 TIFF
     #[arg(long)]
     tiff16: bool,
-    /// 输出长边像素上限；不写则保持原图尺寸
+    /// 限制导出长边，不会放大小图。省略时沿用工程设置，新工程默认保留裁切后尺寸
     #[arg(long)]
     long_edge: Option<u32>,
     /// 本地超分辨率，按工作图放大至多 2 倍，长边上限优先
@@ -494,7 +494,7 @@ struct Common {
     /// 导出时不保留 EXIF
     #[arg(long)]
     drop_exif: bool,
-    /// 编辑时的工作分辨率（长边像素）；细节、颗粒按它换算
+    /// 工作图长边上限。新工程默认原尺寸，最高 6000 万像素，细节和颗粒按工作图换算
     #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
     working_px: Option<u32>,
     /// 使用内置渲染器
@@ -947,6 +947,9 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         Some(p) => Some(std::sync::Arc::new(lumacore::io::load(p).map_err(|e| format!("读参考图：{e}"))?.img)),
         None => None,
     };
+    if let Some(img) = reference.as_deref() {
+        project.params.color_profile = Some(lumacore::color_match::Profile::measure(img)?);
+    }
     let mut opts = BatchOptions {
         raw:project.raw.clone(),
         params: project.params.clone(),
@@ -1050,7 +1053,34 @@ fn bind_lens(crop: &mut Crop, path: &std::path::Path) {
     crop.bind_lens(path);
 }
 
+/// Preflight all destinations before any AI call, sidecar write or GUI capture.
+fn check_outputs(inputs: &[Option<&Path>], outputs: &[Option<&Path>]) -> Result<(), String> {
+    for (i, dst) in outputs.iter().enumerate() {
+        let Some(dst) = dst else { continue };
+        for src in inputs.iter().flatten() {
+            batch::ensure_output_not_source(src, dst)?;
+        }
+        for other in outputs[..i].iter().flatten() {
+            let name = |path: &Path| -> Result<PathBuf, String> {
+                let full = std::path::absolute(path).map_err(|e| e.to_string())?;
+                let parent = full.parent().and_then(|p| p.canonicalize().ok());
+                let file = full.file_name().ok_or("输出路径缺少文件名")?;
+                Ok(match parent { Some(dir) => dir.join(file), None => full })
+            };
+            let (left, right) = (name(dst)?, name(other)?);
+            if left == right || cfg!(windows) && left.as_os_str().eq_ignore_ascii_case(right.as_os_str())
+                || batch::ensure_output_not_source(other, dst).is_err()
+            {
+                return Err(format!("各项输出需使用不同的文件名：{}", dst.display()));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn process(a: ProcessArgs) -> Result<String, String> {
+    check_outputs(&[Some(&a.input), a.common.reference.as_deref(), a.common.project.as_deref(),
+        a.common.params.as_deref()], &[Some(&a.output)])?;
     let mut options = prepare(&a.common, Format::from_path(&a.output))?;
     options.selection = a.mask_png.map(|n| batch::SelectionPng::Mask(n.get()-1))
         .or_else(|| a.cutout.map(|n| batch::SelectionPng::Cutout(n.get()-1)));
@@ -1114,7 +1144,8 @@ fn batch_cmd(a: BatchArgs) -> Result<String, String> {
     for (name, reason) in &report.failed {
         text.push_str(&format!("\n  {name}：{reason}"));
     }
-    Ok(text + &pack_note(&a.common) + &unsupported_note(&options.params))
+    let text = text + &pack_note(&a.common) + &unsupported_note(&options.params);
+    if report.failed.is_empty() { Ok(text) } else { Err(text) }
 }
 
 fn info(path: &Path) -> Result<String, String> {
@@ -1673,7 +1704,20 @@ fn fmt_num(value: f32) -> String {
 
 /// 一句话 → 参数改动。模型只负责「选哪些滑杆、给多少」，渲染仍由本地引擎做。
 fn ai_cmd(a: AiArgs) -> Result<String, String> {
-    let mut options = prepare(&a.common, Some(Format::Jpg))?;
+    check_outputs(&[a.input.as_deref(), a.common.reference.as_deref(), a.replay.as_deref(), a.config.as_deref()],
+        &[a.output.as_deref(), a.out_project.as_deref(), a.out_params.as_deref(), a.trace.as_deref()])?;
+    check_outputs(&[a.common.params.as_deref(), a.common.project.as_deref()],
+        &[a.output.as_deref(), a.trace.as_deref()])?;
+    let format = match a.output.as_deref() {
+        Some(_) if a.input.is_none() => return Err("--output 需要同时给一张 -i/--input 图片".into()),
+        Some(path) => Format::from_path(path)
+            .ok_or_else(|| format!("无法从 {} 的扩展名判断格式", path.display()))?,
+        None => Format::Jpg,
+    };
+    let mut options = prepare(&a.common, Some(format))?;
+    if a.output.is_some() && options.export.format != format {
+        return Err("--format 与输出文件扩展名不一致".into());
+    }
     if let Some(path) = &a.input { bind_lens(&mut options.crop, path); }
     let source = match &a.input {
         Some(path) => Some(io::load_edit(path,&options.raw)?),
@@ -1846,8 +1890,6 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
         let Some(source) = source.as_ref() else {
             return Err("--output 需要同时给一张 -i/--input 图片".into());
         };
-        let format = Format::from_path(output).ok_or_else(|| format!("无法从 {} 的扩展名判断格式", output.display()))?;
-        options.export.format = format;
         let rendered = batch::render(source, &options)?;
         batch::write_file(output, &rendered.bytes)?;
         text.push_str(&format!(
@@ -1879,6 +1921,13 @@ fn finish(result: Result<String, String>) -> ExitCode {
 }
 
 fn launch(args: &GuiArgs) -> ExitCode {
+    let project = args.params.as_deref().and_then(|p| Project::load_for_render(p).ok());
+    let source = project.as_ref().map(|(p, _)| p.source.as_path());
+    if let Err(reason) = check_outputs(&[args.open.as_deref(), args.params.as_deref(), source,
+        args.review_plan.as_deref(), args.import_manifest.as_deref(), args.edit_task.as_deref()],
+        &[args.export.as_deref(), args.screenshot.as_deref(), args.report.as_deref()]) {
+        return finish(Err(reason));
+    }
     let mut lines: Vec<String> = Vec::new();
     let outcome = crate::gui::run(args, &mut |line| lines.push(line));
     if let Err(reason) = &outcome {

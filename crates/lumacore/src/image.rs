@@ -12,6 +12,15 @@ pub struct ImageF {
     pub data: Vec<f32>,
 }
 
+/// The same rounding must be used by the export estimate and the actual resize.
+pub fn fit_dimensions(w: usize, h: usize, max_edge: usize) -> (usize, usize) {
+    let long = w.max(h);
+    if long <= max_edge { return (w, h); }
+    let scale = max_edge as f64 / long as f64;
+    let fit = |v: usize| ((v as f64 * scale).round() as usize).max(1);
+    (fit(w), fit(h))
+}
+
 impl ImageF {
     pub fn new(w: usize, h: usize) -> Self {
         let len = w.checked_mul(h).and_then(|n| n.checked_mul(3)).expect("image dimensions overflow");
@@ -76,13 +85,7 @@ impl ImageF {
 
     /// Scale so that the long edge is at most `max_edge` (never upscales).
     pub fn fit_within(&self, max_edge: usize) -> ImageF {
-        let long = self.w.max(self.h);
-        if long <= max_edge {
-            return self.clone();
-        }
-        let s = max_edge as f64 / long as f64;
-        let w = ((self.w as f64 * s).round() as usize).max(1);
-        let h = ((self.h as f64 * s).round() as usize).max(1);
+        let (w, h) = fit_dimensions(self.w, self.h, max_edge);
         self.resize(w, h)
     }
 

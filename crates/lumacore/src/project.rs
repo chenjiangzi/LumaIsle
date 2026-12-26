@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{crop::Crop, cube::CubeLut, framepick::FramepickPhotoMeta, io::ExportSettings, liquify::Liquify, params::Params, reshape::Anchors};
 
-/// Longest edge of the working image while editing; the default of the original app.
-pub const DEFAULT_WORKING_PX: u32 = 3000;
+/// New projects keep every cropped pixel. Explicit caps in saved projects still apply.
+pub const DEFAULT_WORKING_PX: u32 = ORIGINAL_SIZE;
 /// The working resolutions the original offers (longest edge in pixels).
 pub const WORKING_PX_CHOICES: [u32; 3] = [2000, 3000, 4000];
 /// The longest possible edge of a source admitted by the 60 MP render limit.
@@ -29,6 +29,12 @@ pub struct Project {
     pub version: u32,
     /// The photo, as it was opened
     pub source: PathBuf,
+    /// Written only on explicit project saves. Never copy the actual source into JSON.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_sha256: Option<String>,
+    /// New relative paths are strictly document-relative, even if a namesake exists in cwd.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub document_paths: bool,
     pub working_px: u32,
     #[serde(default, skip_serializing_if="crate::raw::Settings::neutral")]
     pub raw:crate::raw::Settings,
@@ -68,7 +74,7 @@ pub struct PackRef {
 
 impl Default for Project {
     fn default() -> Self {
-        Self { version: 1, raw:Default::default(), source: PathBuf::new(), working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None, variant:0,metadata:Default::default() }
+        Self { version: 1, raw:Default::default(), source: PathBuf::new(), source_sha256: None, document_paths: false, working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None, variant:0,metadata:Default::default() }
     }
 }
 
@@ -101,21 +107,57 @@ impl Project {
         }
     }
 
-    /// Read for editing/rendering. A bare parameter map must not reset crop or export settings.
-    /// Prefer paths relative to the document, with a fallback for older cwd-relative projects.
+    /// Paths shared by portability, missing-file diagnostics and manual relinking.
+    /// An embedded LUT identifier is a logical name and must never be resolved on disk.
+    pub fn asset_paths_mut(&mut self) -> Vec<(&'static str, &mut PathBuf)> {
+        let mut assets = vec![("原图", &mut self.source)];
+        if let Some(path) = self.cube.as_mut().filter(|p| !crate::cube::classic::is_reference(p)) {
+            assets.push(("滤镜", path));
+        }
+        if let Some(path) = &mut self.raw.dcp { assets.push(("DCP", path)); }
+        if let Some(path) = self.export.watermark.as_mut().and_then(|w| w.config.logo.as_mut()) {
+            assets.push(("水印", path));
+        }
+        for layer in &mut self.params.image_layers { assets.push(("图层", &mut layer.path)); }
+        for layer in &mut self.params.local_layers {
+            if let Some(path) = &mut layer.backdrop { assets.push(("背景", path)); }
+        }
+        assets.retain(|(_, p)| !p.as_os_str().is_empty());
+        assets
+    }
+
+    pub fn source_digest(path: &Path) -> Result<String, String> {
+        use sha2::{Digest, Sha256};
+        let mut file = fs::File::open(path).map_err(|e| format!("无法打开原图 {}：{e}", path.display()))?;
+        let mut digest = Sha256::new();
+        std::io::copy(&mut file, &mut digest).map_err(|e| format!("无法核对原图 {}：{e}", path.display()))?;
+        Ok(format!("{:x}", digest.finalize()))
+    }
+
+    pub fn verify_source(&self, path: &Path) -> Result<(), String> {
+        if let Some(expected) = &self.source_sha256 {
+            if Self::source_digest(path)? != *expected {
+                return Err(format!("原图内容与工程记录不符，请重新关联原始文件：{}", path.display()));
+            }
+        }
+        Ok(())
+    }
+
+    /// Read for editing/rendering. Preserve the cwd fallback only for legacy documents.
     pub fn load_for_render(path: &Path) -> Result<(Project, bool), String> {
         let text = fs::read_to_string(path).map_err(|e| format!("无法读取 {}：{e}", path.display()))?;
         let (mut project, params_only) = Self::parse_document(&text)?;
-        if let Some(root) = path.parent() {
-            let logo = project.export.watermark.as_mut().and_then(|mark| mark.config.logo.as_mut());
-            for asset in std::iter::once(&mut project.source).chain(project.cube.iter_mut().filter(|v|!crate::cube::classic::is_reference(v))).chain(project.raw.dcp.iter_mut()).chain(logo)
-                .chain(project.params.image_layers.iter_mut().map(|layer| &mut layer.path))
-                .chain(project.params.local_layers.iter_mut().filter_map(|layer| layer.backdrop.as_mut())) {
-                if !asset.as_os_str().is_empty() && asset.is_relative() {
+        let absolute = std::path::absolute(path).map_err(|e| e.to_string())?;
+        if let Some(root) = absolute.parent() {
+            let strict = project.document_paths;
+            for (_, asset) in project.asset_paths_mut() {
+                if asset.is_relative() {
                     let local = root.join(&*asset);
-                    if local.is_file() || !asset.is_file() {
-                        *asset = local;
-                    }
+                    *asset = if strict || local.is_file() || !asset.is_file() {
+                        local
+                    } else {
+                        std::path::absolute(&*asset).map_err(|e| e.to_string())?
+                    };
                 }
             }
         }
@@ -123,7 +165,30 @@ impl Project {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        crate::batch::write_file(path, self.to_json()?.as_bytes())
+        let absolute = std::path::absolute(path).map_err(|e| e.to_string())?;
+        let root = absolute.parent().ok_or("工程路径缺少目录")?;
+        let mut disk = self.clone();
+        let mut relative = false;
+        for (_, asset) in disk.asset_paths_mut() {
+            let full = if asset.is_relative() && (root.join(&*asset).is_file() || !asset.is_file()) {
+                root.join(&*asset)
+            } else {
+                std::path::absolute(&*asset).map_err(|e| e.to_string())?
+            };
+            crate::batch::ensure_output_not_source(&full, &absolute)?;
+            if full.is_file() {
+                *asset = match full.strip_prefix(root) {
+                    Ok(local) => { relative = true; local.to_owned() }
+                    Err(_) => full,
+                };
+            }
+        }
+        disk.document_paths |= relative;
+        if !disk.source.as_os_str().is_empty() {
+            let source = root.join(&disk.source);
+            if source.is_file() { disk.source_sha256 = Some(Self::source_digest(&source)?); }
+        }
+        crate::batch::write_file(path, disk.to_json()?.as_bytes())
     }
 
     pub fn load(path: &Path) -> Result<Project, String> {
@@ -264,6 +329,40 @@ mod tests {
         assert_eq!(q.working_px, DEFAULT_WORKING_PX);
         assert!(Project::from_json("[1, 2]").is_err());
         assert!(Project::from_json("{").is_err());
+    }
+
+    #[test]
+    fn explicit_save_keeps_the_project_portable_without_mutating_open_paths() {
+        let root = std::env::temp_dir().join(format!("lumaisle-project-move-{}", std::process::id()));
+        let original = root.join("原相册");
+        let moved = root.join("移动后");
+        fs::create_dir_all(original.join("assets")).unwrap();
+        let photo = original.join("原图.jpg");
+        let lut = original.join("assets/test.cube");
+        let dcp = original.join("assets/camera.dcp");
+        for path in [&photo, &lut, &dcp] { fs::write(path, b"original").unwrap(); }
+        let mut project = Project::new(&photo);
+        project.cube = Some(lut.clone());
+        project.raw.dcp = Some(dcp.clone());
+        assert!(project.save(&photo).is_err());
+        assert!(project.save(&lut).is_err());
+        project.save(&original.join("edit.json")).unwrap();
+        assert_eq!(project.source, photo);
+        assert_eq!(project.cube.as_ref(), Some(&lut));
+        fs::rename(&original, &moved).unwrap();
+        let path = moved.join("edit.json");
+        let disk = Project::load(&path).unwrap();
+        assert_eq!(disk.source, Path::new("原图.jpg"));
+        assert!(disk.document_paths);
+        let (loaded, bare) = Project::load_for_render(&path).unwrap();
+        assert!(!bare);
+        assert_eq!(loaded.source, moved.join("原图.jpg"));
+        assert_eq!(loaded.cube, Some(moved.join("assets/test.cube")));
+        assert_eq!(loaded.raw.dcp, Some(moved.join("assets/camera.dcp")));
+        loaded.verify_source(&loaded.source).unwrap();
+        fs::write(&loaded.source, b"namesake").unwrap();
+        assert!(loaded.verify_source(&loaded.source).is_err());
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

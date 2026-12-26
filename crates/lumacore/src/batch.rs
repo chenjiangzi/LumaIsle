@@ -125,6 +125,45 @@ pub fn render_owned(source: Source, options: &BatchOptions) -> Result<Rendered, 
     render_cow(Cow::Owned(source.img), source.exif_segment.as_deref(), options, true)
 }
 
+/// Exact, allocation-free dimensions for both the GUI and the export worker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ExportSize {
+    pub cropped: (usize, usize),
+    pub working: (usize, usize),
+    pub output: (usize, usize),
+}
+
+pub fn export_size(source: (usize, usize), crop: &Crop, working_px: u32, export: &ExportSettings)
+    -> Result<ExportSize, String>
+{
+    let (w, h) = source;
+    if w == 0 || h == 0 { return Err("原图尺寸无效".into()); }
+    let cropped = if crop.fits(w as f32 / h as f32) && !crop.is_identity() {
+        let (_, _, cw, ch) = crop.pixel_rect(w, h);
+        if crop.rotation % 2 == 1 { (ch, cw) } else { (cw, ch) }
+    } else { source };
+    let edge = working_edge(cropped.0, cropped.1, working_px, export.long_edge)?;
+    let working = crate::image::fit_dimensions(cropped.0, cropped.1, edge);
+    let output = output_size(working, export)?;
+    Ok(ExportSize { cropped, working, output })
+}
+
+fn output_size((w, h): (usize, usize), export: &ExportSettings) -> Result<(usize, usize), String> {
+    let edge = export.long_edge.unwrap_or(u32::MAX).max(1) as usize;
+    let (w, h) = if export.format == io::Format::Psd {
+        // PSD layers share the full work canvas until their final encoding.
+        let (w, h) = io::enhance::dimensions(w, h, export)?;
+        crate::image::fit_dimensions(w, h, edge)
+    } else {
+        let (w, h) = crate::image::fit_dimensions(w, h, edge);
+        io::enhance::dimensions(w, h, export)?
+    };
+    if export.format == io::Format::Psd && w.max(h) > 30000 {
+        return Err("PSD 边长不得超过 30000 像素".into());
+    }
+    Ok((w, h))
+}
+
 /// Resolve "original size" against the actual crop before allocating any
 /// processing planes. An explicit small output limit can bound huge inputs.
 fn working_edge(w: usize, h: usize, working_px: u32, limit: Option<u32>) -> Result<usize, String> {
@@ -178,6 +217,9 @@ pub fn denoise_comparison(source:&Source,options:&BatchOptions,center:[f32;2],ed
 }
 
 fn render_cow(work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, options: &BatchOptions, reuse_owned_skin: bool) -> Result<Rendered, String> {
+    let size = if options.selection.is_none() {
+        Some(export_size((work.w, work.h), &options.crop, options.working_px, &options.export)?)
+    } else { None };
     let work=prepare_work(work,options)?;
     if let Some(target) = options.selection {
         if options.export.format != io::Format::Png {
@@ -200,7 +242,8 @@ fn render_cow(work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, options:
     }
     let sized=render_before_output(work,options,reuse_owned_skin)?;
     let exif = exif.map(io::upright_exif_segment);
-    let (width, height) = io::enhance::dimensions(sized.w, sized.h, &options.export)?;
+    let (width, height) = size.expect("selection already returned").output;
+    debug_assert_eq!((width, height), io::enhance::dimensions(sized.w, sized.h, &options.export)?);
     let bytes = io::encode_cow(sized, &options.export, exif.as_deref())?;
     Ok(Rendered { bytes, width, height })
 }
@@ -230,13 +273,8 @@ fn encode_selection(img: &crate::image::ImageF, alpha: Vec<u8>, target: Selectio
 fn layered_psd(work:Cow<'_,crate::image::ImageF>, o:&BatchOptions, reuse:bool) -> Result<Rendered,String> {
     let mut p=o.params.clone();
     let mut layers=std::mem::take(&mut p.image_layers);
-    let (width,height)=io::enhance::dimensions(work.w,work.h,&o.export)?;
-    let limit=o.export.long_edge.unwrap_or(u32::MAX).max(1) as usize;
-    let (width,height)=if width.max(height)>limit {
-        let s=limit as f64/width.max(height) as f64;
-        ((width as f64*s).round().max(1.) as usize,(height as f64*s).round().max(1.) as usize)
-    } else {(width,height)};
-    if width.max(height)>30000 {return Err("PSD 边长不得超过 30000 像素".into());}
+    let (width, height) = output_size((work.w, work.h), &o.export)?;
+    let limit = o.export.long_edge.unwrap_or(u32::MAX).max(1) as usize;
     let rgb=|img:&crate::image::ImageF| if (img.w,img.h)==(width,height) {img.to_u8()}else{img.resize(width,height).to_u8()};
     let original=if let Some(i)=layers.iter().position(|s| s.original && !s.enabled
         && s.scale==100. && s.x==50. && s.y==50. && s.blend==crate::layers::Blend::Normal && s.opacity>=99.99) {
@@ -274,6 +312,28 @@ fn create_parent(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Check file identity before an explicit replacement. This also catches hard links,
+/// shortcuts through a symlinked directory, case variants and Windows short names.
+/// Automatic folder exports still reserve a fresh name with `create_new`.
+pub fn ensure_output_not_source(source: &Path, output: &Path) -> Result<(), String> {
+    if source.as_os_str().is_empty() { return Ok(()); }
+    let same = if source == output {
+        true
+    } else if matches!(output.try_exists(), Ok(false)) {
+        false
+    } else {
+        match same_file::is_same_file(source, output) {
+            Ok(same) => same,
+            Err(e) if e.kind() == ErrorKind::NotFound => false,
+            Err(e) => return Err(format!("无法核对输入与输出路径（{}）：{e}", output.display())),
+        }
+    };
+    if same {
+        return Err(format!("为保护原片，输出文件不能覆盖输入文件 {}，请换一个文件名或目录", source.display()));
+    }
+    Ok(())
+}
+
 /// Replace an explicit destination only after a complete write in the same directory.
 pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if crate::framepick::is_manifest(path) {return Err("拾帧清单只读，请另选保存文件名".into());}
@@ -290,6 +350,7 @@ pub fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// Loads §src§, processes it and writes §dst§.
 pub fn export_file(src: &Path, dst: &Path, options: &BatchOptions) -> Result<Rendered, String> {
+    ensure_output_not_source(src, dst)?;
     let rendered = render_owned(io::load_edit(src,&options.raw)?, options)?;
     write_file(dst, &rendered.bytes)?;
     Ok(rendered)
@@ -394,6 +455,8 @@ pub fn run_folder_limited(
     if let Err(e) = fs::create_dir_all(dst_dir) {
         return BatchReport { failed: vec![(dst_dir.display().to_string(), format!("无法创建输出文件夹：{e}"))], ..BatchReport::default() };
     }
+    // A pattern can map one input to another (e.g. a.jpg -> b.jpg).
+    // Check the directory identity even when it was reached through an alias.
     let mut report = BatchReport::default();
     let done = std::sync::atomic::AtomicUsize::new(0);
     let threads = if options.jobs == 0 {
@@ -423,7 +486,11 @@ pub fn run_folder_limited(
             &resolved
         } else {options};
         let result = if overwrite {
-            export_file(src, &dst, options).map(drop)
+            if dst.is_file() && dst.parent().is_some_and(|dir| same_file::is_same_file(src_dir, dir).unwrap_or(true)) {
+                Err(format!("为保护原片，不能覆盖输入目录中的图片 {}，请更换目录或取消 --overwrite", dst.display()))
+            } else {
+                export_file(src, &dst, options).map(drop)
+            }
         } else {
             io::load_edit(src,&options.raw)
                 .and_then(|source| render_owned(source, options))
@@ -476,6 +543,57 @@ fn run_lanes<T: Sync, U: Send>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explicit_export_protects_original_and_aliases_before_decoding() {
+        let dir = std::env::temp_dir().join(format!("luma-protect-{}", std::process::id()));
+        fs::create_dir_all(dir.join("nested")).unwrap();
+        let src = dir.join("source.png");
+        let alias = dir.join("alias.png");
+        fs::write(&src, b"keep original").unwrap();
+        fs::hard_link(&src, &alias).unwrap();
+        for dst in [&src, &alias, &dir.join("nested/../source.png")] {
+            let error = export_file(&src, dst, &BatchOptions::default()).err().unwrap();
+            assert!(error.contains("保护原片"), "{error}");
+            assert_eq!(fs::read(dst).unwrap(), b"keep original");
+        }
+        #[cfg(windows)]
+        assert!(ensure_output_not_source(&src, &dir.join("SOURCE.PNG")).is_err());
+        let other = dir.join("result.png");
+        fs::write(&other, b"previous export").unwrap();
+        ensure_output_not_source(&src, &other).unwrap();
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn export_estimate_matches_crop_rotation_caps_and_encoded_pixels() {
+        let mut opts = BatchOptions::default();
+        let size = |options: &BatchOptions| export_size((6000, 4000), &options.crop, options.working_px, &options.export).unwrap();
+        assert_eq!(size(&opts).output, (6000, 4000));
+        opts.working_px = 3000;
+        opts.export.long_edge = Some(6000);
+        assert_eq!(size(&opts).output, (3000, 2000));
+        opts.working_px = crate::project::ORIGINAL_SIZE;
+        opts.export.long_edge = Some(2048);
+        assert_eq!(size(&opts).output, (2048, 1365));
+        opts.crop = Crop { x: 0.25, w: 0.5, rotation: 1, ..Default::default() };
+        assert_eq!(size(&opts).cropped, (4000, 3000));
+        assert_eq!(size(&opts).output, (2048, 1536));
+        opts.working_px = 768;
+        opts.export.super_resolution = true;
+        assert_eq!(size(&opts).output, (1536, 1152));
+        assert!(export_size((6000, 4000), &Crop::default(), crate::project::ORIGINAL_SIZE,
+            &ExportSettings { super_resolution: true, ..Default::default() }).is_err());
+        let src = Source { img: flat16x12(), exif_segment: None, orientation: 1, format: None };
+        opts.export.super_resolution = false;
+        opts.export.format = io::Format::Png;
+        opts.export.long_edge = Some(7);
+        let estimate = export_size((16, 12), &opts.crop, opts.working_px, &opts.export).unwrap();
+        let rendered = render(&src, &opts).unwrap();
+        let decoded = image::load_from_memory(&rendered.bytes).unwrap();
+        assert_eq!(estimate.output, (decoded.width() as usize, decoded.height() as usize));
+        assert_eq!(estimate.output, (rendered.width, rendered.height));
+    }
 
     #[test]
     fn original_size_respects_real_dimensions_and_caps_oversized_work_before_filters() {

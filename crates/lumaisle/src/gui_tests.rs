@@ -1997,7 +1997,7 @@
             project.save(&path).unwrap();
             assert!(!app.open_project_file(&path));
             assert_eq!(app.current, 0);
-            assert_eq!(app.working_px, 3000);
+            assert_eq!(app.working_px, lumacore::project::DEFAULT_WORKING_PX);
             assert_eq!(app.photos.len(), 2);
             assert!(app.photos.iter().all(|p| !p.is_edited() && !p.history.can_undo()));
         }
@@ -2017,7 +2017,8 @@
         app.load_cube_file(&lut);
         assert!(app.save_project_to(&path));
         let mut saved = lumacore::project::Project::load(&path).unwrap();
-        assert_eq!(saved.cube.as_deref(), Some(lut.as_path()));
+        assert_eq!(saved.cube.as_deref(), Some(std::path::Path::new("looks/test.cube")));
+        assert_eq!(lumacore::project::Project::load_for_render(&path).unwrap().0.cube.as_deref(), Some(lut.as_path()));
         saved.cube = Some("looks/test.cube".into());
         saved.save(&path).unwrap();
         app.do_undo();
@@ -2035,6 +2036,31 @@
         assert!(app.open_project_file(&path));
         assert!(app.photo().unwrap().cube.is_none());
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn color_profile_survives_autosave_virtual_copy_and_undo_without_the_guide() {
+        let file = std::env::temp_dir().join(format!("lumaisle-saved-color-{}.json", std::process::id()));
+        let mut app = app_with_two_photos();
+        app.autosave_path = Some(file.clone());
+        assert!(app.load_ai_reference_file(&test_photo_path("chart.png")));
+        app.edit_current("仿色", false, |p| { p.params.set_f32("color_match_strength", 60.); });
+        let profile = app.photos[0].params.color_profile.unwrap();
+        app.virtual_copy(0);
+        assert_eq!(app.photo().unwrap().params.color_profile, Some(profile));
+        app.flush_autosave();
+        let saved = crate::autosave::load(&file).unwrap().unwrap();
+        assert_eq!(saved.photos.last().unwrap().params.color_profile, Some(profile));
+        app.clear_ai_reference();
+        assert!(app.photo().unwrap().params.color_profile.is_none());
+        assert_eq!(effective_param(&app.photo().unwrap().params, "color_match_strength"), 0.);
+        app.do_undo();
+        assert_eq!(app.photo().unwrap().params.color_profile, Some(profile));
+        assert!(app.restore_recipe(0, saved.photos[0].clone()));
+        assert!(app.photos[0].reference.is_none());
+        assert_eq!(app.photos[0].params.color_profile, Some(profile));
+        app.shutdown();
+        std::fs::remove_file(file).unwrap();
     }
 
     #[test]
@@ -2169,7 +2195,12 @@
         assert!(texts.iter().any(|s| s.contains("qwen2.5-vl-72b-instruct")));
 
         // Clearing reference with empty prompt disables submit again
+        assert!(app.photos[0].params.color_profile.is_some());
+        let snapshot = app.project_snapshot(&app.photos[0]);
+        assert_eq!(snapshot.params.color_profile, app.photos[0].params.color_profile);
         app.clear_ai_reference();
+        assert!(app.photos[0].reference.is_none());
+        assert!(app.photos[0].params.color_profile.is_none());
         assert!(app.ai_ref_image.is_none());
         assert!(!app.can_submit_ai_request());
         app.shutdown();
@@ -2474,6 +2505,39 @@
         assert_eq!(app.photos[0].params.image_layers.len(), 1);
         app.do_undo();
         assert!(app.photos[0].params.image_layers.is_empty());
+    }
+
+    #[test]
+    fn trial_panel_uses_a_separate_canvas_view_and_discards_without_history() {
+        let mut app = app_with_two_photos();
+        let ctx = egui::Context::default();
+        app.attach_repaint_context(ctx.clone());
+        app.zoom = 2.;
+        app.pan = Vec2::new(20., -12.);
+        queue_ai_edits(&mut app);
+        app.ai_task.as_mut().unwrap().target.preview_first = true;
+        app.ai_poll();
+        let mut out = ctx.run(raw_input_with(0.02, vec![]), |ctx| app.tick(ctx));
+        for i in 2..=4 {
+            out = ctx.run(raw_input_with(i as f64 * 0.02, vec![]), |ctx| app.tick(ctx));
+        }
+        let (mut textures, mut texts) = (Vec::new(), Vec::new());
+        collect_shape_textures_and_texts(&out.shapes, &mut textures, &mut texts);
+        for label in ["滑动对比", "按住看调整前", "应用到照片", "放弃试修"] {
+            assert!(texts.iter().any(|s| s.contains(label)), "missing {label}");
+        }
+        let trial = app.ai_pending.as_mut().unwrap();
+        assert!(trial.thumbs.is_some());
+        assert!((trial.view.zoom - 2.).abs() < 0.01);
+        trial.view.zoom = 3.;
+        trial.view.compare = true;
+        let _ = ctx.run(raw_input_with(0.10, vec![]), |ctx| app.tick(ctx));
+        app.approve_ai(false);
+        assert_eq!(app.zoom, 2.);
+        assert_eq!(app.pan, Vec2::new(20., -12.));
+        assert!(app.photos[0].history.is_empty());
+        assert_eq!(app.photos[0].params, Params::default());
+        app.shutdown();
     }
 
     #[test]

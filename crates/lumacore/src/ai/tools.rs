@@ -156,7 +156,7 @@ pub fn definitions(o: &BatchOptions, review: bool, inventory: bool) -> Value {
     let mut keys = json!({});
     for (group, s) in sliders() {
         if !inventory
-            && ((group == 3 && o.reference.is_none()) || (group == 14 && o.cube.is_none())
+            && ((group == 3 && o.reference.is_none() && o.params.color_profile.is_none()) || (group == 14 && o.cube.is_none())
                 || (crate::lighting::MATCH_KEYS.contains(&s.name) && o.reference.is_none() && o.params.light_profile.is_none())
                 || (s.name == "light_match_regions" && o.params.light_profile.is_some_and(|m| !m.has_regions())))
         {
@@ -286,7 +286,7 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
                 || s.name == "light_match_regions" && p.light_profile.is_some_and(|m|!m.has_regions())) {continue;}
             if previous != group {
                 let condition = match group {
-                    3 if o.reference.is_none() => "（当前未挂载参考图，不可调用）",
+                    3 if o.reference.is_none() && p.color_profile.is_none() => "（当前未挂载参考图，不可调用）",
                     14 if o.cube.is_none() => "（当前未加载 LUT，不可调用）",
                     _ => "",
                 };
