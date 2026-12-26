@@ -1,0 +1,132 @@
+{
+  "version": "1.17.1",
+  "generated": "2026-12-26",
+  "binarySHA256": "c8a1d02f3ceae63511f1a78534c65deaabc320857b7040e4b1161826725b527c",
+  "scope": "Windows x64，CPU，离线回放和本机模型。下列像素差异统计用于检查工程一致性，不代表画质或审美评分。",
+  "build": {
+    "target": "x86_64-pc-windows-gnu",
+    "rust": "1.100.0",
+    "command": "cargo build --locked --release --workspace"
+  },
+  "rust": {
+    "command": "cargo test --locked --release --workspace --no-fail-fast -- --test-threads=4",
+    "core": 393,
+    "desktop": 184,
+    "failed": 0,
+    "extraPassed": [
+      "actual_portrait_blind_vote_skip_and_restore",
+      "noise_inspection_matches_pixels_from_full_export",
+      "packaged_depth_map_can_be_sampled_and_does_not_leak_into_export",
+      "series_offline_meter_and_recheck"
+    ],
+    "extraInputs": "便携包本机模型、两张内置封面合成的双人样本和 14 张内置封面。组照复测通过 14/14。",
+    "notRun": {
+      "subscription::queue::tests::offline_chrome_serial_queue": "需要专用离线 Chromium 及队列任务样本。未连接真实订阅服务。"
+    }
+  },
+  "delivery": {
+    "script": "tools/verify_delivery.py",
+    "command": "lab\\python.exe tools\\verify_delivery.py LumaIsle.exe --gui --strict",
+    "optionalArgs": "--covers <source>/crates/lumaisle/assets/preset-covers",
+    "checksWithCovers": 42,
+    "failed": 0,
+    "sourceProtection": {
+      "sameFileRejected": [
+        "process",
+        "ai",
+        "gui"
+      ],
+      "unchangedBytes": true,
+      "otherCases": [
+        "hard link",
+        "case alias",
+        "reference image",
+        "parameters",
+        "project",
+        "trace",
+        "GUI report",
+        "batch",
+        "duplicate outputs"
+      ]
+    },
+    "export": {
+      "input": [
+        6000,
+        4000
+      ],
+      "processDefault": [
+        6000,
+        4000
+      ],
+      "guiDefault": [
+        6000,
+        4000
+      ],
+      "longEdge6000": [
+        6000,
+        4000
+      ],
+      "workingPx3000": [
+        3000,
+        2000
+      ],
+      "workingPx6000": [
+        6000,
+        4000
+      ],
+      "workingPx6000LongEdge2048": [
+        2048,
+        1365
+      ],
+      "aiProjectFormat": "png"
+    },
+    "colorMatch": {
+      "charts": [
+        "docs/lab/a.png",
+        "docs/lab/b.png"
+      ],
+      "strength": 80,
+      "tone": 85,
+      "color": 85,
+      "changedFromSource": 393216,
+      "changedAfterReopenCLI": 0,
+      "changedAfterReopenGUI": 0,
+      "changedAfterReattachingReference": 0,
+      "referencePathStoredInProfile": false,
+      "missingLegacyMatchRejected": true,
+      "portraitPairs": 14,
+      "portraitStrength": 40,
+      "portraitIdenticalAfterReopen": 14,
+      "portraitIdenticalToUnmatched": 0
+    },
+    "portability": {
+      "changedAfterMove": 0,
+      "changedAfterExplicitSource": 0,
+      "mismatchedNamesakeRejected": true
+    },
+    "thumbnail": {
+      "window": [
+        1475,
+        900
+      ],
+      "changedCanvasPixels": 415032,
+      "changedPixelsAcrossSixCards": 110537
+    },
+    "trial": {
+      "plan": "docs/lab/teal.json",
+      "samplesPerWindow": 6,
+      "maxChannelErrorOutOf255": {
+        "960x640": 0,
+        "1280x720": 1
+      }
+    }
+  },
+  "offlineChecks": {
+    "verify_assistant.py": "两轮本地渲染、模拟返回、离线回放、隐私控制及 12 组无效响应拒绝。",
+    "verify_lab.py": "元数据、目录整理与迁移、HDR、接片、PDF、锐化和原图完整性。",
+    "verify_framepick.py": "交接、只读来源、缺失文件回退。",
+    "verify_portrait.py": "内置封面、自动及三种手动风格，模拟生成结果回填和 PSD 对照。",
+    "verify_landscape.py": "64 套 LUT、自动及七种手动风格、去雾、记录和工程回放。合成雾样本 MAE 50.72 → 30.06。"
+  },
+  "limits": "未验证真实云服务、不同机型的 RAW 画质、真实用户的订阅和 GPU。界面回归使用 GUI 自动导出和截图。"
+}
