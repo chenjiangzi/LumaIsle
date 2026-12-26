@@ -17,6 +17,7 @@ use serde_json::Value;
 pub struct SessionPhoto {
     pub path: PathBuf,
     pub params: Params,
+    pub edit_versions: Vec<lumacore::project::EditVersion>,
     pub raw:lumacore::raw::Settings,
     pub crop: Crop,
     pub liquify: Liquify,
@@ -45,7 +46,7 @@ impl Session {
             "version": 1,
             "photos": self.photos.iter().map(|p| serde_json::json!({
                 "path": p.path.to_string_lossy(),
-                "raw":p.raw, "params": p.params, "crop": p.crop, "liquify": p.liquify,
+                "edit_versions":p.edit_versions, "raw":p.raw, "params": p.params, "crop": p.crop, "liquify": p.liquify,
                 "anchors": p.anchors, "cube_name": p.cube_name,
                 "metadata":p.metadata,"variant":p.variant,"rating": p.rating, "color_tag": p.color_tag,
                 "framepick": p.framepick,
@@ -69,6 +70,7 @@ impl Session {
             photos.push(SessionPhoto {
                 path: PathBuf::from(path),
                 params: field!(item, "params"),
+                edit_versions: field!(item, "edit_versions"),
                 raw:field!(item, "raw"),
                 crop: field!(item, "crop"),
                 liquify: field!(item, "liquify"),
@@ -120,6 +122,7 @@ mod tests {
             photos: vec![SessionPhoto {
                 path: PathBuf::from("C:/photos/a.jpg"),
                 params,
+                edit_versions: Vec::new(),
                 raw:Default::default(),
                 crop: Crop { x: 0.1, y: 0.2, w: 0.7, h: 0.6, rotation: 90, flip_h: true, flip_v: false, ..Crop::FULL },
                 liquify: Liquify::default(),

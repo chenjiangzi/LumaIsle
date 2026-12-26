@@ -311,6 +311,7 @@ pub enum Icon {
     Compare,
     SplitAb,
     Undo,
+    History,
     Redo,
     Reset,
     Link,
@@ -504,6 +505,10 @@ pub fn draw_icon(p: &egui::Painter, c: Pos2, s: f32, icon: Icon, color: Color32)
             p.line_segment([pt(0.0, -0.84), pt(0.0, 0.84)], st);
             p.add(egui::Shape::line(vec![pt(-0.28, -0.18), pt(-0.52, 0.0), pt(-0.28, 0.18)], thin));
             p.add(egui::Shape::line(vec![pt(0.28, -0.18), pt(0.52, 0.0), pt(0.28, 0.18)], thin));
+        }
+        Icon::History => {
+            p.circle_stroke(c, r * 0.77, st);
+            p.add(egui::Shape::line(vec![pt(0.0, -0.49), c, pt(0.36, 0.21)], st));
         }
         Icon::Undo => {
             let arc = [pt(-0.62, -0.16), pt(0.14, -0.16), pt(0.56, 0.06), pt(0.56, 0.44), pt(0.18, 0.62)];

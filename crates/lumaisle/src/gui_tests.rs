@@ -985,7 +985,7 @@
         let mut params = Params::default();
         params.exposure_c = 61.0;
         let session = crate::autosave::Session {
-            photos: vec![crate::autosave::SessionPhoto {
+            photos: vec![crate::autosave::SessionPhoto { edit_versions: Vec::new(),
                 raw:Default::default(),variant:0,metadata:Default::default(),
                 path: app.photos[0].path.clone(),
                 params,
@@ -1045,7 +1045,7 @@
         crate::autosave::save(
             &file,
             &crate::autosave::Session {
-                photos: vec![crate::autosave::SessionPhoto {
+                photos: vec![crate::autosave::SessionPhoto { edit_versions: Vec::new(),
                     raw:Default::default(),variant:0,metadata:Default::default(),
                     path: PathBuf::from("/mnt/c/x.jpg"),
                     params,

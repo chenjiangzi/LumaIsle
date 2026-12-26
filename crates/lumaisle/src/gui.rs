@@ -55,6 +55,7 @@ pub(crate) enum RailTab {
     Cloth,
     Crop,
     Packs,
+    History,
     Repair,
 }
 
@@ -68,6 +69,7 @@ impl RailTab {
             RailTab::Cloth => "衣服美化",
             RailTab::Crop => "裁切工具",
             RailTab::Packs => "扩展包",
+            RailTab::History => "编辑历史",
             RailTab::Repair => "手动修复",
         }
     }
@@ -80,6 +82,7 @@ impl RailTab {
                 "滤镜列表" | "经典 LUT" | "LUT" | "富士胶片" | "柯达胶片" | "电影胶片" => return RailTab::Filters,
                 "裁切" | "裁切工具" => return RailTab::Crop,
                 "扩展包" => return RailTab::Packs,
+                "历史" | "编辑历史" | "history" => return RailTab::History,
                 "修复" | "手动修复" | "智能消除" | "点选路人" | "光影画笔" => return RailTab::Repair,
                 "风光修图" | "本机风光" | "一键祛雾" | "风光" => return RailTab::Color,
                 "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
@@ -100,7 +103,7 @@ impl RailTab {
             RailTab::Portrait | RailTab::Background | RailTab::Cloth | RailTab::Repair => 0,
             RailTab::Color | RailTab::Filters => 1,
             RailTab::Crop => 2,
-            RailTab::Packs => 3,
+            RailTab::Packs | RailTab::History => 3,
         }
     }
 }
@@ -830,7 +833,7 @@ impl Photo {
         self.params.other.remove("color_match_strength");
     }
 
-    fn params_for_save(&self) -> Params {
+    pub(crate) fn params_for_save(&self) -> Params {
         let mut params = self.params.clone();
         if params.color_profile.is_none() {
             params.color_profile = self.reference.as_deref()
@@ -884,6 +887,7 @@ impl Photo {
         photo.framepick=framepick;
         if let Some(doc)=catalog{
             photo.params=doc.params;photo.crop=doc.crop;photo.raw=doc.raw;
+            photo.history.versions = doc.edit_versions;
             photo.variant=doc.variant;photo.rating=doc.rating.min(5);
             photo.color_tag=doc.color_tag.as_deref().and_then(ColorTag::from_key);
             photo.metadata=doc.metadata;
@@ -1216,6 +1220,7 @@ pub(crate) struct App {
     pub(crate) exporter: crate::export::ExportWorker,
     pub(crate) closing_after_auto_export: bool,
     auto_export_result: Arc<OnceLock<Result<(), String>>>,
+    auto_capture_result: Arc<OnceLock<Result<(), String>>>,
     pub(crate) export_hint_dismissed: bool,
     pub(crate) anchor_task: Option<DetectionTask<Anchors>>,
     pub(crate) face_task: Option<(PhotoId, std::sync::mpsc::Receiver<Option<bool>>)>,
@@ -1473,6 +1478,7 @@ impl App {
             exporter: crate::export::ExportWorker::with_update(Some(Arc::clone(&repaint_cb))),
             closing_after_auto_export: false,
             auto_export_result: Arc::default(),
+            auto_capture_result: Arc::default(),
             export_hint_dismissed: false,
             anchor_task: None,
             face_task: None,
@@ -2386,6 +2392,7 @@ impl App {
             version: 1,
             source_sha256: None,
             document_paths: false,
+            edit_versions: photo.history.versions.clone(),
             raw:photo.raw.clone(),
             source: std::path::absolute(&photo.path).unwrap_or_else(|_| photo.path.clone()),
             working_px: self.working_px,
@@ -2534,9 +2541,12 @@ impl App {
             return Err("工程中含有按原图位置保存的分人精修，请打开原工程或用复制参数同步通用设置".into());
         }
         if record {
-            let before = photo.snapshot("载入工程");
+            let mut before = photo.snapshot("载入工程");
+            before.curation = Some((photo.rating, photo.color_tag));
             photo.history.push(before);
         }
+        let same_document = !use_current || photo.path == project.source
+            || (project.source_sha256.is_some() && !project.edit_versions.is_empty() && project.verify_source(&photo.path).is_ok());
         photo.params = project.params;
         // Never combine a loaded edit with the reference from an earlier edit.
         photo.reference = None;
@@ -2545,6 +2555,11 @@ impl App {
             photo.mark_recipe_dirty();
         } else {
             if !use_current && !project.source.as_os_str().is_empty(){photo.variant=project.variant;}
+            if same_document {
+                photo.history.versions = std::mem::take(&mut project.edit_versions);
+                photo.history.pending_delete = None;
+                photo.history.version_name.clear();
+            }
             if photo.is_raw {photo.raw=project.raw;}
             photo.crop = photo.crop_for_source(project.crop);
             photo.liquify = project.liquify;
@@ -2595,7 +2610,7 @@ impl App {
         Ok(())
     }
 
-    fn cube_label(&self, path: Option<&Path>) -> String {
+    pub(crate) fn cube_label(&self, path: Option<&Path>) -> String {
         let Some(path) = path else { return String::new() };
         self.catalog.luts.iter().find(|l| l.path == path)
             .map(|l| l.name.clone())
@@ -3406,9 +3421,11 @@ impl App {
 
     fn step_history(&mut self, redo: bool) {
         let Some(photo) = self.photos.get_mut(self.current) else { return };
-        let mut current = photo.snapshot("当前状态");
+        let pos = photo.history.len();
+        let step = if redo { pos+1 } else { pos.saturating_sub(1) };
+        let mut current = photo.snapshot("");
         current.curation=Some((photo.rating,photo.color_tag));
-        let target = if redo { photo.history.redo(current) } else { photo.history.undo(current) };
+        let target = photo.history.seek(step,current);
         match target {
             Some(snap) => {
                 photo.apply_snapshot(snap);
@@ -3613,7 +3630,7 @@ impl App {
         for p in &self.photos {
             if let Some(i) = pending.get_mut(&(p.path.as_path(),p.variant)).and_then(VecDeque::pop_front) {
                 matched[i] = true;
-                if !p.history.can_undo() && !p.history.can_redo() && !p.is_edited() && p.rating == 0 && p.color_tag.is_none() {
+                if !p.history.can_undo() && !p.history.can_redo() && p.history.versions.is_empty() && !p.is_edited() && p.rating == 0 && p.color_tag.is_none() {
                     let mut pending_entry=offered[i].clone();
                     if p.framepick.is_some(){pending_entry.framepick=p.framepick.clone();}
                     session.photos.push(pending_entry);
@@ -3624,6 +3641,7 @@ impl App {
                 path: p.path.clone(),
                 raw:p.raw.clone(),
                 params: p.params_for_save(),
+                edit_versions: p.history.versions.clone(),
                 crop: p.crop,
                 liquify: p.liquify.clone(),
                 anchors: p.anchors,
@@ -3687,10 +3705,13 @@ impl App {
         };
         let label = self.cube_label(path.as_deref());
         let photo = &mut self.photos[idx];
-        let before = photo.snapshot("恢复暂存");
+        let mut before = photo.snapshot("恢复暂存");
+        before.curation = Some((photo.rating, photo.color_tag));
         photo.history.push(before);
         if photo.is_raw {photo.raw=saved.raw;}
         photo.params = saved.params;
+        photo.history.versions = saved.edit_versions;
+        photo.history.pending_delete = None;
         photo.reference = None;
         photo.reference_name.clear();
         photo.crop = photo.crop_for_source(saved.crop);
@@ -3752,6 +3773,13 @@ impl App {
             p.succeeded, p.failed, p.total
         ));
         self.closing_after_auto_export = false;
+        self.auto_export = None;
+        if self.auto_screenshot.is_some() {
+            // The export can finish before the first visible preview frame.
+            // Resume the preview worker and wait for the framebuffer as well.
+            ctx.request_repaint();
+            return;
+        }
         self.closing = true;
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
@@ -5916,6 +5944,9 @@ impl App {
         if text_focused {
             return;
         }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::H)) {
+            self.set_rail_tab(RailTab::History);
+        }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::O)) {
             self.open_dialog();
         }
@@ -6354,8 +6385,11 @@ impl App {
                         (Icon::Cloth, "衣服", "衣服美化（祛瑕疵 / 平滑 / 质感 / 去褶皱）", RailTab::Cloth),
                         (Icon::Repair, "修复", "污点修复 (J) / 取样修补 (Shift+J) / 仿制图章 (S) / 智能消除", RailTab::Repair),
                         (Icon::Crop, "裁切", "裁切工具（比例 / 证件照尺寸 / 自定义 / 旋转翻转）", RailTab::Crop),
+                        (Icon::History, "历史", "编辑历史和命名版本（Ctrl+H）", RailTab::History),
                         (Icon::Packs, "扩展", "扩展包与导出设置", RailTab::Packs),
                     ];
+                    let gap = ((ui.available_height() - 11.0 * 44.0) / 11.0).clamp(0.0, theme::GAP);
+                    ui.spacing_mut().item_spacing.y = gap;
                     for &(icon, short, hint, tab) in RAIL_ITEMS {
                         if widgets::rail_icon_button(ui, icon, short, hint, self.rail_tab == tab).clicked() {
                             self.set_rail_tab(tab);
@@ -6364,9 +6398,9 @@ impl App {
 
                     // Leave room for every visible shortcut, including on small windows.
                     let avail = ui.available_height();
-                    let show_ai=avail>=3.*(44.+theme::GAP);
+                    let show_ai=avail>=3.*(44.+gap);
                     let buttons=if show_ai{3.}else{2.};
-                    ui.add_space((avail-buttons*(44.+theme::GAP)).max(0.));
+                    ui.add_space((avail-buttons*(44.+gap)).max(0.));
                     if widgets::rail_icon_button(ui, Icon::FolderOpen, "摄影", "合成 · 打印 · 旁车 · 目录 · 联机", self.lab.open).clicked(){self.lab.open=!self.lab.open;}
                     if show_ai && widgets::rail_icon_button(ui, Icon::AiMagic, "AI", "打开/关闭 AI 指令栏", self.show_ai_controls).clicked() {
                         self.show_ai_controls = !self.show_ai_controls;
@@ -6526,7 +6560,9 @@ impl App {
                     let _ = std::fs::create_dir_all(parent);
                 }
                 let settings = ExportSettings { format: Format::Png, ..Default::default() };
-                match io::encode(&img_f, &settings, None).and_then(|bytes| batch::write_file(&target_path, &bytes)) {
+                let captured = io::encode(&img_f, &settings, None).and_then(|bytes| batch::write_file(&target_path, &bytes));
+                let _ = self.auto_capture_result.set(captured.clone());
+                match captured {
                     Ok(()) => self.note(format!("已保存窗口截图：{} ({w}x{h})", target_path.display())),
                     Err(e) => self.note(format!("窗口截图失败：{e}")),
                 }
@@ -6636,6 +6672,7 @@ pub fn run(args: &GuiArgs, log: &mut dyn FnMut(String)) -> Result<(), String> {
         return Err("无法自动导出，请检查输入图片及参数文件".into());
     }
     let export_result = Arc::clone(&app.auto_export_result);
+    let capture_result = Arc::clone(&app.auto_capture_result);
     app.live = args.report.as_ref().map(|p| p.with_extension("live.txt"));
     app.log_line("准备创建窗口".to_string());
     let win_w = args.window_width.unwrap_or(1440.0).max(900.0);
@@ -6665,6 +6702,9 @@ pub fn run(args: &GuiArgs, log: &mut dyn FnMut(String)) -> Result<(), String> {
         }
     }
     result.map_err(|e| e.to_string())?;
+    if args.quit && args.screenshot.is_some() {
+        capture_result.get().cloned().unwrap_or_else(|| Err("窗口截图尚未完成，窗口已关闭".into()))?;
+    }
     if args.quit && args.export.is_some() {
         return export_result.get().cloned().unwrap_or_else(|| Err("自动导出尚未完成，窗口已关闭".into()));
     }

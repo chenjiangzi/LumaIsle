@@ -460,6 +460,9 @@ struct Common {
     /// 工程文件（JSON）
     #[arg(long)]
     project: Option<PathBuf>,
+    /// 从工程中调出命名版本，保留导出设置和原工程
+    #[arg(long, requires = "project")]
+    edit_version: Option<String>,
     /// 输出格式 jpg / png / tiff / psd；单张处理不写时按输出文件的扩展名，批量处理不写时为 jpg
     #[arg(long)]
     format: Option<String>,
@@ -913,6 +916,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         (Some(file), _) | (_, Some(file)) => Project::load_for_render(file)?.0,
         (None, None) => Project::default(),
     };
+    if let Some(name) = common.edit_version.as_deref() { project.select_version(name)?; }
     common.development.apply(&mut project.raw)?;
     let catalog = lumacore::pack::load();
     if let Some(name) = &common.preset {
@@ -1857,6 +1861,7 @@ fn ai_cmd(a: AiArgs) -> Result<String, String> {
         let mut doc=if let Some(src)=a.common.project.as_ref().or(a.common.params.as_ref()) {
             Project::load_for_render(src)?.0
         }else{Project::default()};
+        if let Some(name) = a.common.edit_version.as_deref() { doc.select_version(name)?; }
         if let Some(src)=&a.input {doc.source=std::path::absolute(src).map_err(|e|e.to_string())?;}
         if let Some(name)=&a.common.lut {
             let lut=catalog.lut(name).map(|l|l.path.clone()).unwrap_or_else(||PathBuf::from(name));
@@ -1923,9 +1928,10 @@ fn finish(result: Result<String, String>) -> ExitCode {
 fn launch(args: &GuiArgs) -> ExitCode {
     let project = args.params.as_deref().and_then(|p| Project::load_for_render(p).ok());
     let source = project.as_ref().map(|(p, _)| p.source.as_path());
+    let live = args.report.as_ref().map(|p| p.with_extension("live.txt"));
     if let Err(reason) = check_outputs(&[args.open.as_deref(), args.params.as_deref(), source,
         args.review_plan.as_deref(), args.import_manifest.as_deref(), args.edit_task.as_deref()],
-        &[args.export.as_deref(), args.screenshot.as_deref(), args.report.as_deref()]) {
+        &[args.export.as_deref(), args.screenshot.as_deref(), args.report.as_deref(), live.as_deref()]) {
         return finish(Err(reason));
     }
     let mut lines: Vec<String> = Vec::new();

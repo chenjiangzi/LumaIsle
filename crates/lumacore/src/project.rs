@@ -17,6 +17,35 @@ pub const WORKING_PX_CHOICES: [u32; 3] = [2000, 3000, 4000];
 /// The longest possible edge of a source admitted by the 60 MP render limit.
 pub const ORIGINAL_SIZE: u32 = 60_000_000;
 
+/// Named versions save the rendering recipe only. Ratings and asset identity
+/// belong to the photo, not to a particular grade.
+pub const MAX_VERSIONS: usize = 12;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EditVersion {
+    pub name: String,
+    pub params: Params,
+    pub raw: crate::raw::Settings,
+    pub crop: Crop,
+    pub liquify: Liquify,
+    pub anchors: Option<Anchors>,
+    pub cube: Option<PathBuf>,
+}
+
+impl EditVersion {
+    pub fn assets_mut(&mut self) -> Vec<&mut PathBuf> {
+        let mut paths = Vec::new();
+        if let Some(p) = self.cube.as_mut().filter(|p| !crate::cube::classic::is_reference(p)) {
+            paths.push(p);
+        }
+        paths.extend(self.raw.dcp.iter_mut());
+        paths.extend(self.params.image_layers.iter_mut().map(|l| &mut l.path));
+        paths.extend(self.params.local_layers.iter_mut().filter_map(|l| l.backdrop.as_mut()));
+        paths.retain(|p| !p.as_os_str().is_empty());
+        paths
+    }
+}
+
 fn zero_variant(v:&u32)->bool{*v==0}
 
 fn is_zero_u8(v: &u8) -> bool {
@@ -27,6 +56,8 @@ fn is_zero_u8(v: &u8) -> bool {
 #[serde(default)]
 pub struct Project {
     pub version: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub edit_versions: Vec<EditVersion>,
     /// The photo, as it was opened
     pub source: PathBuf,
     /// Written only on explicit project saves. Never copy the actual source into JSON.
@@ -74,7 +105,7 @@ pub struct PackRef {
 
 impl Default for Project {
     fn default() -> Self {
-        Self { version: 1, raw:Default::default(), source: PathBuf::new(), source_sha256: None, document_paths: false, working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None, variant:0,metadata:Default::default() }
+        Self { version: 1, edit_versions: Vec::new(), raw:Default::default(), source: PathBuf::new(), source_sha256: None, document_paths: false, working_px: DEFAULT_WORKING_PX, crop: Crop::default(), params: Params::default(), liquify: Liquify::default(), anchors: None, cube: None, packs: Vec::new(), export: ExportSettings::default(), rating: 0, color_tag: None, framepick: None, variant:0,metadata:Default::default() }
     }
 }
 
@@ -99,7 +130,10 @@ impl Project {
         let structured = ["crop","liquify","anchors","export","raw"].iter()
             .any(|k|value.get(k).is_some_and(serde_json::Value::is_object));
         if value.get("params").is_some() || structured {
-            let project = serde_json::from_value(value).map_err(|e| format!("无法读取工程文件：{e}"))?;
+            let project: Project = serde_json::from_value(value).map_err(|e| format!("无法读取工程文件：{e}"))?;
+            if project.edit_versions.len() > MAX_VERSIONS {
+                return Err(format!("单张工程最多保留 {MAX_VERSIONS} 个命名版本"));
+            }
             Ok((project, false))
         } else {
             let params: Params = serde_json::from_value(value).map_err(|e| format!("无法读取参数表：{e}"))?;
@@ -110,6 +144,10 @@ impl Project {
     /// Paths shared by portability, missing-file diagnostics and manual relinking.
     /// An embedded LUT identifier is a logical name and must never be resolved on disk.
     pub fn asset_paths_mut(&mut self) -> Vec<(&'static str, &mut PathBuf)> {
+        self.asset_paths(false)
+    }
+
+    fn asset_paths(&mut self, include_versions: bool) -> Vec<(&'static str, &mut PathBuf)> {
         let mut assets = vec![("原图", &mut self.source)];
         if let Some(path) = self.cube.as_mut().filter(|p| !crate::cube::classic::is_reference(p)) {
             assets.push(("滤镜", path));
@@ -122,8 +160,35 @@ impl Project {
         for layer in &mut self.params.local_layers {
             if let Some(path) = &mut layer.backdrop { assets.push(("背景", path)); }
         }
+        if include_versions {
+            for version in &mut self.edit_versions {
+                assets.extend(version.assets_mut().into_iter().map(|p| ("历史版本", p)));
+            }
+        }
         assets.retain(|(_, p)| !p.as_os_str().is_empty());
         assets
+    }
+
+    // Resolve archived recipes relative to the document, but only ask for their
+    // missing dependencies when the user actually restores a named version.
+    fn all_assets_mut(&mut self) -> Vec<(&'static str, &mut PathBuf)> {
+        self.asset_paths(true)
+    }
+
+    pub fn select_version(&mut self, name: &str) -> Result<(), String> {
+        let mut iter = self.edit_versions.iter().filter(|v| v.name == name);
+        let mut version = iter.next().ok_or_else(|| format!("找不到命名版本「{name}」"))?.clone();
+        if iter.next().is_some() { return Err("工程包含重名版本，请明确指定唯一版本名".into()); }
+        for asset in version.assets_mut() {
+            if !asset.is_file() { return Err(format!("版本素材缺失 · {}", asset.display())); }
+        }
+        self.params = version.params;
+        self.raw = version.raw;
+        self.crop = version.crop;
+        self.liquify = version.liquify;
+        self.anchors = version.anchors;
+        self.cube = version.cube;
+        Ok(())
     }
 
     pub fn source_digest(path: &Path) -> Result<String, String> {
@@ -150,7 +215,7 @@ impl Project {
         let absolute = std::path::absolute(path).map_err(|e| e.to_string())?;
         if let Some(root) = absolute.parent() {
             let strict = project.document_paths;
-            for (_, asset) in project.asset_paths_mut() {
+            for (_, asset) in project.all_assets_mut() {
                 if asset.is_relative() {
                     let local = root.join(&*asset);
                     *asset = if strict || local.is_file() || !asset.is_file() {
@@ -169,7 +234,7 @@ impl Project {
         let root = absolute.parent().ok_or("工程路径缺少目录")?;
         let mut disk = self.clone();
         let mut relative = false;
-        for (_, asset) in disk.asset_paths_mut() {
+        for (_, asset) in disk.all_assets_mut() {
             let full = if asset.is_relative() && (root.join(&*asset).is_file() || !asset.is_file()) {
                 root.join(&*asset)
             } else {
@@ -344,6 +409,10 @@ mod tests {
         let mut project = Project::new(&photo);
         project.cube = Some(lut.clone());
         project.raw.dcp = Some(dcp.clone());
+        project.edit_versions.push(EditVersion {
+            name: "校色前".into(), params:Params::default(), raw:project.raw.clone(),
+            crop:Crop::FULL, liquify:Liquify::default(), anchors:None, cube:Some(lut.clone()),
+        });
         assert!(project.save(&photo).is_err());
         assert!(project.save(&lut).is_err());
         project.save(&original.join("edit.json")).unwrap();
@@ -354,11 +423,14 @@ mod tests {
         let disk = Project::load(&path).unwrap();
         assert_eq!(disk.source, Path::new("原图.jpg"));
         assert!(disk.document_paths);
+        assert_eq!(disk.edit_versions[0].cube.as_deref(), Some(Path::new("assets/test.cube")));
         let (loaded, bare) = Project::load_for_render(&path).unwrap();
         assert!(!bare);
         assert_eq!(loaded.source, moved.join("原图.jpg"));
         assert_eq!(loaded.cube, Some(moved.join("assets/test.cube")));
         assert_eq!(loaded.raw.dcp, Some(moved.join("assets/camera.dcp")));
+        assert_eq!(loaded.edit_versions[0].cube, loaded.cube);
+        assert_eq!(loaded.edit_versions[0].raw.dcp, loaded.raw.dcp);
         loaded.verify_source(&loaded.source).unwrap();
         fs::write(&loaded.source, b"namesake").unwrap();
         assert!(loaded.verify_source(&loaded.source).is_err());

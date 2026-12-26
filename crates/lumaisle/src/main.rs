@@ -12,6 +12,7 @@ mod gui;
 mod gallery;
 mod histogram;
 mod history;
+mod history_panel;
 mod loader;
 mod motion;
 mod panel;

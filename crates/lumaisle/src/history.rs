@@ -67,6 +67,10 @@ pub struct EditHistory {
     redo: Vec<EditSnapshot>,
     /// State captured when a slider drag started; pushed only when the drag really changed it.
     pending: Option<EditSnapshot>,
+    dropped: usize,
+    pub(crate) versions: Vec<lumacore::project::EditVersion>,
+    pub(crate) version_name: String,
+    pub(crate) pending_delete: Option<usize>,
 }
 
 impl EditHistory {
@@ -74,7 +78,6 @@ impl EditHistory {
         EditHistory::default()
     }
 
-    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.undo.len()
     }
@@ -103,6 +106,7 @@ impl EditHistory {
     #[cfg(test)]
     pub fn clear(&mut self) {
         self.undo.clear();
+        self.dropped = 0;
         self.redo.clear();
         self.pending = None;
     }
@@ -114,6 +118,7 @@ impl EditHistory {
         self.undo.push(snapshot);
         while self.undo.len() > MAX_HISTORY {
             self.undo.remove(0);
+            self.dropped += 1;
         }
     }
 
@@ -137,8 +142,34 @@ impl EditHistory {
         self.undo.push(start);
         while self.undo.len() > MAX_HISTORY {
             self.undo.remove(0);
+            self.dropped += 1;
         }
         true
+    }
+
+    pub fn timeline(&self) -> Vec<(usize, &str)> {
+        let first = if self.dropped == 0 { "打开时的状态" } else { "最早保留的状态" };
+        std::iter::once(first)
+            .chain(self.undo.iter().chain(self.redo.iter().rev()).map(|entry| entry.label.as_str()))
+            .enumerate().collect()
+    }
+
+    /// Move whole snapshots, including recipe-only versus curation-aware steps.
+    /// Apply only the final state to the preview, preserving the redo branch.
+    pub fn seek(&mut self, target: usize, mut live: EditSnapshot) -> Option<EditSnapshot> {
+        if target > self.undo.len() + self.redo.len() || target == self.undo.len() {
+            return None;
+        }
+        let mut curation = live.curation;
+        while self.undo.len() != target {
+            let backwards = target < self.undo.len();
+            let label = if backwards { self.undo_label()? } else { self.redo_label()? };
+            live.label = label.to_owned();
+            live = if backwards { self.undo(live)? } else { self.redo(live)? };
+            curation = live.curation.or(curation);
+            live.curation = curation;
+        }
+        Some(live)
     }
 
     /// Steps back. `current` is the live state, which becomes the redo target.
