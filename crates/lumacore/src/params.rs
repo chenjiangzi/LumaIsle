@@ -37,6 +37,8 @@ macro_rules! define_params {
             pub light_profile: Option<crate::lighting::LightProfile>,
             #[serde(skip_serializing_if = "Option::is_none")]
             pub color_profile: Option<crate::color_match::Profile>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            pub smart_grade: Option<crate::looks::Grade>,
             /// Parameters of groups 1 to 13, kept as they are.
             #[serde(flatten)]
             pub other: BTreeMap<String, Value>,
@@ -52,12 +54,13 @@ macro_rules! define_params {
                     image_layers: Vec::new(),
                     light_profile: None,
                     color_profile: None,
+                    smart_grade: None,
                     other: BTreeMap::new(),
                 }
             }
 
             fn is_non_numeric_wire_name(name: &str) -> bool {
-                matches!(name, "local_layers" | "image_layers" | "light_profile" | "color_profile" | $( stringify!($sf) )|*)
+                matches!(name, "local_layers" | "image_layers" | "light_profile" | "color_profile" | "smart_grade" | $( stringify!($sf) )|*)
             }
 
             /// Reads one numeric parameter by its wire name, without going through the JSON map.
@@ -257,6 +260,7 @@ impl Params {
         map.remove("local_layers");
         map.remove("light_profile");
         map.remove("color_profile");
+        map.remove("smart_grade");
         map.remove("image_layers");
         map.remove("detail_texture");
         map.remove("detail_moire");
@@ -539,7 +543,7 @@ impl Params {
         self.diff_typed_fields(prev, processed_only, &mut bump);
         if self.color_profile != prev.color_profile { bump(3); }
         if self.light_profile != prev.light_profile { bump(20); }
-        if self.local_layers != prev.local_layers || self.image_layers != prev.image_layers {
+        if self.local_layers != prev.local_layers || self.image_layers != prev.image_layers || self.smart_grade != prev.smart_grade {
             bump(crate::groups::LOCAL_ADJUSTMENTS);
         }
         min_group

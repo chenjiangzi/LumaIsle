@@ -56,6 +56,7 @@ pub(crate) enum RailTab {
     Crop,
     Packs,
     History,
+    Looks,
     Repair,
 }
 
@@ -70,6 +71,7 @@ impl RailTab {
             RailTab::Crop => "裁切工具",
             RailTab::Packs => "扩展包",
             RailTab::History => "编辑历史",
+            RailTab::Looks => "智能候选",
             RailTab::Repair => "手动修复",
         }
     }
@@ -83,6 +85,7 @@ impl RailTab {
                 "裁切" | "裁切工具" => return RailTab::Crop,
                 "扩展包" => return RailTab::Packs,
                 "历史" | "编辑历史" | "history" => return RailTab::History,
+                "智能候选" | "智能调色" | "looks" => return RailTab::Looks,
                 "修复" | "手动修复" | "智能消除" | "点选路人" | "光影画笔" => return RailTab::Repair,
                 "风光修图" | "本机风光" | "一键祛雾" | "风光" => return RailTab::Color,
                 "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
@@ -101,7 +104,7 @@ impl RailTab {
     fn legacy_panel_tab(self) -> usize {
         match self {
             RailTab::Portrait | RailTab::Background | RailTab::Cloth | RailTab::Repair => 0,
-            RailTab::Color | RailTab::Filters => 1,
+            RailTab::Color | RailTab::Filters | RailTab::Looks => 1,
             RailTab::Crop => 2,
             RailTab::Packs | RailTab::History => 3,
         }
@@ -1123,7 +1126,7 @@ pub(crate) struct App {
     pub(crate) auto_export: Option<PathBuf>,
     pub(crate) auto_screenshot: Option<PathBuf>,
     pub(crate) screenshot_requested: bool,
-    pub(crate) screenshot_wait_frames: u8,
+    pub(crate) screenshot_wait_frames: u16,
     pub(crate) quit_after_export: bool,
     pub(crate) closing: bool,
     pub(crate) started: bool,
@@ -1277,6 +1280,7 @@ pub(crate) struct App {
     pub(crate) blind_portrait:bool,
     pub(crate) portrait_auto:bool,
     pub(crate) omitted_faces:Vec<[f32;4]>,
+    pub(crate) looks: crate::look_desk::LookDesk,
     pub(crate) taste:lumacore::ai::guided::portrait::Preferences,
     taste_path:Option<PathBuf>,
     pub(crate) taste_enabled:bool,
@@ -1530,6 +1534,7 @@ impl App {
             ai_review: false,
             portrait_recipe:Default::default(),
             blind_portrait:args.panel.as_deref()==Some("人像盲选"),
+            looks: Default::default(),
             portrait_auto:true,omitted_faces:Vec::new(),taste:Default::default(),taste_enabled:true,
             landscape_style:lumacore::ai::guided::landscape::Style::Auto, landscape_amount:65,
             scenic_panel:matches!(args.panel.as_deref(),Some("风光"|"风光修图"|"本机风光"|"一键祛雾")),
@@ -1643,6 +1648,8 @@ impl App {
         self.lens_focus_photo=None;
         self.moving_layer=None;
         let was_crop = self.rail_tab == RailTab::Crop;
+        if self.rail_tab == RailTab::Looks { self.looks.clear(); }
+        if next == RailTab::Looks && self.ai_pending.is_none() { self.show_ai_controls=false; self.clear_hover_preview(); }
         self.repair.reset_sample();
         self.repair.active = next == RailTab::Repair;
         if self.repair.active {
@@ -1772,6 +1779,11 @@ impl App {
                         "对比 AI 修图前（松开恢复）".to_string(),
                     ));
                 }
+            }
+        }
+        if self.rail_tab==RailTab::Looks && self.ai_pending.is_none() {
+            if let Some((id,params,name))=self.looks.preview(photo.current_spec(self.working_px)) {
+                return Some((id,params,photo.cube.clone(),format!("智能候选 · {name} · 尚未应用")));
             }
         }
         if let Some(hp) = &self.hover_preview {
@@ -6117,6 +6129,7 @@ impl App {
         }
         self.preview_poll(ctx);
         self.preset_thumbs_poll(ctx);
+        self.poll_looks(ctx);
         self.ai_poll();
         self.ai_models_poll();
 
@@ -6380,6 +6393,7 @@ impl App {
                     const RAIL_ITEMS: &[(Icon, &str, &str, RailTab)] = &[
                         (Icon::Color, "色彩", "色彩调整（直方图 / 基础 / 曲线 / HSL / 颜色分级 / 细节 / 效果 / 校准）", RailTab::Color),
                         (Icon::Filter, "滤镜", "滤镜列表（3D LUT）", RailTab::Filters),
+                        (Icon::AiMagic, "候选", "智能候选、个人偏好与局部锁定", RailTab::Looks),
                         (Icon::Portrait, "人像", "人像处理（祛瑕疵 / 皮肤 / 五官 / 美型 / 眼神 / 妆容 / 头发）", RailTab::Portrait),
                         (Icon::Background, "背景", "背景编辑（证件照换底色 / 祛除背景瑕疵）", RailTab::Background),
                         (Icon::Cloth, "衣服", "衣服美化（祛瑕疵 / 平滑 / 质感 / 去褶皱）", RailTab::Cloth),
@@ -6388,7 +6402,8 @@ impl App {
                         (Icon::History, "历史", "编辑历史和命名版本（Ctrl+H）", RailTab::History),
                         (Icon::Packs, "扩展", "扩展包与导出设置", RailTab::Packs),
                     ];
-                    let gap = ((ui.available_height() - 11.0 * 44.0) / 11.0).clamp(0.0, theme::GAP);
+                    let slots = (RAIL_ITEMS.len() + 2) as f32;
+                    let gap = ((ui.available_height() - slots * 44.0) / slots).clamp(0.0, theme::GAP);
                     ui.spacing_mut().item_spacing.y = gap;
                     for &(icon, short, hint, tab) in RAIL_ITEMS {
                         if widgets::rail_icon_button(ui, icon, short, hint, self.rail_tab == tab).clicked() {
@@ -6576,7 +6591,9 @@ impl App {
                     && !self.subscription.busy() && !self.ai_running() && !self.light_review_busy()
                     && !self.culling.as_ref().is_some_and(|review| review.busy());
                 let thumbs_ready = if trial { self.ai_pending.as_ref().is_none_or(|p| p.thumbs.is_some()) || self.screenshot_wait_frames >= 60 }
-                else if self.rail_tab == RailTab::Portrait
+                else if self.rail_tab == RailTab::Looks && self.photo().is_some() {
+                    self.looks.settled() || self.screenshot_wait_frames >= 600
+                } else if self.rail_tab == RailTab::Portrait
                     && self.show_preset_panel
                     && self.preset_use_live_thumbs
                     && self.photo().is_some()

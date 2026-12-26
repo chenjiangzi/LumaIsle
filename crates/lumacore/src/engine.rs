@@ -743,16 +743,30 @@ pub(crate) fn process_cow<'a>(
             });
         }
     }
-    crate::local::apply_cow(&mut cur, &params.local_layers, assets.bg_model.as_deref().map(|p| p.as_path()), &mut None)?;
+    let model = assets.bg_model.as_deref().map(|p| p.as_path());
+    let (grade, protected) = grade_and_lock(&cur, params, model)?;
+    crate::local::apply_cow(&mut cur, &params.local_layers, model, &mut None)?;
     crate::layers::apply(&mut cur,&params.image_layers)?;
+    crate::looks::finish(&mut cur, grade, protected.as_deref())?;
     Ok(cur)
+}
+
+fn grade_and_lock<'a>(img:&ImageF,p:&'a Params,model:Option<&std::path::Path>)
+    ->Result<(Option<&'a crate::looks::Grade>,Option<Vec<u8>>),String>
+{
+    let Some(grade)=p.smart_grade.as_ref().filter(|g|g.strength>0) else{return Ok((None,None))};
+    if p.local_layers.iter().any(|l|l.preview_mask || l.preview_depth){return Ok((None,None))}
+    grade.validate()?;
+    Ok((Some(grade),crate::looks::protection(img,&p.local_layers,model)?))
 }
 
 fn composite(img:&ImageF,p:&Params,model:Option<&std::path::Path>,person:&mut Option<Vec<f32>>)->Result<Option<ImageF>,String> {
     use std::borrow::Cow;
+    let (grade, protected) = grade_and_lock(img, p, model)?;
     let local=crate::local::apply(img,&p.local_layers,model,person)?;
     let mut out=local.map(Cow::Owned).unwrap_or(Cow::Borrowed(img));
     crate::layers::apply(&mut out,&p.image_layers)?;
+    crate::looks::finish(&mut out, grade, protected.as_deref())?;
     Ok(match out {Cow::Owned(image)=>Some(image),Cow::Borrowed(_)=>None})
 }
 

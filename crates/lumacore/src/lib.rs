@@ -44,6 +44,7 @@ pub mod layers;
 mod psd;
 pub mod psd_import;
 pub mod local;
+pub mod looks;
 pub mod makeup;
 pub mod params;
 pub mod pose;

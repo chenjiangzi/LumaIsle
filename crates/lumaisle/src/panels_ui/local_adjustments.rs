@@ -282,7 +282,7 @@ impl App {
                 .selected_text(format!("{} · {}", index + 1, label(&next)))
                 .show_ui(ui, |ui| {
                     for (i, layer) in layers.iter().enumerate() {
-                        let suffix = if layer.folder_hidden{"（组隐藏）"}else if layer.enabled { "" } else { "（关）" };
+                        let suffix = if layer.style_lock{"（锁定）"}else if layer.folder_hidden{"（组隐藏）"}else if layer.enabled { "" } else { "（关）" };
                         ui.selectable_value(&mut index, i, format!("{} · {}{suffix}", i + 1, label(layer)));
                     }
                 });
@@ -302,6 +302,8 @@ impl App {
             return;
         }
         ui.ctx().data_mut(|d| d.insert_temp(selection, index));
+        ui.checkbox(&mut next.style_lock,"锁定选区 · 保护智能调色")
+            .on_hover_text("智能候选会保留这个区域的原有效果，修图助手不能改写该选区。手动编辑和全图滑杆仍有效。");
         self.mask_statistics(ui,index);
         let mut duplicate=false;
         ui.horizontal(|ui|{

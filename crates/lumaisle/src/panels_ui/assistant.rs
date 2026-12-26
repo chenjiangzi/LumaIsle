@@ -46,6 +46,10 @@ impl App {
                 );
             });
         } else {
+            if ui.add_enabled(has_photo && !busy && self.ai_pending.is_none(),egui::Button::new("比较六种智能调色 · 本机学习偏好")).clicked(){
+                self.set_rail_tab(crate::gui::RailTab::Looks);
+                self.show_ai_controls=false;
+            }
             let mut tab = usize::from(self.scenic_panel);
             ui.add_enabled_ui(!busy, |ui| {
                 if widgets::segmented_tabs(ui, &["人像修图", "风光修图"], &mut tab) {

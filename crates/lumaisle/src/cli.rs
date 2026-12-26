@@ -38,6 +38,8 @@ enum Command {
     Gui(GuiArgs),
     /// 处理一张图片并导出
     Process(ProcessArgs),
+    /// 离线测光、比较六种智能调色，按需输出成片、工程或记录偏好
+    Looks(crate::look_desk::LookArgs),
     /// 用同一组参数处理整个文件夹
     Batch(BatchArgs),
     /// 准备订阅修图工作目录，仅在本地生成底稿、提示词和可发送的 PNG
@@ -1058,7 +1060,7 @@ fn bind_lens(crop: &mut Crop, path: &std::path::Path) {
 }
 
 /// Preflight all destinations before any AI call, sidecar write or GUI capture.
-fn check_outputs(inputs: &[Option<&Path>], outputs: &[Option<&Path>]) -> Result<(), String> {
+pub(crate) fn check_outputs(inputs: &[Option<&Path>], outputs: &[Option<&Path>]) -> Result<(), String> {
     for (i, dst) in outputs.iter().enumerate() {
         let Some(dst) = dst else { continue };
         for src in inputs.iter().flatten() {
@@ -2004,6 +2006,7 @@ pub fn run() -> ExitCode {
             return launch(&args);
         }
         Some(Command::Process(args)) => finish(process(args)),
+        Some(Command::Looks(args)) => finish(crate::look_desk::command(args)),
         Some(Command::Batch(args)) => finish(batch_cmd(args)),
         Some(Command::PrepareEdit{common,input,output,selection,preserve_grade,clip,style_image,style_kind,extend,full,prompt}) => finish((|| {
             use lumacore::studio::{exchange,Target};

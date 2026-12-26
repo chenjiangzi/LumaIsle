@@ -343,7 +343,7 @@ pub fn inventory(skill: &Skill, o: &BatchOptions, catalog: &Catalog) -> String {
         .local_layers
         .iter()
         .enumerate()
-        .filter(|(_, l)| l.enabled && l.action == crate::local::Action::Grade)
+        .filter(|(_, l)| l.enabled && !l.style_lock && l.action == crate::local::Action::Grade)
     {
         let _ = write!(
             text,
@@ -613,6 +613,7 @@ fn edit_region(p: &mut Params, a: &Value, existing: usize, locked: usize) -> Res
             .local_layers
             .get_mut(i as usize - 1)
             .ok_or("选区编号无效")?;
+        if l.style_lock { return Err("这个局部选区已锁定，无法由助手更改".into()); }
         if !l.enabled || l.folder_hidden || l.action != crate::local::Action::Grade {
             return Err("不能修改隐藏或非调色选区".into());
         }

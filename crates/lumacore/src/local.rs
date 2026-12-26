@@ -118,6 +118,9 @@ pub struct LocalLayer {
     pub folder:String,
     #[serde(skip_serializing_if="std::ops::Not::not")]
     pub folder_hidden:bool,
+    /// Protect the refined mask from automatic style grades and block AI edits to this layer.
+    #[serde(skip_serializing_if="std::ops::Not::not")]
+    pub style_lock: bool,
     pub shape: Shape,
     #[serde(skip_serializing_if = "Action::is_grade")]
     pub action: Action,
@@ -197,7 +200,7 @@ fn is_centered(v: &f32) -> bool { *v == 50. }
 impl Default for LocalLayer {
     fn default() -> Self {
         Self {
-            name:String::new(),folder:String::new(),folder_hidden:false,preview_depth:false,shape: Shape::Radial, enabled: true, protect_hands:false, jacket:false, fabric:None, invert: false, x: 50.0, y: 50.0,
+            name:String::new(),folder:String::new(),folder_hidden:false,style_lock:false,preview_depth:false,shape: Shape::Radial, enabled: true, protect_hands:false, jacket:false, fabric:None, invert: false, x: 50.0, y: 50.0,
             action: Action::Grade, backdrop: None, zoom: 100., offset_x: 50., offset_y: 50.,
             opacity: 100., hue: 0.,
             radius: 35.0, feather: 65.0, angle: 90.0, exposure: 0.0,

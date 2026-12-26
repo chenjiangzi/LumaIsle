@@ -14,6 +14,7 @@ mod histogram;
 mod history;
 mod history_panel;
 mod loader;
+mod look_desk;
 mod motion;
 mod panel;
 mod panels_ui;

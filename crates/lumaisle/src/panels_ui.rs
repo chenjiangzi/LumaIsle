@@ -359,6 +359,7 @@ impl App {
                     RailTab::Repair => self.repair_panel(ui),
                     RailTab::Crop => self.crop_tab_panel(ui),
                     RailTab::History => self.history_panel(ui),
+                    RailTab::Looks => self.looks_panel(ui),
                     RailTab::Packs => {
                         self.packs_panel(ui);
                         ui.add_space(6.0);
@@ -367,6 +368,10 @@ impl App {
                 }
             });
 
+        if self.rail_tab == RailTab::Looks {
+            self.looks_footer(ui);
+            return;
+        }
         if self.rail_tab == RailTab::History {
             self.history_footer(ui);
             return;
