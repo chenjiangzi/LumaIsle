@@ -1,11 +1,15 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 风光调色、人像精修、RAW 显影和可撤销的 AI 试修</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="release-1.19.0.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="release-1.20.0.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
+
+## 1.20.0 组照一致性与异常片交付
+
+从「任务」打开「组照交付」，或右键照片将它作为标准片。每组可以有不同的标准片。先复测并按原因检查异常片，最后只交付勾选项。 [查看更新说明](https://github.com/chenjiangzi/LumaIsle/blob/v1.20.0/release-1.20.0.md)
 
 ## 1.19.0 智能候选与局部锁定
 
@@ -78,7 +82,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.19.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.20.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 

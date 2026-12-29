@@ -1139,6 +1139,8 @@ pub(crate) struct App {
     pub(crate) lab:crate::lab::Workbench,
     pub(crate) sidecar:crate::sidecar::Panel,
     pub(crate) series:Option<crate::series::Review>,
+    pub(crate) delivery:Option<crate::studio_batch::Desk>,
+    pub(crate) delivery_undo:Vec<RenderSpec>,
     pub(crate) repair: crate::repair_ui::RepairTool,
     pub(crate) brush_mode: bool,
     pub(crate) brush_kind: BrushKind,
@@ -1382,6 +1384,7 @@ impl App {
             lab:Default::default(),
             sidecar:Default::default(),
             series:None,
+            delivery:None,delivery_undo:Vec::new(),
             repair: crate::repair_ui::RepairTool::new(rail_tab == RailTab::Repair),
             brush_mode: false,
             brush_kind: BrushKind::Push,
@@ -1598,6 +1601,7 @@ impl App {
             app.crop_before_edit = app.photo().map(|p| p.crop);
         }
         if args.panel.as_deref()==Some("光线复查"){app.start_light_review();}
+        if args.panel.as_deref()==Some("组照交付"){app.open_delivery(app.current,true);}
         if args.panel.as_deref() == Some("智能消除") { app.repair.enable_inpaint(); }
         if let Some(panel @ ("订阅修图"|"ChatGPT"|"Gemini"|"Gemini App"|"Antigravity"|"生成队列"|"同人换装"|"参考库"))=args.panel.as_deref() {
             app.subscription.open_panel(panel);
@@ -3240,7 +3244,7 @@ impl App {
         self.loading = if done < total { (done, total) } else { (0, 0) };
     }
 
-    fn export_settings(&self, format: Format) -> ExportSettings {
+    pub(crate) fn export_settings(&self, format: Format) -> ExportSettings {
         ExportSettings {
             format,
             quality: self.quality,
@@ -4319,6 +4323,7 @@ impl App {
             SyncFramepick(usize),
             VirtualCopy(usize),
             MatchSeries(usize),
+            DeliverSeries(usize),
             SetRating(Vec<usize>, u8),
             SetColor(Vec<usize>, Option<ColorTag>),
             ExportOne(usize),
@@ -4486,6 +4491,9 @@ impl App {
                                 }
                                 if ui.add_enabled(self.photos.len()>1,egui::Button::new("组照匹配 · 以此图为标准…")).clicked(){
                                     ctx_act=Some(CtxAct::MatchSeries(index));ui.close_menu();
+                                }
+                                if ui.button("组照交付 · 复核异常片…").clicked(){
+                                    ctx_act=Some(CtxAct::DeliverSeries(index));ui.close_menu();
                                 }
                                 ui.separator();
                                 if let Some(meta) = framepick {
@@ -4678,6 +4686,7 @@ impl App {
                 CtxAct::SyncFramepick(idx) => self.sync_framepick_group(idx),
                 CtxAct::VirtualCopy(index)=>self.virtual_copy(index),
                 CtxAct::MatchSeries(index)=>self.open_series(index),
+                CtxAct::DeliverSeries(index)=>self.open_delivery(index,false),
                 CtxAct::SetRating(idxs, star) => {
                     for i in idxs {
                         if let Some(p) = self.photos.get_mut(i) {
@@ -6077,6 +6086,10 @@ impl App {
     // -----------------------------------------------------------------------
 
     fn tick(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i|i.viewport().close_requested()) && self.delivery.as_ref().is_some_and(|d|d.writing()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.status="正在写入交付文件，请先停止或等待交付完成".into();
+        }
         if !self.started {
             self.started = true;
             theme::apply_theme(ctx, self.theme_mode);
@@ -6124,7 +6137,7 @@ impl App {
         self.faces_poll();
         self.poll_meter(ctx);
         self.autosave_tick();
-        if !self.lab.open && self.series.is_none() && self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open && self.light_review.is_none() {
+        if !self.lab.open && self.series.is_none() && self.delivery.is_none() && self.culling.is_none() && self.face_sync.is_none() && !self.subscription.open && self.light_review.is_none() {
             self.handle_shortcuts(ctx);
         }
         self.preview_poll(ctx);
@@ -6249,7 +6262,11 @@ impl App {
                             if cl_resp.hovered() { Color32::WHITE } else { pal.text_secondary },
                         );
                         if cl_resp.on_hover_text("关闭窗口").clicked() {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                            if self.delivery.as_ref().is_some_and(|d|d.writing()){
+                                self.status="正在写入交付文件，请先停止或等待交付完成".into();
+                            } else {
+                                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                            }
                         }
 
                         // Maximize / Restore button
@@ -6549,6 +6566,7 @@ impl App {
 
         // Finalize hover preview timer, schedule background preset thumbs & latest preview render
         self.series_window(ctx);
+        self.delivery_window(ctx);
         self.photo_lab(ctx);
         self.update_hover_preview_timer(ctx);
         self.preset_thumbs_schedule();
@@ -6589,7 +6607,8 @@ impl App {
             } else if !self.screenshot_requested {
                 let ready = self.pending_manifests == 0 && self.photo().map_or(true, |p| !p.raw_pending() && p.texture.is_some() && !p.is_render_pending(self.working_px))
                     && !self.subscription.busy() && !self.ai_running() && !self.light_review_busy()
-                    && !self.culling.as_ref().is_some_and(|review| review.busy());
+                    && !self.culling.as_ref().is_some_and(|review| review.busy())
+                    && !self.delivery.as_ref().is_some_and(|review| review.busy());
                 let thumbs_ready = if trial { self.ai_pending.as_ref().is_none_or(|p| p.thumbs.is_some()) || self.screenshot_wait_frames >= 60 }
                 else if self.rail_tab == RailTab::Looks && self.photo().is_some() {
                     self.looks.settled() || self.screenshot_wait_frames >= 600

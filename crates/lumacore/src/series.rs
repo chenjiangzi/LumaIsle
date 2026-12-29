@@ -228,7 +228,7 @@ pub struct Proposal {
     pub measured: Option<Reading>,
 }
 impl Reading {
-    fn skin_distance(&self, target: &Self) -> Option<f32> {
+    pub(crate) fn skin_distance(&self, target: &Self) -> Option<f32> {
         let diff = |[r, g, b]: [f32; 3]| [(r / g).ln(), (b / g).ln(), g.log2() * 0.28];
         let (a, b) = (diff(self.skin?), diff(target.skin?));
         Some(((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt())

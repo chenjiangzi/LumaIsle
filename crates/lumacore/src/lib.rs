@@ -17,6 +17,7 @@ pub mod crop;
 pub mod cube;
 pub mod curves;
 pub mod detail;
+pub mod delivery;
 pub mod effects;
 pub mod engine;
 pub mod face;

@@ -15,6 +15,7 @@ mod history;
 mod history_panel;
 mod loader;
 mod look_desk;
+mod studio_batch;
 mod motion;
 mod panel;
 mod panels_ui;

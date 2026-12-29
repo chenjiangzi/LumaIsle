@@ -3668,6 +3668,7 @@ impl App {
             return;
         }
         let mut open = self.show_task_center;
+        let mut do_delivery=false;
         let mut do_export_one = false;
         let mut do_export_all = false;
         egui::Window::new("任务中心")
@@ -3755,6 +3756,10 @@ impl App {
                     }
                 });
 
+                if ui.add_enabled(self.photo().is_some(),egui::Button::new("组照交付 · 分组匹配与异常复核…")).clicked(){
+                    self.open_delivery(self.current,false);
+                    do_delivery=true;
+                }
                 self.proof_controls(ui);
                 let count = self.batch_options(ui);
                 self.export_dimensions_ui(ui);
@@ -3781,7 +3786,7 @@ impl App {
                     }
                 });
             });
-        self.show_task_center = open;
+        self.show_task_center = open && !do_delivery;
         if do_export_one {
             self.export_dialog();
         }

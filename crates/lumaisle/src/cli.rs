@@ -42,6 +42,8 @@ enum Command {
     Looks(crate::look_desk::LookArgs),
     /// 用同一组参数处理整个文件夹
     Batch(BatchArgs),
+    /// 按每组标准片匹配、筛选异常片，写入可核对的新交付目录
+    Deliver(crate::studio_batch::DeliverArgs),
     /// 准备订阅修图工作目录，仅在本地生成底稿、提示词和可发送的 PNG
     PrepareEdit {
         #[command(flatten)]
@@ -2008,6 +2010,7 @@ pub fn run() -> ExitCode {
         Some(Command::Process(args)) => finish(process(args)),
         Some(Command::Looks(args)) => finish(crate::look_desk::command(args)),
         Some(Command::Batch(args)) => finish(batch_cmd(args)),
+        Some(Command::Deliver(args)) => finish(crate::studio_batch::command(args)),
         Some(Command::PrepareEdit{common,input,output,selection,preserve_grade,clip,style_image,style_kind,extend,full,prompt}) => finish((|| {
             use lumacore::studio::{exchange,Target};
             if common.engine!="rust" {return Err("请使用内置引擎准备订阅任务".into());}
