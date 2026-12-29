@@ -2340,7 +2340,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "lumacore"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "ab_glyph",
  "chrono",
@@ -2357,12 +2357,13 @@ dependencies = [
  "serde_json",
  "sha2",
  "ureq",
+ "windows-sys 0.61.2",
  "xml-rs",
 ]
 
 [[package]]
 name = "lumaisle"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "arboard",
  "base64",

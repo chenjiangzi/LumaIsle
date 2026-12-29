@@ -1,13 +1,13 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 风光调色、人像精修、RAW 显影和可撤销的 AI 试修</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="release-2.1.0.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="release-2.2.0.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
 
-## 2.1.0 屏幕校色、双光源标定与分层交付
+## 2.2.0 批量稳定性、屏幕校色、双光源标定与分层交付
 
 在「色彩 → 专业显影」中，可以用两份实测色卡标定覆盖一段光源色温范围。选好工作空间并应用显影后，点击「输出设为同色域 16 位 PSD」，即可保留裁切后的原片、精修层和图片图层。
 
@@ -15,7 +15,7 @@
 - 分层 PSD 支持 8 位或 16 位 RGB。拆分支持的像素图层后，可以在光屿重新编辑位置、不透明度及混合模式。需要调整原精修滑杆时，请保留光屿工程。
 - 可以让 RGB 降噪单独使用 CPU，其他模型仍可用 DirectML。个人预设在增删后保留分类和来源。预设库读取失败或其他窗口改过文件时，光屿会提示并停止写入。
 
-[更新说明](release-2.1.0.md)　·　[操作与命令行指南](docs/pro-engine.md)　·　[专业显影界面](docs/professional-210.png)　·　[验证记录](docs/regression-210.json)
+[更新说明](release-2.2.0.md)　·　[操作与命令行指南](docs/pro-engine.md)　·　[专业显影界面](docs/professional-210.png)　·　[验证记录](docs/regression-220.json)
 
 ## 2.0.0 宽色域精修与相机标定
 
@@ -102,7 +102,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-2.1.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-2.2.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 

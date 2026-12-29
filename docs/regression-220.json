@@ -1,0 +1,28 @@
+{
+  "version": "2.2.0",
+  "base": "2.1.0",
+  "changes": {
+    "batch_output_planning": {
+      "collision_policy": "Batch output names are planned before rendering. Duplicate names in overwrite mode are rejected. Non-overwrite mode reserves deterministic numbered names.",
+      "path_policy": "Filename templates reject control characters, Windows path separators, drive prefixes, and parent traversal.",
+      "source_safety": "Same-file, hard-link, case-alias, and same-directory overwrite checks remain active."
+    },
+    "memory_aware_batching": {
+      "policy": "When max-in-flight is omitted, Windows available physical memory and sampled source dimensions choose a conservative image lane count. PSD, enhancement, and AI denoise jobs use larger per-image budgets.",
+      "override": "max-in-flight remains an explicit user override.",
+      "scope": "The estimate limits decoded photo lanes. It is not a hard OS memory reservation."
+    }
+  },
+  "validation": {
+    "rust_tests": 616,
+    "collision_cases": 6,
+    "collision_result": "duplicate overwrite rejected, existing files preserved, non-overwrite numbering stable, traversal rejected",
+    "previous_regressions": "landscape, dehaze, assistant tools, delivery, Framepick, wide-gamut PSD, ICC preview and dual-light calibration rechecked",
+    "inputs_unchanged": true
+  },
+  "limitations": [
+    "The lane estimate is conservative and cannot predict memory allocated by third-party codecs or GPU drivers.",
+    "Photoshop desktop and hardware colorimeter workflows remain outside automated acceptance."
+  ],
+  "binarySHA256": "67e8e4e7fc4d18f9995de8a359afa1ea16d54cc4893a3a94b9225d90367a057b"
+}

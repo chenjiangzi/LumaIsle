@@ -10,6 +10,8 @@ use std::{
 };
 
 use serde::Serialize;
+mod capacity;
+mod names;
 
 use crate::{
     crop::Crop,
@@ -67,6 +69,7 @@ impl Default for BatchOptions {
 
 #[derive(Debug, Default, Serialize)]
 pub struct BatchReport {
+    pub image_lanes: usize,
     pub done: Vec<String>,
     /// (file name, reason)
     pub failed: Vec<(String, String)>,
@@ -474,33 +477,41 @@ pub fn run_folder_limited(
     let mut files: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.is_file() && is_image(p)).collect();
     files.sort();
     let total = files.len();
+    let targets=names::plan(&files,dst_dir,options,overwrite);
     if let Err(e) = fs::create_dir_all(dst_dir) {
         return BatchReport { failed: vec![(dst_dir.display().to_string(), format!("无法创建输出文件夹：{e}"))], ..BatchReport::default() };
     }
     // A pattern can map one input to another (e.g. a.jpg -> b.jpg).
     // Check the directory identity even when it was reached through an alias.
     let mut report = BatchReport::default();
-    let done = std::sync::atomic::AtomicUsize::new(0);
+    let done = std::sync::Mutex::new(0usize);
     let threads = if options.jobs == 0 {
         std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).clamp(1, 3)
     } else {
         options.jobs.clamp(1, 32)
     };
+    let lanes=if max_in_flight==0 {capacity::automatic(&files,options,threads)} else {max_in_flight.min(threads)};
+    report.image_lanes=lanes.min(total.max(1));
     use rayon::prelude::*;
     let today = utc_ymd_today();
     let indexed: Vec<(usize, PathBuf)> = files.into_iter().enumerate().collect();
     let run_one = |(idx, src): &(usize, PathBuf)| -> (String, Result<(), String>) {
         let name = src.file_name().and_then(|s| s.to_str()).unwrap_or("?").to_string();
         let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("image");
-        let seq = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let out_stem = match &options.name_pattern {
+        let mut seq=done.lock().unwrap_or_else(|e|e.into_inner());
+        let progress_index=*seq;
+        *seq+=1;
+        let _out_stem = match &options.name_pattern {
             Some(pattern) => pattern
                 .replace("{name}", stem)
                 .replace("{index}", &format!("{:04}", idx + 1))
                 .replace("{date}", &today),
             None => stem.to_string(),
         };
-        let dst = dst_dir.join(format!("{out_stem}.{}", options.export.format.extension()));
+        let dst = match targets[*idx].as_ref() {
+            Ok(path)=>path,
+            Err(e)=>{progress(progress_index,total,&name);return (name,Err(e.clone()));}
+        };
         let mut resolved;
         let options=if options.crop.lumix_mm!=0 || options.crop.lens_db.is_some() {
             resolved=options.clone();
@@ -518,15 +529,15 @@ pub fn run_folder_limited(
                 .and_then(|source| render_owned(source, options))
                 .and_then(|rendered| write_new_output(&dst, &rendered.bytes).map(drop))
         };
-        progress(seq, total, &name);
+        progress(progress_index, total, &name);
         (name, result)
     };
     let results: Vec<(String, Result<(), String>)> = match rayon::ThreadPoolBuilder::new().num_threads(threads).build() {
         Ok(pool) => pool.install(|| {
-            if max_in_flight == 0 || max_in_flight >= threads {
+            if lanes == 0 || lanes >= threads {
                 indexed.par_iter().map(run_one).collect()
             } else {
-                run_lanes(&indexed, max_in_flight, run_one)
+                run_lanes(&indexed, lanes, run_one)
             }
         }),
         Err(_) => indexed.iter().map(run_one).collect(),
