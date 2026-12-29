@@ -90,6 +90,7 @@ impl RenderKey {
 /// `base` is shared via `Arc<ImageF>` so queuing never copies pixel buffers.
 #[derive(Clone)]
 pub struct PreviewRequest {
+    pub working_space: lumacore::io::ColorSpace,
     pub spec: RenderSpec,
     /// Preview-resolution base image (long edge <= PREVIEW_EDGE). Never used for export.
     pub base: Arc<ImageF>,
@@ -125,6 +126,10 @@ pub struct PreviewFrame {
 }
 
 impl PreviewFrame {
+    /// Display conversion must not modify the engine cache used by the next edit.
+    pub fn from_working(img:&ImageF,working:lumacore::io::ColorSpace)->Result<Self,String>{
+        Ok(Self::from_image_f(lumacore::working_rgb::for_display(img,working)?.as_ref()))
+    }
     /// Converts `ImageF` directly into `Color32` pixels using parallel u8 quantization.
     pub fn from_image_f(img: &ImageF) -> Self {
         let rgb = img.to_u8();
@@ -208,6 +213,11 @@ pub struct PreviewMetrics {
     pub stale_dropped: u64,
     pub result_overwritten: u64,
     pub errors: u64,
+    /// Worker time of successful current frames, excluding queueing and screen refresh.
+    pub timed: u64,
+    pub last_us: u64,
+    pub total_us: u64,
+    pub peak_us: u64,
 }
 
 /// Freshness probe shared with the worker renderer.
@@ -341,6 +351,7 @@ impl EngineWorkerState {
         }
 
         let assets = Assets {
+            working_space: req.working_space,
             cube: req.cube.clone(),
             texture_model: self.texture_model.clone(),
             hair_model: self.hair_model.clone(),
@@ -386,7 +397,7 @@ impl EngineWorkerState {
         if probe.is_stale() {
             return Err("预览请求已过期".to_string());
         }
-        let rendered = PreviewFrame::from_image_f(&shown);
+        let rendered = PreviewFrame::from_working(&shown,req.working_space)?;
         if !req.params.local_layers.is_empty() {
             let input = engine.cached(lumacore::groups::LOCAL_ADJUSTMENTS - 1);
             let mut state = probe.shared.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -400,7 +411,7 @@ impl EngineWorkerState {
             // The untouched A/B companion is generated once per source key and cached, so it
             // must always stay at full preview resolution: downsampling it here would leave the
             // A/B comparison permanently blurry.
-            UntouchedUpdate::Frame(PreviewFrame::from_image_f(&cropped))
+            UntouchedUpdate::Frame(PreviewFrame::from_working(&cropped,req.working_space)?)
         };
 
         Ok(PreviewOutput { rendered, untouched })
@@ -490,6 +501,7 @@ impl PreviewWorker {
                         shared: Arc::clone(&worker_shared),
                     };
 
+                    let started=std::time::Instant::now();
                     let outcome_result = match std::panic::catch_unwind(
                         std::panic::AssertUnwindSafe(|| {
                             render_fn(&mut state, job.key, &job.request, &probe)
@@ -503,6 +515,7 @@ impl PreviewWorker {
                         }
                     };
 
+                    let elapsed=started.elapsed().as_micros().min(u64::MAX as u128) as u64;
                     let (should_notify, dropped_old) = {
                         let mut guard = worker_shared
                             .state
@@ -517,6 +530,13 @@ impl PreviewWorker {
                             guard.metrics.stale_dropped += 1;
                             (false, None)
                         } else {
+                            if outcome_result.is_ok() {
+                                let m=&mut guard.metrics;
+                                m.timed+=1;
+                                m.last_us=elapsed;
+                                m.total_us=m.total_us.saturating_add(elapsed);
+                                m.peak_us=m.peak_us.max(elapsed);
+                            }
                             let outcome = PreviewOutcome {
                                 key: job.key,
                                 result: outcome_result,
@@ -798,6 +818,7 @@ mod tests {
         let mut params = Params::default();
         params.exposure_c = exposure;
         PreviewRequest {
+            working_space:Default::default(),
             reference: None,
             interactive_max_edge: None,
             spec: RenderSpec {
@@ -1249,6 +1270,33 @@ mod tests {
         assert!(worker.range_input(RenderSpec { recipe_gen: 99, ..key.spec }).is_none());
         worker.invalidate_for_photo(Some(PhotoId(2)));
         assert!(worker.range_input(key.spec).is_none());
+    }
+
+    #[test]
+    fn wide_preview_ab_is_srgb_without_changing_working_pixels() {
+        let mut worker = PreviewWorker::new_engine(None);
+        let colour = [0.85,0.32,0.19];
+        let base = solid_image(43,17,colour);
+        let working = lumacore::io::ColorSpace::DisplayP3;
+        let display = PreviewFrame::from_working(&base,working).unwrap();
+        assert_ne!(display,PreviewFrame::from_image_f(&base));
+        for (generation,ev) in [(1,0.),(2,-40.)] {
+            let mut req = req_for(19,1,1,generation,base.clone(),Crop::FULL,ev,true);
+            req.working_space=working;
+            worker.submit(req).unwrap();
+            let out=poll_within(&mut worker,Duration::from_secs(5)).unwrap().result.unwrap();
+            if ev==0. {
+                assert_eq!(out.rendered,display);
+                assert_eq!(out.untouched,UntouchedUpdate::SameAsRendered);
+            } else {
+                assert_ne!(out.rendered,display);
+                assert_eq!(out.untouched,UntouchedUpdate::Frame(display.clone()));
+            }
+        }
+        assert_eq!(base.get(0),colour);
+        let stats=worker.metrics();
+        assert_eq!(stats.timed,2);
+        assert!(stats.peak_us>=stats.last_us && stats.total_us>=stats.peak_us);
     }
 
     #[test]

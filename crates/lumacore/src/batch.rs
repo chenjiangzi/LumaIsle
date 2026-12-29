@@ -194,7 +194,7 @@ fn prepare_work<'a>(mut work:Cow<'a,crate::image::ImageF>,options:&BatchOptions)
     Ok(work)
 }
 fn render_before_output<'a>(work:Cow<'a,crate::image::ImageF>,options:&BatchOptions,reuse_owned_skin:bool)->Result<Cow<'a,crate::image::ImageF>,String>{
-    let processed = engine::process_cow(work, &options.params, &engine::Assets { cube: options.cube.clone(), texture_model: options.texture_model.clone(), hair_model: options.hair_model.clone(), facemesh_model: options.facemesh_model.clone(), bg_model: options.bg_model.clone(), reference: options.reference.clone() }, 1.0, &options.liquify, options.anchors.as_ref(), reuse_owned_skin)?;
+    let processed = engine::process_cow(work, &options.params, &engine::Assets { working_space:options.raw.working_space, cube: options.cube.clone(), texture_model: options.texture_model.clone(), hair_model: options.hair_model.clone(), facemesh_model: options.facemesh_model.clone(), bg_model: options.bg_model.clone(), reference: options.reference.clone() }, 1.0, &options.liquify, options.anchors.as_ref(), reuse_owned_skin)?;
     let sized = match options.export.long_edge.map(|edge| edge.max(1) as usize) {
         Some(edge) if processed.w.max(processed.h) > edge => Cow::Owned(processed.fit_within(edge)),
         _ => processed,
@@ -230,11 +230,15 @@ fn render_cow(work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, options:
         let mut params = options.params.clone();
         params.local_layers.clear();
         params.image_layers.clear();
-        let assets = engine::Assets { cube: options.cube.clone(), texture_model: options.texture_model.clone(),
+        let assets = engine::Assets { working_space:options.raw.working_space, cube: options.cube.clone(), texture_model: options.texture_model.clone(),
             hair_model: options.hair_model.clone(), facemesh_model: options.facemesh_model.clone(),
             bg_model: options.bg_model.clone(), reference: options.reference.clone() };
         let img = engine::process_cow(work, &params, &assets, 1., &options.liquify, options.anchors.as_ref(), reuse_owned_skin)?;
         let alpha = crate::local::selection_alpha(&img, layer, assets.bg_model.as_deref().map(|p| p.as_path()))?;
+        if matches!(target, SelectionPng::Cutout(_)) {
+            let display=crate::working_rgb::for_display(&img,options.raw.working_space)?;
+            return encode_selection(&display, alpha, target);
+        }
         return encode_selection(&img, alpha, target);
     }
     if options.export.format == io::Format::Psd {
@@ -244,7 +248,7 @@ fn render_cow(work: Cow<'_, crate::image::ImageF>, exif: Option<&[u8]>, options:
     let exif = exif.map(io::upright_exif_segment);
     let (width, height) = size.expect("selection already returned").output;
     debug_assert_eq!((width, height), io::enhance::dimensions(sized.w, sized.h, &options.export)?);
-    let bytes = io::encode_cow(sized, &options.export, exif.as_deref())?;
+    let bytes = io::encode_working(sized, options.raw.working_space, &options.export, exif.as_deref())?;
     Ok(Rendered { bytes, width, height })
 }
 
@@ -276,16 +280,20 @@ fn layered_psd(work:Cow<'_,crate::image::ImageF>, o:&BatchOptions, reuse:bool) -
     let (width, height) = output_size((work.w, work.h), &o.export)?;
     let limit = o.export.long_edge.unwrap_or(u32::MAX).max(1) as usize;
     let rgb=|img:&crate::image::ImageF| if (img.w,img.h)==(width,height) {img.to_u8()}else{img.resize(width,height).to_u8()};
+    if o.export.color_space!=io::ColorSpace::Srgb {return Err("分层 PSD 只支持 sRGB，宽色域请使用 TIFF、JPEG 或 PNG".into());}
     let original=if let Some(i)=layers.iter().position(|s| s.original && !s.enabled
         && s.scale==100. && s.x==50. && s.y==50. && s.blend==crate::layers::Blend::Normal && s.opacity>=99.99) {
         // A recovered PSD already has an original. Preserve it as the hidden
         // base rather than accumulating another hidden copy on each round trip.
         let source=io::load(&layers.remove(i).path)?;
         if o.crop.is_identity(){rgb(&source.img)}else{rgb(&o.crop.apply(&source.img))}
-    }else{rgb(&work)};
-    let assets=engine::Assets{cube:o.cube.clone(),texture_model:o.texture_model.clone(),hair_model:o.hair_model.clone(),
+    }else{rgb(crate::working_rgb::for_display(&work,o.raw.working_space)?.as_ref())};
+    let assets=engine::Assets{working_space:o.raw.working_space,cube:o.cube.clone(),texture_model:o.texture_model.clone(),hair_model:o.hair_model.clone(),
         facemesh_model:o.facemesh_model.clone(),bg_model:o.bg_model.clone(),reference:o.reference.clone()};
     let mut frame=engine::process_cow(work,&p,&assets,1.,&o.liquify,o.anchors.as_ref(),reuse)?;
+    if o.raw.working_space!=io::ColorSpace::Srgb {
+        crate::working_rgb::convert(frame.to_mut(),o.raw.working_space,io::ColorSpace::Srgb)?;
+    }
     let post=o.export.watermark.is_some() || o.export.output_sharpen!=io::OutputSharpen::Off || o.export.ai_denoise>0 || o.export.super_resolution || o.export.deblur>0 || frame.w.max(frame.h)>limit;
     let edited=(!layers.is_empty() || post).then(||rgb(&frame));
     crate::layers::apply(&mut frame,&layers)?;

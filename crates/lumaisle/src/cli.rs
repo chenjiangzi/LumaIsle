@@ -44,6 +44,35 @@ enum Command {
     Batch(BatchArgs),
     /// 按每组标准片匹配、筛选异常片，写入可核对的新交付目录
     Deliver(crate::studio_batch::DeliverArgs),
+    /// 用实拍与标准色卡图或 RGB 样本拟合线性相机标定矩阵
+    Calibrate {
+        /// 各色块的测量值与标准值 JSON
+        #[arg(long,conflicts_with_all=["image","reference","columns","rows","name","project","working_space"])]
+        chart: Option<PathBuf>,
+        /// 实拍的正向色卡，画面刚好填满网格
+        #[arg(short,long,visible_alias="input",requires="reference",required_unless_present="chart")]
+        image: Option<PathBuf>,
+        /// 相同排列的标准色卡图
+        #[arg(long,requires="image")]
+        reference: Option<PathBuf>,
+        /// 网格列数，默认 6 列
+        #[arg(long,value_parser=clap::value_parser!(u8).range(2..=64))]
+        columns:Option<u8>,
+        /// 网格行数，默认 4 行
+        #[arg(long,value_parser=clap::value_parser!(u8).range(2..=64))]
+        rows:Option<u8>,
+        /// 如机身、光源和日期
+        #[arg(long)]
+        name:Option<String>,
+        /// 仅沿用工程中的机身显影参数和工作空间
+        #[arg(long)]
+        project:Option<PathBuf>,
+        #[arg(long,value_parser=parse_space)]
+        working_space:Option<ColorSpace>,
+        /// 输出新的 .json 标定配置，重名时另起文件
+        #[arg(short,long)]
+        output:PathBuf,
+    },
     /// 准备订阅修图工作目录，仅在本地生成底稿、提示词和可发送的 PNG
     PrepareEdit {
         #[command(flatten)]
@@ -383,7 +412,7 @@ use lumacore::lab::{self,Action,Request};
 fn render_lab(input:Vec<PathBuf>,output:&Path,request:Request,project:Option<&Path>)->Result<String,String>{
     let mut inputs:Vec<_>=input.into_iter().map(lab::Input::source).collect();
     if let Some(path)=project{
-        inputs[0].options=prepare(&Common{project:Some(path.to_owned()),engine:"rust".into(),..Default::default()},None)?;
+        inputs[0].options=prepare(&Common{project:Some(path.to_owned()),engine:"rust".into(),..Default::default()},Some(Format::Tiff))?;
     }
     let result=lab::run(inputs,Some(output),&request,&false.into(),|_,_|{})?;
     serde_json::to_string(&result).map_err(|e|e.to_string())
@@ -443,6 +472,24 @@ impl Development{
 struct Common {
     #[command(flatten)]
     development: Development,
+    /// 在转入 sRGB 之前选择工作空间，可用 srgb / display-p3 / adobe-rgb / prophoto-rgb
+    #[arg(long,value_parser=parse_space)]
+    working_space:Option<ColorSpace>,
+    /// 载入 calibrate 命令生成的 JSON，默认使用该配置的工作空间
+    #[arg(long,conflicts_with="clear_camera_profile")]
+    camera_profile:Option<PathBuf>,
+    /// 停用当前工程的相机标定
+    #[arg(long)]
+    clear_camera_profile:bool,
+    /// 相机标定强度 0..100
+    #[arg(long,conflicts_with="clear_camera_profile",value_parser=clap::value_parser!(u8).range(0..=100))]
+    calibration_strength:Option<u8>,
+    /// 线性曝光增益 −5..5 EV，适用于所有 RGB 和 RAW 原片
+    #[arg(long,allow_hyphen_values=true)]
+    linear_ev:Option<f32>,
+    /// 线性色度 −100..100
+    #[arg(long,allow_hyphen_values=true)]
+    linear_chroma:Option<i16>,
     /// 输出色彩空间 srgb / display-p3 / adobe-rgb / prophoto-rgb
     #[arg(long,value_parser=parse_space)]
     color_space:Option<ColorSpace>,
@@ -921,6 +968,18 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         (None, None) => Project::default(),
     };
     if let Some(name) = common.edit_version.as_deref() { project.select_version(name)?; }
+    if common.clear_camera_profile {project.raw.camera_profile=None;}
+    if let Some(path)=&common.camera_profile {
+        let p=lumacore::professional::CameraProfile::load(path)?;
+        project.raw.working_space=p.space;
+        project.raw.camera_profile=Some(p);
+    }
+    if let Some(space)=common.working_space {project.raw.working_space=space;}
+    if let Some(ev)=common.linear_ev {project.raw.linear_ev=ev;}
+    if let Some(chroma)=common.linear_chroma {project.raw.linear_chroma=chroma;}
+    if let Some(strength)=common.calibration_strength {
+        project.raw.camera_profile.as_mut().ok_or("请先载入相机配置")?.strength=strength;
+    }
     common.development.apply(&mut project.raw)?;
     let catalog = lumacore::pack::load();
     if let Some(name) = &common.preset {
@@ -1088,7 +1147,7 @@ pub(crate) fn check_outputs(inputs: &[Option<&Path>], outputs: &[Option<&Path>])
 
 fn process(a: ProcessArgs) -> Result<String, String> {
     check_outputs(&[Some(&a.input), a.common.reference.as_deref(), a.common.project.as_deref(),
-        a.common.params.as_deref()], &[Some(&a.output)])?;
+        a.common.params.as_deref(),a.common.camera_profile.as_deref(),a.common.development.dcp.as_deref()], &[Some(&a.output)])?;
     let mut options = prepare(&a.common, Format::from_path(&a.output))?;
     options.selection = a.mask_png.map(|n| batch::SelectionPng::Mask(n.get()-1))
         .or_else(|| a.cutout.map(|n| batch::SelectionPng::Cutout(n.get()-1)));
@@ -1712,7 +1771,8 @@ fn fmt_num(value: f32) -> String {
 
 /// 一句话 → 参数改动。模型只负责「选哪些滑杆、给多少」，渲染仍由本地引擎做。
 fn ai_cmd(a: AiArgs) -> Result<String, String> {
-    check_outputs(&[a.input.as_deref(), a.common.reference.as_deref(), a.replay.as_deref(), a.config.as_deref()],
+    check_outputs(&[a.input.as_deref(), a.common.reference.as_deref(), a.replay.as_deref(), a.config.as_deref(),
+        a.common.camera_profile.as_deref(),a.common.development.dcp.as_deref()],
         &[a.output.as_deref(), a.out_project.as_deref(), a.out_params.as_deref(), a.trace.as_deref()])?;
     check_outputs(&[a.common.params.as_deref(), a.common.project.as_deref()],
         &[a.output.as_deref(), a.trace.as_deref()])?;
@@ -2011,6 +2071,20 @@ pub fn run() -> ExitCode {
         Some(Command::Looks(args)) => finish(crate::look_desk::command(args)),
         Some(Command::Batch(args)) => finish(batch_cmd(args)),
         Some(Command::Deliver(args)) => finish(crate::studio_batch::command(args)),
+        Some(Command::Calibrate{chart,image,reference,columns,rows,name,working_space,project,output})=>finish((||{
+            check_outputs(&[chart.as_deref(),image.as_deref(),reference.as_deref(),project.as_deref()],&[Some(&output)])?;
+            let profile=if let Some(path)=chart{
+                lumacore::professional::Chart::load(&path)?.fit()?
+            }else{
+                let mut settings=project.as_deref().map(Project::load_for_render).transpose()?.map(|p|p.0.raw).unwrap_or_default();
+                if let Some(space)=working_space{settings.working_space=space;}
+                lumacore::professional::fit_images(image.as_deref().ok_or("请选择实拍色卡")?,
+                    reference.as_deref().ok_or("请选择标准色卡图")?,&settings,
+                    columns.unwrap_or(6) as usize,rows.unwrap_or(4) as usize,name.as_deref().unwrap_or("相机标定"))?
+            };
+            let saved=profile.save_new(&output)?;
+            Ok(serde_json::json!({"file":saved,"profile":profile}).to_string())
+        })()),
         Some(Command::PrepareEdit{common,input,output,selection,preserve_grade,clip,style_image,style_kind,extend,full,prompt}) => finish((|| {
             use lumacore::studio::{exchange,Target};
             if common.engine!="rust" {return Err("请使用内置引擎准备订阅任务".into());}

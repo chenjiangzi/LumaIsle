@@ -25,6 +25,7 @@ mod preview;
 mod proof;
 mod repair_ui;
 mod raw_ui;
+mod pro_ui;
 mod runtime;
 mod serve;
 mod scopes;

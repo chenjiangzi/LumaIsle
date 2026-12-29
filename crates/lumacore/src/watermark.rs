@@ -118,9 +118,10 @@ impl Watermark {
         Ok([offset(avail_w - dw, pos % 3), offset(avail_h - dh, pos / 3), dw, dh])
     }
 
-    pub(crate) fn apply(&self, image: &mut ImageF) -> Result<(), String> {
+    pub(crate) fn apply_in(&self, image: &mut ImageF, working: crate::io::ColorSpace) -> Result<(), String> {
         let [left, top, w, h] = self.bounds(image.w as u32, image.h as u32)?;
-        let stamp = imageops::resize(self.raster()?, w, h, imageops::FilterType::Triangle);
+        let mut stamp = imageops::resize(self.raster()?, w, h, imageops::FilterType::Triangle);
+        crate::working_rgb::rgba(&mut stamp,None,working,true)?;
         let opacity = self.config.opacity.min(100) as f32 / (100.0 * 255.0);
         for (x, y, px) in stamp.enumerate_pixels() {
             if px[3] == 0 {
@@ -269,7 +270,7 @@ mod tests {
             let mut output = ImageF::new(240, 160);
             let chinese = text_image("© 光屿修图", [255; 3]).unwrap();
             assert!(chinese.pixels().any(|p| p[3] == 255));
-            mark.apply(&mut output).unwrap();
+            mark.apply_in(&mut output,crate::io::ColorSpace::Srgb).unwrap();
             assert!(output.data.iter().any(|v| *v > 0.0));
         }
     }

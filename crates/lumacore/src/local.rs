@@ -533,7 +533,7 @@ fn luminance(pixel: &[f32]) -> f32 {
 }
 
 fn prepare_layers(
-    img: &ImageF, layers: &[LocalLayer], model: Option<&Path>,
+    working:crate::io::ColorSpace, img: &ImageF, layers: &[LocalLayer], model: Option<&Path>,
     cached_person: &mut Option<Vec<f32>>,
 ) -> Result<Vec<Prepared>, String> {
     let (w, h) = (img.w, img.h);
@@ -623,7 +623,7 @@ fn prepare_layers(
             }
         }
         if !settings.preview_mask {
-            layer.effect = content::Effect::prepare(settings, w, h)?;
+            layer.effect = content::Effect::prepare(settings, w, h, working)?;
         }
     }
     Ok(prepared)
@@ -674,7 +674,7 @@ fn rasterize(img:&ImageF,layer:&LocalLayer,model:Option<&Path>)->Result<Vec<u8>,
     preview.enabled = true;
     preview.preview_mask = true;
     let mut person = None;
-    let mask = prepare_layers(img, &[preview], model, &mut person)?.pop().ok_or("请先完成选区绘制或取样")?;
+    let mask = prepare_layers(crate::io::ColorSpace::Srgb, img, &[preview], model, &mut person)?.pop().ok_or("请先完成选区绘制或取样")?;
     let alpha = if !mask.coverage.is_empty() { mask.coverage } else {
         (0..img.n()).into_par_iter().map(|i| {
             let p = person.as_ref().map_or(0., |values| values[i]);
@@ -689,8 +689,15 @@ pub(crate) fn apply_cow(
     img: &mut Cow<'_, ImageF>, layers: &[LocalLayer], model: Option<&Path>,
     cached_person: &mut Option<Vec<f32>>,
 ) -> Result<(), String> {
+    apply_in(img,layers,model,cached_person,crate::io::ColorSpace::Srgb)
+}
+
+pub(crate) fn apply_in(
+    img: &mut Cow<'_, ImageF>, layers: &[LocalLayer], model: Option<&Path>,
+    cached_person: &mut Option<Vec<f32>>, working:crate::io::ColorSpace,
+) -> Result<(), String> {
     let w = img.w;
-    let mut prepared = prepare_layers(img, layers, model, cached_person)?;
+    let mut prepared = prepare_layers(working, img, layers, model, cached_person)?;
     if prepared.is_empty() { return Ok(()); }
     let person = cached_person.as_deref();
     if let Cow::Borrowed(src) = img {
@@ -718,6 +725,7 @@ pub(crate) fn apply_cow(
     Ok(())
 }
 
+#[cfg(test)]
 pub(crate) fn apply(
     img: &ImageF, layers: &[LocalLayer], model: Option<&Path>, cached_person: &mut Option<Vec<f32>>,
 ) -> Result<Option<ImageF>, String> {

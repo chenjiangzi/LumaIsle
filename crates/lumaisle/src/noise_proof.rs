@@ -103,7 +103,8 @@ impl App {
                             None=>std::sync::Arc::new(lumacore::io::load_edit(&task.source_path,&task.options.raw)?),
                         };
                         let (a,b)=lumacore::batch::denoise_comparison(&source,&task.options,key.center,key.edge)?;
-                        Ok([PreviewFrame::from_image_f(&a),PreviewFrame::from_image_f(&b)])
+                        let space=task.options.raw.working_space;
+                        Ok([PreviewFrame::from_working(&a,space)?,PreviewFrame::from_working(&b,space)?])
                     };
                     let _=tx.send(run());
                     ctx.request_repaint();

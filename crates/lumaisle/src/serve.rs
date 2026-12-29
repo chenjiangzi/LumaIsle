@@ -64,7 +64,7 @@ pub fn run(args: ServeArgs) -> Result<String, String> {
         }
     );
     let source = match &args.input {
-        Some(path) => Some(io::load(path).map_err(|e| format!("{}：{e}", path.display()))?),
+        Some(path) => Some(io::load_edit(path,&args.options.raw).map_err(|e| format!("{}：{e}", path.display()))?),
         None => None,
     };
     let state = Arc::new(State {

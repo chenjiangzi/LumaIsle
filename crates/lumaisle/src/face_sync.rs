@@ -29,8 +29,12 @@ pub(crate) struct SyncReview {
     failure:Option<String>,
 }
 
-fn cropped(base:Arc<ImageF>,crop:Crop)->Arc<ImageF>{
-    if crop.is_identity(){base}else{Arc::new(crop.apply(&base))}
+fn cropped(base:Arc<ImageF>,crop:Crop,space:lumacore::io::ColorSpace)->Result<Arc<ImageF>,String>{
+    let mut img=if crop.is_identity(){base}else{Arc::new(crop.apply(&base))};
+    if space!=lumacore::io::ColorSpace::Srgb{
+        lumacore::working_rgb::convert(Arc::make_mut(&mut img),space,lumacore::io::ColorSpace::Srgb)?;
+    }
+    Ok(img)
 }
 
 fn thumbnail(img:&ImageF,bbox:[f32;4])->egui::ColorImage{
@@ -64,21 +68,23 @@ impl App {
         let Some(src)=self.photo() else {return};
         if !edit.active() || self.face_sync.is_some() {return;}
         let original=stamp(src);
-        let (base,frame)=(src.base.clone(),src.crop);
+        let (base,frame,space)=(src.base.clone(),src.crop,src.developed.working_space);
         let targets:Vec<_>=self.visible_indices().into_iter().filter(|&i|i!=self.current).map(|i|{
             let p=&self.photos[i];
-            (stamp(p),p.path.file_name().unwrap_or_default().to_string_lossy().to_string(),p.base.clone(),p.crop)
+            (stamp(p),p.path.file_name().unwrap_or_default().to_string_lossy().to_string(),p.base.clone(),p.crop,p.developed.working_space)
         }).collect();
         if targets.is_empty(){self.note("没有其他可见照片，请调整选片筛选条件".into());return;}
         let total=targets.len();
         let (tx,rx)=mpsc::channel();
         let reference=edit.clone();
         std::thread::spawn(move||{
-            let model=match Search::start(&cropped(base,frame),&reference){
+            let model=match cropped(base,frame,space).and_then(|img|Search::start(&img,&reference)){
                 Ok(s)=>s,Err(e)=>{let _=tx.send(Err(e));return;}
             };
-            for (stamp,name,base,crop) in targets{
-                let img=cropped(base,crop);
+            for (stamp,name,base,crop,space) in targets{
+                let img=match cropped(base,crop,space){
+                    Ok(img)=>img,Err(e)=>{let _=tx.send(Err(e));return;}
+                };
                 let hit=model.compare(&img).map(|(candidate,skipped)|(candidate.map(|c| Entry{
                     stamp,name,preview:thumbnail(&img,c.bbox),texture:None,
                     candidate:c,checked:false,replaces:false,

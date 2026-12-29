@@ -360,7 +360,7 @@ fn prepare_frame(source:&Path,opts:&BatchOptions,target:Option<Target>,cancel:&A
     let mut params=opts.params.clone();
     let mut local=std::mem::take(&mut params.local_layers);
     let layers=std::mem::take(&mut params.image_layers);
-    let assets=engine::Assets{cube:opts.cube.clone(),texture_model:opts.texture_model.clone(),hair_model:opts.hair_model.clone(),
+    let assets=engine::Assets{working_space:opts.raw.working_space,cube:opts.cube.clone(),texture_model:opts.texture_model.clone(),hair_model:opts.hair_model.clone(),
         facemesh_model:opts.facemesh_model.clone(),bg_model:opts.bg_model.clone(),reference:opts.reference.clone()};
     let mut frame=engine::process_cow(Cow::Owned(img),&params,&assets,1.,&opts.liquify,opts.anchors.as_ref(),true)?;
     let model=opts.bg_model.as_deref().map(|p|p.as_path());
@@ -373,8 +373,11 @@ fn prepare_frame(source:&Path,opts:&BatchOptions,target:Option<Target>,cancel:&A
         }
         Some(mask)
     } else {None};
-    local::apply_cow(&mut frame,&local,model,&mut None)?;
-    crate::layers::apply(&mut frame,&layers)?;
+    local::apply_in(&mut frame,&local,model,&mut None,opts.raw.working_space)?;
+    crate::layers::apply_in(&mut frame,&layers,opts.raw.working_space)?;
+    if opts.raw.working_space!=io::ColorSpace::Srgb{
+        crate::working_rgb::convert(frame.to_mut(),opts.raw.working_space,io::ColorSpace::Srgb)?;
+    }
     check_cancel(cancel)?;
     let Some(target)=target else {
         let rect=[0,0,frame.w,frame.h];

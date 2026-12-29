@@ -1411,6 +1411,9 @@ impl App {
 
     fn color_sections(&mut self, ui: &mut egui::Ui) {
         let query = self.panel_query.trim().to_lowercase();
+        if query.is_empty() || ["专业显影","工作空间","线性曝光","线性色度","宽色域","相机标定","色卡","icc","display p3","adobe rgb","prophoto rgb"].iter().any(|s|s.contains(&query)) {
+            self.pro_panel(ui,!query.is_empty());
+        }
 
         if query.is_empty()||["智能祛雾","智能去雾","去雾","祛雾","空气透视","风光"].iter().any(|s|s.contains(&query)){
             let active=self.photo().is_some_and(|p|p.params.light_defog>0.);

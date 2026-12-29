@@ -96,13 +96,8 @@ fn output(space: ColorSpace) -> Matrix {
 fn encode(space: ColorSpace, v: f32) -> f32 {
     let x = v.clamp(0., 1.);
     match space {
-        ColorSpace::ProPhotoRgb => {
-            if x < 1. / 512. {
-                16. * x
-            } else {
-                x.powf(1. / 1.8)
-            }
-        }
+        // The embedded ProPhoto ICC has a pure power TRC.
+        ColorSpace::ProPhotoRgb => x.powf(1. / 1.8),
         ColorSpace::AdobeRgb => x.powf(256. / 563.),
         _ => srgb_apply_gamma(x),
     }
@@ -296,7 +291,7 @@ pub(crate) fn develop(
     dest: ColorSpace,
 ) -> Result<Intermediate, String> {
     settings.validate()?;
-    if settings.neutral() && dest == ColorSpace::Srgb {
+    if dest == ColorSpace::Srgb && settings.sensor_only().neutral() {
         return RawDevelop::default()
             .develop_intermediate(raw)
             .map_err(|e| format!("RAW 显影失败，{e}"));

@@ -228,6 +228,7 @@ fn inherit(frame: &mut Frame, standard: &Frame, p: &Policy) {
 
 fn render_preview(base: &ImageF, options: &BatchOptions) -> Result<ImageF, String> {
     let assets = engine::Assets {
+        working_space: options.raw.working_space,
         cube: options.cube.clone(),
         texture_model: options.texture_model.clone(),
         hair_model: options.hair_model.clone(),
@@ -236,14 +237,16 @@ fn render_preview(base: &ImageF, options: &BatchOptions) -> Result<ImageF, Strin
         reference: options.reference.clone(),
     };
     let scale = (base.w.max(base.h) as f32 / options.working_px.clamp(1, 6000) as f32).min(1.);
-    engine::process(
+    let mut display=engine::process(
         base,
         &options.params,
         &assets,
         scale,
         &options.liquify,
         options.anchors.as_ref(),
-    )
+    )?;
+    crate::working_rgb::convert(&mut display,options.raw.working_space,io::ColorSpace::Srgb)?;
+    Ok(display)
 }
 
 /// Locate the tile with the largest concentration of clipped channels or

@@ -45,6 +45,7 @@ fn render(req: PreviewRequest) -> Result<Pair, String> {
     engine.set_liquify(req.liquify);
     engine.set_anchors(req.anchors);
     let assets = Assets {
+        working_space:req.working_space,
         cube: req.cube,
         reference: req.reference,
         bg_model: models.bg_model.clone(),
@@ -68,6 +69,13 @@ fn render(req: PreviewRequest) -> Result<Pair, String> {
     neutral.light_profile = None;
     let before = engine.render(&neutral, &assets, req.scale)?;
     let after = engine.render(&req.params, &assets, req.scale)?;
+    let screen = |mut image:Arc<lumacore::image::ImageF>| -> Result<_,String>{
+        if req.working_space!=lumacore::io::ColorSpace::Srgb {
+            lumacore::working_rgb::convert(Arc::make_mut(&mut image),req.working_space,lumacore::io::ColorSpace::Srgb)?;
+        }
+        Ok(image)
+    };
+    let (before,after)=(screen(before)?,screen(after)?);
     let targets = review::targets(&before, req.anchors.map(|a| a.nose));
     Ok(Pair {
         images: [before, after],

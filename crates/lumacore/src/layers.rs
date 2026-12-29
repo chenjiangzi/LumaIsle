@@ -96,33 +96,42 @@ pub(crate) struct Raster {
 }
 
 impl ImageLayer {
-    pub(crate) fn source(&self)->Result<Arc<RgbaImage>,String> {
-        type Entry=(PathBuf,std::time::SystemTime,u64,Arc<RgbaImage>);
+    pub(crate) fn source_in(&self,space:crate::io::ColorSpace)->Result<Arc<RgbaImage>,String> {
+        type Entry=(PathBuf,std::time::SystemTime,u64,Arc<RgbaImage>,crate::io::ColorSpace);
         static RECENT:Mutex<Vec<Entry>>=Mutex::new(Vec::new());
         let err=|e:&dyn std::fmt::Display|format!("读取图片图层 {} 失败，{e}",self.path.display());
         let meta=std::fs::metadata(&self.path).map_err(|e|err(&e))?;
         if !meta.is_file() || meta.len()>512*1024*1024 {return Err("图层需要小于等于 512 MiB 的本地图片".into());}
         let stamp=meta.modified().map_err(|e|err(&e))?;
-        if let Some((_,_,_,pic))=RECENT.lock().unwrap_or_else(|p|p.into_inner()).iter().find(
-            |(p,t,n,_)|p==&self.path && *t==stamp && *n==meta.len()
+        if let Some((_,_,_,pic,_))=RECENT.lock().unwrap_or_else(|p|p.into_inner()).iter().find(
+            |(p,t,n,_,s)|p==&self.path && *t==stamp && *n==meta.len() && *s==space
         ) {return Ok(Arc::clone(pic));}
         let bytes=std::fs::read(&self.path).map_err(|e|err(&e))?;
         let (width,height)=image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format()
             .map_err(|e|err(&e))?.into_dimensions().map_err(|e|err(&e))?;
         if u64::from(width)*u64::from(height)>60_000_000 {return Err("图层超过 6000 万像素".into());}
-        let img=image::load_from_memory(&bytes).map_err(|e|err(&e))?;
-        let rgba=Arc::new(crate::io::orient(img,crate::io::read_orientation(&bytes).unwrap_or(1)).into_rgba8());
+        use image::ImageDecoder;
+        let mut decoder=image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format()
+            .map_err(|e|err(&e))?.into_decoder().map_err(|e|err(&e))?;
+        let icc=decoder.icc_profile().map_err(|e|err(&e))?;
+        let img=image::DynamicImage::from_decoder(decoder).map_err(|e|err(&e))?;
+        let mut rgba=crate::io::orient(img,crate::io::read_orientation(&bytes).unwrap_or(1)).into_rgba8();
+        crate::working_rgb::rgba(&mut rgba,icc.as_deref(),space,false)?;
+        let rgba=Arc::new(rgba);
         if rgba.len()<=64*1024*1024 {
             let mut cache=RECENT.lock().unwrap_or_else(|p|p.into_inner());
-            cache.retain(|(path,_,_,_)|path!=&self.path);
+            cache.retain(|(path,_,_,_,s)|path!=&self.path || *s!=space);
             while cache.len()>=4 || cache.iter().map(|e|e.3.len()).sum::<usize>()+rgba.len()>96*1024*1024 { cache.remove(0); }
-            cache.push((self.path.clone(),stamp,meta.len(),Arc::clone(&rgba)));
+            cache.push((self.path.clone(),stamp,meta.len(),Arc::clone(&rgba),space));
         }
         Ok(rgba)
     }
 
     pub(crate) fn raster(&self,width:usize,height:usize)->Result<Raster,String>{
-        let src=self.source()?;
+        self.raster_in(width,height,crate::io::ColorSpace::Srgb)
+    }
+    fn raster_in(&self,width:usize,height:usize,space:crate::io::ColorSpace)->Result<Raster,String>{
+        let src=self.source_in(space)?;
         let (sw,sh)=(src.width() as f32,src.height() as f32);
         let factor=(width as f32/sw).min(height as f32/sh)*self.scale.clamp(1.,300.)*0.01;
         let dw=(sw*factor).round().max(1.);
@@ -177,8 +186,11 @@ impl Raster {
 }
 
 pub(crate) fn apply(img:&mut Cow<'_,ImageF>,layers:&[ImageLayer])->Result<(),String>{
+    apply_in(img,layers,crate::io::ColorSpace::Srgb)
+}
+pub(crate) fn apply_in(img:&mut Cow<'_,ImageF>,layers:&[ImageLayer],space:crate::io::ColorSpace)->Result<(),String>{
     for layer in layers.iter().filter(|s|s.enabled && s.opacity>0.) {
-        let raster=layer.raster(img.w,img.h)?;
+        let raster=layer.raster_in(img.w,img.h,space)?;
         let k=clamp01(layer.opacity/100.)/255.;
         if raster.width==0 || raster.height==0 {continue;}
         let dst=img.to_mut();

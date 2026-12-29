@@ -1,0 +1,210 @@
+{
+  "version": "2.0.0",
+  "generatedUTC": "2026-12-29T13:29:26+00:00",
+  "binarySHA256": "99c3d71c4cfe4597aeab71f7ad81fc12eb87e5c5b962285717bf075b435ce820",
+  "scope": "Windows x64 CPU 离线验证。标定使用合成色卡，RAW 使用合成 Bayer DNG。实拍效果、GPU 和真实云服务未测。",
+  "build": {
+    "target": "x86_64-pc-windows-gnu",
+    "rust": "1.100.0",
+    "command": "cargo build --release --workspace --locked"
+  },
+  "rust": {
+    "command": "cargo test --locked --release --workspace --no-fail-fast -- --test-threads=4",
+    "core": 410,
+    "desktop": 192,
+    "extraPassed": [
+      "actual_portrait_blind_vote_skip_and_restore",
+      "noise_inspection_matches_pixels_from_full_export",
+      "packaged_depth_map_can_be_sampled_and_does_not_leak_into_export",
+      "series_offline_meter_and_recheck"
+    ],
+    "totalPassed": 606,
+    "failed": 0,
+    "notRun": {
+      "subscription::queue::tests::offline_chrome_serial_queue": "需要另行提供拦截式离线 Chromium 测试环境和队列样本。"
+    }
+  },
+  "offline": {
+    "regressions": [
+      "tools/verify_delivery.py",
+      "tools/verify_assistant.py",
+      "tools/verify_lab.py",
+      "tools/verify_framepick.py",
+      "tools/verify_portrait.py",
+      "tools/verify_landscape.py"
+    ],
+    "deliveryPassed": 42,
+    "differentReopenedPortraits": 0,
+    "portraitPairs": 14,
+    "verifiedSceneCorrections": 14,
+    "features": {
+      "tools/verify_versions.py": "命名版本、素材缺失、原片与工程保护",
+      "tools/verify_looks.py": "六种候选、偏好更新、局部锁定、强度和工程重放",
+      "tools/verify_studio_batch.py": "两组标准片、异常拦截与放行、九个文件逐个复核",
+      "tools/verify_pro_engine.py": "工作空间、线性处理、配置拒绝、DNG、命名版本和图形界面导出"
+    },
+    "extra": "中文与空格路径、整夹迁移、同名异图和参考图移除"
+  },
+  "colour": {
+    "workingSpaces": [
+      "sRGB",
+      "Display P3",
+      "Adobe RGB",
+      "ProPhoto RGB"
+    ],
+    "nativeTaggedPNGtoTIFF16": {
+      "maxCodeErrorAfterRescalingTo16Bit": 0,
+      "reopenedTIFF16MaxCodeError": 0,
+      "viaSrgbControlMaxCodeChangeOf255": {
+        "Display P3": 117,
+        "Adobe RGB": 144,
+        "ProPhoto RGB": 152
+      }
+    },
+    "linearOperationsMaxCodeErrorOf65535": 0,
+    "calibration": {
+      "grid": [
+        6,
+        4
+      ],
+      "metric": "linear RGB RMSE on fitted synthetic grid",
+      "before": 0.045007,
+      "after": 0.001119,
+      "heldOutPixels": 5913,
+      "testStrengthPercent": [
+        0,
+        40,
+        100
+      ],
+      "allowedMaxPredictionErrorOf65535": 2
+    },
+    "bayerDng": "192×128 RGGB，未调整的 ProPhoto RGB 精修输出与独立 RAW 母版的 16 位像素一致。测试机型绑定与错误机型拒绝。",
+    "guiAndCliMaxCodeDifferenceOf65535": 0
+  },
+  "benchmark": {
+    "script": "tools/benchmark_rgb.py",
+    "method": "同一台电脑，对合成 sRGB PNG 执行 process --color-space display-p3 --tiff16 --cpu。计入启动、解码、转换、编码和写盘。各预热一次，交替测量七轮。逐次核对 16 位 TIFF 像素，不计 ICC 创建时间。峰值为 Windows 进程工作集。",
+    "runs": [
+      {
+        "size": [
+          2400,
+          1600
+        ],
+        "threads": 4,
+        "rounds": 7,
+        "warmups": 1,
+        "order": "alternating",
+        "rgb16Sha256": "567337e834db05151c0a5c84ca4dc7e6891586eb9b95ff5b7db36350cf2060c6",
+        "versions": [
+          {
+            "version": "LumaIsle 1.20.0",
+            "milliseconds": [
+              277.57,
+              285.77,
+              320.19,
+              314.57,
+              292.39,
+              304.06,
+              348.97
+            ],
+            "peakMiB": [
+              154.42,
+              154.43,
+              154.42,
+              154.4,
+              154.38,
+              154.45,
+              154.36
+            ],
+            "medianMs": 304.06,
+            "medianPeakMiB": 154.42
+          },
+          {
+            "version": "LumaIsle 2.0.0",
+            "milliseconds": [
+              219.18,
+              263.39,
+              251.8,
+              249.44,
+              225.07,
+              226.85,
+              220.3
+            ],
+            "peakMiB": [
+              111.8,
+              112.09,
+              111.99,
+              111.88,
+              111.95,
+              111.99,
+              111.76
+            ],
+            "medianMs": 226.85,
+            "medianPeakMiB": 111.95
+          }
+        ],
+        "timeReductionPercent": 25.39
+      },
+      {
+        "size": [
+          6000,
+          4000
+        ],
+        "threads": 4,
+        "rounds": 7,
+        "warmups": 1,
+        "order": "alternating",
+        "rgb16Sha256": "1c222ccfd75ea5982a00eb1d92335301b201855a539a12e618557e9a019bab6f",
+        "versions": [
+          {
+            "version": "LumaIsle 1.20.0",
+            "milliseconds": [
+              1104.9,
+              1097.96,
+              1093.78,
+              1063.45,
+              907.33,
+              1048.74,
+              1016.95
+            ],
+            "peakMiB": [
+              946.74,
+              946.62,
+              946.42,
+              946.64,
+              946.67,
+              946.72,
+              946.71
+            ],
+            "medianMs": 1063.45,
+            "medianPeakMiB": 946.67
+          },
+          {
+            "version": "LumaIsle 2.0.0",
+            "milliseconds": [
+              644.26,
+              565.08,
+              701.34,
+              661.24,
+              673.58,
+              665.68,
+              676.94
+            ],
+            "peakMiB": [
+              673.62,
+              673.66,
+              673.68,
+              673.39,
+              673.66,
+              673.62,
+              673.53
+            ],
+            "medianMs": 665.68,
+            "medianPeakMiB": 673.62
+          }
+        ],
+        "timeReductionPercent": 37.4
+      }
+    ]
+  }
+}

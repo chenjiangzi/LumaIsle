@@ -20,12 +20,47 @@ pub struct Settings {
     pub dcp: Option<PathBuf>,
     /// Optional profile look table and tone curve, separate from calibration.
     pub look: bool,
+    /// Linear development is also available for ICC-tagged RGB files.
+    pub linear_ev: f32,
+    pub linear_chroma: i16,
+    pub working_space: crate::io::ColorSpace,
+    /// The profile travels with the recipe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera_profile: Option<crate::professional::CameraProfile>,
 }
 impl Settings {
     pub fn neutral(&self) -> bool {
         self == &Self::default()
     }
+    /// Avoid applying sensor controls to an RGB photo when copying a recipe.
+    pub fn for_source(self, is_raw: bool) -> Self {
+        if is_raw { return self; }
+        Self {
+            working_space: self.working_space,
+            camera_profile: self.camera_profile,
+            linear_ev: self.linear_ev,
+            linear_chroma: self.linear_chroma,
+            ..Default::default()
+        }
+    }
+    pub fn sensor_only(&self) -> Self {
+        Self { working_space: Default::default(), camera_profile: None,
+            linear_ev: 0., linear_chroma: 0, ..self.clone() }
+    }
+    pub fn validate_rgb(&self) -> Result<(), String> {
+        if !(-5.0..=5.0).contains(&self.linear_ev) || !(-100..=100).contains(&self.linear_chroma) {
+            return Err("线性曝光或色度超出范围".into());
+        }
+        if let Some(p) = &self.camera_profile {
+            p.validate()?;
+            if p.space != self.working_space {
+                return Err(format!("标定需要 {} 工作空间，请切换空间或移除标定", p.space.label()));
+            }
+        }
+        Ok(())
+    }
     pub fn validate(&self) -> Result<(), String> {
+        self.validate_rgb()?;
         if self.kelvin != 0 && !(2500..=12000).contains(&self.kelvin)
             || !(-100..=100).contains(&self.tint)
             || !(-5.0..=5.0).contains(&self.exposure_ev)

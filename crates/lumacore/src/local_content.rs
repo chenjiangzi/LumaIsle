@@ -33,7 +33,7 @@ pub(super) enum Effect {
 }
 
 impl Effect {
-    pub(super) fn prepare(layer: &LocalLayer, w: usize, h: usize) -> Result<Option<Self>, String> {
+    pub(super) fn prepare(layer: &LocalLayer, w: usize, h: usize, working: crate::io::ColorSpace) -> Result<Option<Self>, String> {
         let width = w as f32;
         let height = h as f32;
         let x = clamp01(layer.offset_x / 100.);
@@ -43,7 +43,7 @@ impl Effect {
             Action::Grade | Action::Remove | Action::Strands => None,
             Action::Replace => {
                 let path = layer.backdrop.clone().ok_or("未选择换景素材，请选择本地图片")?;
-                let src = ImageLayer { path, ..Default::default() }.source()?;
+                let src = ImageLayer { path, ..Default::default() }.source_in(working)?;
                 let (sw, sh) = (src.width() as f32, src.height() as f32);
                 if sw == 0. || sh == 0. { return Err("换景素材尺寸无效".into()); }
                 // Cover the output frame at every aspect ratio. The sliders pan

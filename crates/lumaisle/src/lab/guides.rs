@@ -95,7 +95,7 @@ impl Editor {
     ) -> Result<Option<[f32; 3]>, String> {
         let p = app.photo().ok_or("请先打开照片")?;
         if p.raw_pending() {
-            return Err("请等待 RAW 显影完成".into());
+            return Err("请等待显影完成".into());
         }
         let spec = p.current_spec(app.working_px);
         if self.input.as_ref().is_none_or(|v| v.0 != spec) {
@@ -106,7 +106,7 @@ impl Editor {
             let base = original.apply(&p.base).fit_within(1100);
             let tex = ui.ctx().load_texture(
                 "guided-upright",
-                PreviewFrame::from_image_f(&base).into_color_image(),
+                PreviewFrame::from_working(&base,p.developed.working_space)?.into_color_image(),
                 egui::TextureOptions::LINEAR,
             );
             self.input = Some((spec, tex));

@@ -51,6 +51,7 @@ use crate::{
 /// Everything the pipeline needs besides the parameters.
 #[derive(Clone, Default)]
 pub struct Assets {
+    pub working_space: crate::io::ColorSpace,
     /// The colour table selected in 滤镜; shared so the engine can tell whether it changed.
     pub cube: Option<Arc<CubeLut>>,
     /// 质感磨皮的模型（zrdn_zg）；没有就退回经典近似。
@@ -90,7 +91,7 @@ pub fn apply_group_with(
     bg_model: Option<&std::path::Path>,
     reference: Option<&ImageF>,
 ) -> Result<Option<ImageF>, String> {
-    apply_group_cached(group, img, params, cube, scale, texture_model, hair_model, anchors, facemesh_model, bg_model, reference, None)
+    apply_group_cached(group, img, params, cube, scale, texture_model, hair_model, anchors, facemesh_model, bg_model, reference, crate::io::ColorSpace::Srgb, None)
 }
 
 fn cached_face_box(img: &ImageF, anchors: Option<&Anchors>, features: &mut Option<&mut PreviewFeatures>) -> [f32; 4] {
@@ -133,6 +134,7 @@ fn apply_group_cached(
     facemesh_model: Option<&std::path::Path>,
     bg_model: Option<&std::path::Path>,
     reference: Option<&ImageF>,
+    working:crate::io::ColorSpace,
     mut features: Option<&mut PreviewFeatures>,
 ) -> Result<Option<ImageF>, String> {
     match group {
@@ -266,7 +268,7 @@ fn apply_group_cached(
                 color: crate::spec::current(params,"color_match_color"),
                 regions: crate::spec::current(params,"color_match_use_regions") > 0.0,
             };
-            color_match::render(img, params.color_profile.as_ref(), reference, &m)
+            color_match::render_in(img, params.color_profile.as_ref(), reference, &m, working)
         }
         4 => {
             let choice = num(params, &["idphoto_bg_color"]) as u32;
@@ -428,7 +430,14 @@ fn apply_group_cached(
             let pose = pose_landmarks(img);
             Ok(body::slim(img, mask.as_deref(), &b, Some(chin), pose.as_deref()))
         }
-        14 => Ok(cube.filter(|_| params.cube_intensity > 0.0).map(|c| c.apply(img, params.cube_intensity / 100.0))),
+        14 => Ok(cube.filter(|_| params.cube_intensity > 0.0).map(|c| {
+            let t=clamp01(params.cube_intensity / 100.0);
+            if working==crate::io::ColorSpace::Srgb {return c.apply(img,t);}
+            let coords=crate::working_rgb::Coordinates::new(working);
+            let mut out=img.clone_par();
+            out.par_px_mut().for_each(|p|p.copy_from_slice(&coords.lut([p[0],p[1],p[2]],c,t)));
+            out
+        })),
         15 => {
             let basic = params.basic();
             if basic.is_identity() {
@@ -460,7 +469,7 @@ fn apply_group_cached(
             Ok(out)
         }
         21 => Ok(calibration::apply(img, &params.calibration())),
-        groups::LOCAL_ADJUSTMENTS => composite(img, params, bg_model, &mut None),
+        groups::LOCAL_ADJUSTMENTS => composite(img, params, bg_model, &mut None, working),
         g => Err(format!("分组 {g}（{}）不在这套引擎的处理范围内", groups::name_of(g))),
     }
 }
@@ -618,6 +627,7 @@ pub(crate) fn process_cow<'a>(
             assets.facemesh_model.as_deref().map(|p| p.as_path()),
             assets.bg_model.as_deref().map(|p| p.as_path()),
             assets.reference.as_deref(),
+            assets.working_space,
             Some(&mut features),
         )? {
             cur = std::borrow::Cow::Owned(out);
@@ -625,6 +635,7 @@ pub(crate) fn process_cow<'a>(
     }
 
     // Fused single-pass pixel pipeline for groups 14..=18 (and 20..=21 when G19 Detail is identity).
+    let coords=crate::working_rgb::Coordinates::new(assets.working_space);
     let g14 = assets.cube.as_deref().filter(|_| params.cube_intensity > 0.0).map(|c| (c, clamp01(params.cube_intensity / 100.0)));
     let basic = params.basic();
     let g15 = if basic.is_identity() {
@@ -632,7 +643,7 @@ pub(crate) fn process_cow<'a>(
     } else {
         let stats = basic.needs_stats().then(|| {
             if let Some((cube, t)) = g14 {
-                camera_raw::compute_stats_mapped(&cur, |p| cube.apply_pixel(p, t))
+                camera_raw::compute_stats_mapped(&cur, |p| coords.lut(p, cube, t))
             } else {
                 camera_raw::compute_stats(&cur)
             }
@@ -665,7 +676,7 @@ pub(crate) fn process_cow<'a>(
 
     let apply_14_18 = |mut p: [f32; 3]| -> [f32; 3] {
         if let Some((cube, t)) = g14 {
-            p = cube.apply_pixel(p, t);
+            p = coords.lut(p, cube, t);
         }
         if let Some(lut) = g15.as_deref() {
             let c = camera_raw::lookup33(lut, p);
@@ -745,8 +756,8 @@ pub(crate) fn process_cow<'a>(
     }
     let model = assets.bg_model.as_deref().map(|p| p.as_path());
     let (grade, protected) = grade_and_lock(&cur, params, model)?;
-    crate::local::apply_cow(&mut cur, &params.local_layers, model, &mut None)?;
-    crate::layers::apply(&mut cur,&params.image_layers)?;
+    crate::local::apply_in(&mut cur, &params.local_layers, model, &mut None, assets.working_space)?;
+    crate::layers::apply_in(&mut cur,&params.image_layers,assets.working_space)?;
     crate::looks::finish(&mut cur, grade, protected.as_deref())?;
     Ok(cur)
 }
@@ -760,12 +771,12 @@ fn grade_and_lock<'a>(img:&ImageF,p:&'a Params,model:Option<&std::path::Path>)
     Ok((Some(grade),crate::looks::protection(img,&p.local_layers,model)?))
 }
 
-fn composite(img:&ImageF,p:&Params,model:Option<&std::path::Path>,person:&mut Option<Vec<f32>>)->Result<Option<ImageF>,String> {
+fn composite(img:&ImageF,p:&Params,model:Option<&std::path::Path>,person:&mut Option<Vec<f32>>,working:crate::io::ColorSpace)->Result<Option<ImageF>,String> {
     use std::borrow::Cow;
     let (grade, protected) = grade_and_lock(img, p, model)?;
-    let local=crate::local::apply(img,&p.local_layers,model,person)?;
-    let mut out=local.map(Cow::Owned).unwrap_or(Cow::Borrowed(img));
-    crate::layers::apply(&mut out,&p.image_layers)?;
+    let mut out=Cow::Borrowed(img);
+    crate::local::apply_in(&mut out,&p.local_layers,model,person,working)?;
+    crate::layers::apply_in(&mut out,&p.image_layers,working)?;
     crate::looks::finish(&mut out, grade, protected.as_deref())?;
     Ok(match out {Cow::Owned(image)=>Some(image),Cow::Borrowed(_)=>None})
 }
@@ -811,6 +822,7 @@ pub struct Engine {
     bg_model_applied: Option<Arc<std::path::PathBuf>>,
     /// Reuse segmentation while adjusting the layer stack on an unchanged image.
     local_person: Option<Vec<f32>>,
+    working_space: crate::io::ColorSpace,
     scale: f32,
     /// 液化 (group 13) data for this render
     liquify: Liquify,
@@ -842,6 +854,7 @@ impl Engine {
             facemesh_model_applied: None,
             bg_model_applied: None,
             local_person: None,
+            working_space: Default::default(),
             scale: 1.0,
             liquify: Liquify::default(),
             liquify_applied: Liquify::default(),
@@ -972,6 +985,7 @@ impl Engine {
             },
         };
         let mut start = params.changed_processed_group(&self.params).unwrap_or(groups::LAST_GROUP + 1);
+        if self.working_space!=assets.working_space {start=start.min(3);}
         let cube_same = match (&self.cube, &assets.cube) {
             (None, None) => true,
             (Some(a), Some(b)) => Arc::ptr_eq(a, b),
@@ -1035,7 +1049,7 @@ impl Engine {
             }
             let input = self.latest(group - 1).ok_or(format!("分组 {group} 的输入不在缓存里"))?;
             let out = if group == groups::LOCAL_ADJUSTMENTS {
-                match composite(&input, params, assets.bg_model.as_deref().map(|p| p.as_path()), &mut self.local_person) {
+                match composite(&input, params, assets.bg_model.as_deref().map(|p| p.as_path()), &mut self.local_person, assets.working_space) {
                     Ok(out) => out,
                     Err(e) => {
                         self.reset_stage_cache_keep_source();
@@ -1061,6 +1075,7 @@ impl Engine {
                     assets.facemesh_model.as_deref().map(|p| p.as_path()),
                     assets.bg_model.as_deref().map(|p| p.as_path()),
                     assets.reference.as_deref(),
+                    assets.working_space,
                     Some(&mut self.features),
                 ) {
                     Ok(v) => v,
@@ -1073,6 +1088,7 @@ impl Engine {
             self.cache[group as usize] = Some(out.map(Arc::new).unwrap_or(input));
         }
         self.params = params.clone();
+        self.working_space=assets.working_space;
         self.cube = assets.cube.clone();
         self.reference_applied = reference;
         self.texture_model_applied = assets.texture_model.clone();
@@ -1198,9 +1214,9 @@ mod tests {
         assert_eq!(e.is_passthrough(14), Some(true), "no colour table selected");
         assert_eq!(e.is_passthrough(15), Some(true));
         let p = Params { cube_intensity: 100.0, ..p };
-        let out = e.render(&p, &Assets { cube: Some(cube), texture_model: None, hair_model: None, facemesh_model: None, bg_model: None, reference: None }, 1.0).unwrap();
+        let out = e.render(&p, &Assets { cube: Some(cube), texture_model: None, hair_model: None, facemesh_model: None, bg_model: None, reference: None, working_space:Default::default() }, 1.0).unwrap();
         assert_eq!(e.is_passthrough(14), Some(false));
-        assert!(Arc::ptr_eq(&out, &e.render(&p, &Assets { cube: e.cube.clone(), texture_model: None, hair_model: None, facemesh_model: None, bg_model: None, reference: None }, 1.0).unwrap()), "same table and parameters: cached");
+        assert!(Arc::ptr_eq(&out, &e.render(&p, &Assets { cube: e.cube.clone(), texture_model: None, hair_model: None, facemesh_model: None, bg_model: None, reference: None, working_space:Default::default() }, 1.0).unwrap()), "same table and parameters: cached");
         assert!(
             out.data.iter().enumerate().all(|(i, v)| if i % 3 == 0 { (0.899..=0.901).contains(v) } else { (0.199..=0.201).contains(v) }),
             "the table must have been applied"

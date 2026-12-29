@@ -150,6 +150,7 @@ impl Reading {
             options.crop.apply(base).fit_within(800)
         };
         let assets = engine::Assets {
+            working_space:options.raw.working_space,
             cube: options.cube.clone(),
             texture_model: options.texture_model.clone(),
             hair_model: options.hair_model.clone(),
@@ -158,7 +159,7 @@ impl Reading {
             reference: options.reference.clone(),
         };
         let scale = (img.w.max(img.h) as f32 / options.working_px.clamp(1, 6000) as f32).min(1.);
-        let out = engine::process(
+        let mut out = engine::process(
             &img,
             &options.params,
             &assets,
@@ -166,6 +167,7 @@ impl Reading {
             &options.liquify,
             options.anchors.as_ref(),
         )?;
+        crate::working_rgb::convert(&mut out,options.raw.working_space,crate::io::ColorSpace::Srgb)?;
         Self::from_image(&out, use_skin)
     }
     pub fn distance(&self, r: &Self) -> f32 {
@@ -217,6 +219,7 @@ pub fn effective_ev(
     raw: bool,
 ) -> Option<f32> {
     let ev = capture.capture_stops()?
+        + settings.raw.linear_ev
         + settings.params.exposure_c / SLIDER_PER_EV
         + if raw { settings.raw.exposure_ev } else { 0. };
     ev.is_finite().then_some(ev)

@@ -1,11 +1,21 @@
 <p align="center"><img src="crates/lumaisle/assets/lumaisle.png" width="76" alt="光屿图标"></p>
 <h1 align="center">光屿修图 · LumaIsle</h1>
 <p align="center">Windows 风光调色、人像精修、RAW 显影和可撤销的 AI 试修</p>
-<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="release-1.20.0.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
+<p align="center"><a href="https://github.com/chenjiangzi/LumaIsle/releases/latest">下载 Windows 便携版</a>　·　<a href="docs/engineering.md">助手怎样工作</a>　·　<a href="release-2.0.0.md">本版说明</a>　·　<a href="THIRD_PARTY.md">组件与许可</a></p>
 
 ![光屿修图的原图、首轮试修和回看候选](docs/workspace.png)
 
 光屿把一句修图要求变成可以继续编辑的滑杆、选区、曲线或笔触。它先渲染当前工程，检查模型选择的工具，在本机试修，再由你决定是否写回。无需联网就能手动修图、编辑工程和回放已有记录。
+
+## 2.0.0 宽色域精修与相机标定
+
+在「色彩 → 专业显影」选择工作空间，按需用色卡校正偏色，再进行精修。可一键将全局导出设为与当前工作空间一致的 16 位 TIFF。 [查看更新说明](https://github.com/chenjiangzi/LumaIsle/blob/v2.0.0/release-2.0.0.md)
+
+- 支持 Display P3、Adobe RGB 和 ProPhoto RGB 的浮点精修，画布按 sRGB 预览。旧工程沿用原有设置。
+- 可用实拍和标准色卡图或成对 RGB 样本建立相机配置。标定、线性曝光和线性色度支持历史记录和命名版本。
+- 同机 6000×4000 合成 PNG 转 Display P3 16 位 TIFF 的测试中，7 轮耗时中位数较 1.20.0 缩短 37.4%，输出像素一致。
+
+[操作与命令行指南](docs/pro-engine.md)　·　[专业显影界面](docs/professional-200.png)　·　[复测数据](docs/regression-200.json)
 
 ## 1.20.0 组照一致性与异常片交付
 
@@ -25,7 +35,7 @@
 - **带走工程和素材**　把照片、图层、外部色表等素材放在工程目录或子目录中，保存后可以整夹搬迁。打开时会核对原片内容。新版保存仿色统计值，移走参考图也能继续调整。缺少这些数据的旧工程需要重新选择参考图并保存一次，或关闭仿色。
 - **在主画布看试修**　切换首轮和回看候选时，可在同一位置放大、滑动比较或按住查看调整前。滤镜缩略图也会跟随当前裁切和调色更新。
 
-[更新和升级说明](release-1.17.1.md)　·　[试修界面](docs/trial-1171.png)　·　[离线验收记录](docs/regression-1171.json)　·　[交付检查脚本](tools/verify_delivery.py)
+[更新和升级说明](https://github.com/chenjiangzi/LumaIsle/blob/v1.17.1/release-1.17.1.md)　·　[试修界面](docs/trial-1171.png)　·　[离线验收记录](docs/regression-1171.json)　·　[交付检查脚本](tools/verify_delivery.py)
 
 ## 1.17 富士与柯达胶片库
 
@@ -82,7 +92,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-1.20.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
+1. 在 [Releases](https://github.com/chenjiangzi/LumaIsle/releases/latest) 下载 `LumaIsle-2.0.0-Windows-x64.zip`，解压到可写目录，运行 `LumaIsle.exe`。请保留相邻的 models、runtime、lab 和扩展文件夹。便携版包含摄影工具运行环境，无需另装 Python。
 2. 拖入照片，先试「人像 → 分人精修」「色彩 → 局部调色」或「背景 → 镜头虚化」。照片和参数保存在不同文件中，导出请另选目标位置。
 3. 想离线查看模型能做什么，打开压缩包里的 `docs/lab/index.html`。选一个案例，拖动分界线，切换首轮和回看版本。把对应色卡拖入光屿，在「AI 修图 → 查看工具与使用条件 → 打开本机工具记录」中选择同目录 JSON，即可重放。
 
@@ -108,7 +118,7 @@
 
 [1.14 详细用法与边界](docs/development-114.md)　·　[拾帧协议和入口](docs/framepick.md)　·　[公开试片与测量数据](docs/regression-114.json)
 
-普通精修在 sRGB 工作空间处理。宽色域母版只使用 RAW 显影。DCP 提供部分三通道配置支持。多张合成、软打样和打印排版在摄影工具中处理。XMP 可交换常用调色和元数据，Adobe 专有蒙版和旧版本数据库之间的完整互通尚未验证。
+默认精修使用 sRGB，也可在「专业显影」选择 Display P3、Adobe RGB 或 ProPhoto RGB。独立的 RAW 母版命令仅导出传感器显影结果。DCP 提供部分三通道配置支持。多张合成、软打样和打印排版在摄影工具中处理。XMP 可交换常用调色和元数据，Adobe 专有蒙版和旧版本数据库之间的完整互通尚未验证。
 
 ## 光影与光线复查
 

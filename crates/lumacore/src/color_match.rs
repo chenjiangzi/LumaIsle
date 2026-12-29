@@ -8,7 +8,7 @@
 //! 往参考图靠，再按三个权重分别作用在 L（影调）与 a/b（颜色）上。
 //! 分区模式先用肤色蒙版分开「皮肤 / 非皮肤」，各自迁移一套统计量。
 
-use crate::color::{oklab_to_rgb, rgb_to_oklab};
+use crate::{io::ColorSpace,working_rgb::Coordinates};
 use crate::image::{clamp01, ImageF};
 
 /// 一组统计量：每通道的均值与标准差。
@@ -18,7 +18,7 @@ struct Stats {
     std: [f32; 3],
 }
 
-fn stats_of(img: &ImageF, keep: impl Fn(usize) -> bool) -> Option<Stats> {
+fn stats_of(img: &ImageF, coords:Coordinates, keep: impl Fn(usize) -> bool) -> Option<Stats> {
     let mut n = 0f64;
     let mut sum = [0f64; 3];
     let mut sum2 = [0f64; 3];
@@ -26,7 +26,7 @@ fn stats_of(img: &ImageF, keep: impl Fn(usize) -> bool) -> Option<Stats> {
         if !keep(i) {
             continue;
         }
-        let lab = rgb_to_oklab(img.get(i));
+        let lab = coords.lab(img.get(i));
         for c in 0..3 {
             let v = lab[c] as f64;
             sum[c] += v;
@@ -61,10 +61,11 @@ pub struct Profile {
 
 impl Profile {
     pub fn measure(reference: &ImageF) -> Result<Self, String> {
+        let display=Coordinates::new(ColorSpace::Srgb);
         let profile = Self {
             version: 1,
-            all: stats_of(reference, |_| true).ok_or("仿色参考图至少需要 16 个像素")?,
-            skin: stats_of(reference, |i| is_skin(reference, i)),
+            all: stats_of(reference, display, |_| true).ok_or("仿色参考图至少需要 16 个像素")?,
+            skin: stats_of(reference, display, |i| is_skin(reference.get(i))),
         };
         profile.validate()?;
         Ok(profile)
@@ -103,11 +104,17 @@ impl Match {
 pub fn apply(img: &ImageF, reference: &ImageF, m: &Match) -> Option<ImageF> {
     if m.is_identity() { return None; }
     let profile = Profile::measure(reference).ok()?;
-    transfer_profile(img, &profile, m)
+    transfer_profile(img, &profile, m, Coordinates::new(ColorSpace::Srgb))
 }
 
 pub fn render(img: &ImageF, saved: Option<&Profile>, reference: Option<&ImageF>, m: &Match)
     -> Result<Option<ImageF>, String>
+{
+    render_in(img,saved,reference,m,ColorSpace::Srgb)
+}
+
+pub(crate) fn render_in(img:&ImageF,saved:Option<&Profile>,reference:Option<&ImageF>,m:&Match,working:ColorSpace)
+    ->Result<Option<ImageF>,String>
 {
     if m.is_identity() { return Ok(None); }
     let measured;
@@ -119,10 +126,10 @@ pub fn render(img: &ImageF, saved: Option<&Profile>, reference: Option<&ImageF>,
         measured = Profile::measure(reference)?;
         &measured
     };
-    Ok(transfer_profile(img, profile, m))
+    Ok(transfer_profile(img, profile, m, Coordinates::new(working)))
 }
 
-fn transfer_profile(img: &ImageF, profile: &Profile, m: &Match) -> Option<ImageF> {
+fn transfer_profile(img: &ImageF, profile: &Profile, m: &Match, coords:Coordinates) -> Option<ImageF> {
     let s = (m.strength / 100.0).clamp(0.0, 1.0);
     let w_tone = s * (m.tone / 100.0).clamp(0.0, 1.0);
     let w_colour = s * (m.color / 100.0).clamp(0.0, 1.0);
@@ -131,9 +138,9 @@ fn transfer_profile(img: &ImageF, profile: &Profile, m: &Match) -> Option<ImageF
     let ref_skin = profile.skin;
 
     // 目标图统计量
-    let tgt_all = stats_of(img, |_| true)?;
+    let tgt_all = stats_of(img, coords, |_| true)?;
     let tgt_skin = if m.regions {
-        stats_of(img, |i| is_skin(img, i))
+        stats_of(img, coords, |i| is_skin(coords.screen(img.get(i))))
     } else {
         None
     };
@@ -154,22 +161,21 @@ fn transfer_profile(img: &ImageF, profile: &Profile, m: &Match) -> Option<ImageF
     let mut out = img.clone();
     for i in 0..img.w * img.h {
         let p = img.get(i);
-        let lab = rgb_to_oklab(p);
+        let lab = coords.lab(p);
         // 分区：皮肤用皮肤统计量，其余用整图统计量
         let (src, dst) = match (&tgt_skin, &ref_skin) {
-            (Some(ts), Some(rs)) if is_skin(img, i) => (*ts, *rs),
+            (Some(ts), Some(rs)) if is_skin(coords.screen(p)) => (*ts, *rs),
             _ => (tgt_all, ref_all),
         };
         let mapped = transfer(src, dst, lab, [w_tone, w_colour, w_colour]);
-        let c = oklab_to_rgb(mapped);
+        let c = coords.rgb(mapped);
         out.set(i, [clamp01(c[0]), clamp01(c[1]), clamp01(c[2])]);
     }
     Some(out)
 }
 
 /// 粗判肤色（与 `skin::skin_weight` 同源的 YCbCr 盒子，这里只要一个布尔）。
-fn is_skin(img: &ImageF, i: usize) -> bool {
-    let p = img.get(i);
+fn is_skin(p:[f32;3]) -> bool {
     let (r, g, b) = (p[0] * 255.0, p[1] * 255.0, p[2] * 255.0);
     let cb = 128.0 - 0.168736 * r - 0.331264 * g + 0.5 * b;
     let cr = 128.0 + 0.5 * r - 0.418688 * g - 0.081312 * b;

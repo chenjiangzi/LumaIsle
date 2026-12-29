@@ -37,6 +37,7 @@ pub enum ThumbItem {
 }
 
 pub struct ThumbBatchRequest {
+    pub working_space:lumacore::io::ColorSpace,
     pub photo_id: PhotoId,
     pub base: Arc<ImageF>,
     /// A LUT replaces group 14 in the current edit, just as a hover preview does.
@@ -102,6 +103,7 @@ impl PresetThumbWorker {
 
                     let models = crate::runtime::ModelRegistry::global();
                     let mut assets = Assets {
+                        working_space:req.working_space,
                         bg_model: models.bg_model.clone(),
                         facemesh_model: models.facemesh_model.clone(),
                         ..Default::default()
@@ -152,7 +154,7 @@ impl PresetThumbWorker {
                         };
                         if let Ok(Some(rendered)) = engine.render_cancellable(&params, &assets, render_scale, stale) {
                             if stale() { break; }
-                            let frame = PreviewFrame::from_image_f(&rendered);
+                            let Ok(frame)=PreviewFrame::from_working(&rendered,req.working_space) else {continue;};
                             if res_tx
                                 .send(ThumbReady {
                                     generation: latest_gen,
@@ -227,6 +229,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("lumaisle-thumbs-{}.cube", std::process::id()));
         std::fs::write(&path, "LUT_1D_SIZE 2\n0 0 0\n0.7 0.8 1\n").unwrap();
         let edit = PreviewRequest {
+            working_space:Default::default(),
             spec, base: base.clone(),
             crop: lumacore::crop::Crop { w: 0.5, rotation: 1, ..Default::default() },
             params: Params { exposure_c: 45., ..Default::default() },
@@ -236,6 +239,7 @@ mod tests {
         };
         let mut worker = PresetThumbWorker::new(None);
         worker.submit(ThumbBatchRequest {
+            working_space:Default::default(),
             photo_id: spec.photo_id, base, edit: Some(edit.clone()),
             items: vec![
                 ThumbItem::Original { key: "clean".into() },
@@ -277,6 +281,7 @@ mod tests {
         warm.sewn_c = 25.0;
 
         worker.submit(ThumbBatchRequest {
+            working_space:Default::default(),
             photo_id: PhotoId(42),
             base: Arc::new(base),
             edit: None,

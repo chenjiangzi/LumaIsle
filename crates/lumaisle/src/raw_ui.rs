@@ -91,6 +91,9 @@ impl Development {
             return Ok(());
         };
         profile.settings.validate()?;
+        if let Some(calibration)=profile.settings.camera_profile.as_ref().filter(|p|p.strength>0) {
+            calibration.check_camera(Some(camera))?;
+        }
         if profile.settings.dcp.as_ref().is_some_and(|v| !v.is_file()) {
             return Err(format!("{} 的默认 DCP 不可用，本次保留机身显影", camera));
         }
@@ -110,7 +113,7 @@ impl Development {
 
 impl Photo {
     pub(crate) fn raw_pending(&self) -> bool {
-        self.is_raw && self.raw != self.developed
+        self.raw != self.developed
     }
 }
 
@@ -135,7 +138,7 @@ impl App {
                     return;
                 }
                 Ok(r) => r,
-                Err(_) => Err("RAW 显影中断".into()),
+                Err(_) => Err("显影中断".into()),
             };
             if let Some(photo) = self
                 .photos
@@ -148,12 +151,13 @@ impl App {
                         photo.mark_recipe_dirty();
                         self.raw_ui.draft = None;
                         self.mark_autosave_dirty();
-                        self.note(format!("RAW 显影失败，已保留上次画面。{e}"));
+                        self.note(format!("显影失败，已保留上次画面。{e}"));
                     }
                     Ok(out) => {
                         photo.base = out.base;
                         photo.thumbnail = Some(out.thumbnail);
                         photo.source_dims = out.source_dims;
+                        let working_space=job.settings.working_space;
                         photo.developed = job.settings;
                         photo.source_rev += 1;
                         photo.mark_recipe_dirty();
@@ -168,7 +172,7 @@ impl App {
                             self.preset_thumbs_pending.clear();
                             self.preset_thumbs_for = None;
                             self.preset_thumbs_luts_for = None;
-                            self.status = "RAW 显影完成".into();
+                            self.status = format!("显影完成 · {}",working_space.label());
                         }
                     }
                 }
@@ -189,11 +193,18 @@ impl App {
             rx,
         });
         let repaint = ctx.clone();
-        self.status = "正在显影 RAW，暂时保留上一版画面…".into();
+        self.status = format!("正在显影 · {}，暂时保留上一版画面…",settings.working_space.label());
         std::thread::spawn(move || {
             let _ = tx.send(
                 io::load_edit(&source, &settings)
-                    .map(|s| crate::loader::prepare_photo(source, std::sync::Arc::new(s))),
+                    .and_then(|s| {
+                        let mut out=crate::loader::prepare_photo(source,std::sync::Arc::new(s));
+                        if settings.working_space!=io::ColorSpace::Srgb {
+                            out.thumbnail=crate::preview::PreviewFrame::from_working(
+                                &out.base.fit_within(crate::loader::THUMB_EDGE),settings.working_space)?;
+                        }
+                        Ok(out)
+                    }),
             );
             repaint.request_repaint();
         });
@@ -229,13 +240,13 @@ impl App {
             .unwrap_or(io::ColorSpace::ProPhotoRgb);
         egui::CollapsingHeader::new(if pending {
             "RAW 显影  ·  处理中"
-        } else if saved.neutral() {
+        } else if saved.sensor_only().neutral() {
             "RAW 显影"
         } else {
             "RAW 显影  ·  已应用"
         })
         .id_salt(("raw-panel", id.0))
-        .default_open(self.raw_ui.expand || !saved.neutral())
+        .default_open(self.raw_ui.expand || !saved.sensor_only().neutral())
         .show(ui, |ui| {
             ui.add_enabled_ui(!pending, |ui| {
                 ui.horizontal_wrapped(|ui| {
@@ -373,7 +384,7 @@ impl App {
                 }
                 ui.horizontal_wrapped(|ui| {
                     if ui.small_button("恢复默认").clicked() {
-                        draft = Default::default();
+                        draft = draft.clone().for_source(false);
                     }
                     apply = ui
                         .add_enabled(saved != draft, egui::Button::new("应用显影"))

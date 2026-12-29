@@ -219,12 +219,24 @@ pub fn ycc_to_rgb(ycc: [f32; 3]) -> [f32; 3] {
 /// Oklab from linear sRGB.
 #[inline]
 pub fn linear_to_oklab(c: [f32; 3]) -> [f32; 3] {
+    linear_to_oklab_using(c, cbrt_fast)
+}
+
+// A gamma-only encoding (Adobe RGB / ProPhoto) amplifies small errors near
+// zero. Use full-precision roots for wide-gamut edits near the primaries.
+#[inline]
+pub(crate) fn wide_linear_to_oklab(c: [f32; 3]) -> [f32; 3] {
+    linear_to_oklab_using(c, f32::cbrt)
+}
+
+#[inline]
+fn linear_to_oklab_using(c: [f32; 3], root: impl Fn(f32) -> f32) -> [f32; 3] {
     let l = 0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2];
     let m = 0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2];
     let s = 0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2];
-    let l_ = cbrt_fast(l);
-    let m_ = cbrt_fast(m);
-    let s_ = cbrt_fast(s);
+    let l_ = root(l);
+    let m_ = root(m);
+    let s_ = root(s);
     [
         0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
         1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,

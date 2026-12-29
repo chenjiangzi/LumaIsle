@@ -390,6 +390,30 @@
     }
 
     #[test]
+    fn non_raw_development_invalidates_the_source_cache_and_roundtrips_history() {
+        let mut app=app_with_two_photos();
+        let id=app.current;
+        assert!(!app.photos[id].is_raw);
+        let recipe=lumacore::raw::Settings{working_space:io::ColorSpace::DisplayP3,
+            linear_ev:-0.75,linear_chroma:8,..Default::default()};
+        let output=PathBuf::from("proof.tiff");
+        assert!(app.export_job(id,output.clone()).unwrap().cached_source.is_some());
+        app.edit_current("专业显影",false,|p|p.raw=recipe.clone());
+        assert!(app.photos[id].raw_pending());
+        let job=app.export_job(id,output.clone()).unwrap();
+        assert!(job.cached_source.is_none());
+        assert_eq!(job.options.raw,recipe);
+        let saved=app.project_snapshot(&app.photos[id]);
+        assert_eq!(saved.raw,recipe);
+        app.step_history(false);
+        assert!(!app.photos[id].raw_pending());
+        assert!(app.export_job(id,output).unwrap().cached_source.is_some());
+        app.step_history(true);
+        assert_eq!(app.photos[id].raw,recipe);
+        assert!(app.photos[id].raw_pending());
+    }
+
+    #[test]
     fn undo_and_redo_bump_the_right_revision_counters() {
         let mut app = app_with_two_photos();
         let photo = &mut app.photos[0];

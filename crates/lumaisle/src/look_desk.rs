@@ -19,6 +19,7 @@ use std::{
 pub(crate) fn analyse(mut req: PreviewRequest, taste: &Taste) -> Result<Suggestions, String> {
     let registry = ModelRegistry::global();
     let assets = Assets {
+        working_space:req.working_space,
         cube: req.cube,
         reference: req.reference,
         texture_model: registry.texture_model.clone(),
@@ -47,7 +48,11 @@ pub(crate) fn analyse(mut req: PreviewRequest, taste: &Taste) -> Result<Suggesti
         &req.params.local_layers,
         assets.bg_model.as_deref().map(|p| p.as_path()),
     )?;
-    looks::suggest(&image, protected.as_deref(), taste)
+    let mut result=looks::suggest(&image, protected.as_deref(), taste)?;
+    for item in &mut result.options{
+        lumacore::working_rgb::convert(&mut item.image,req.working_space,lumacore::io::ColorSpace::Srgb)?;
+    }
+    Ok(result)
 }
 
 struct Card {
@@ -668,6 +673,7 @@ pub(crate) fn command(a: LookArgs) -> Result<String, String> {
         .transpose()?
         .unwrap_or_default();
     let req = PreviewRequest {
+        working_space: doc.raw.working_space,
         spec: RenderSpec {
             photo_id: PhotoId(0),
             source_rev: 0,

@@ -105,9 +105,11 @@ impl App {
         let before = p.snapshot(&format!("恢复「{}」", version.name));
         let mut after = before.clone();
         after.params = version.params;
-        if p.is_raw {
-            after.raw = version.raw;
+        version.raw.validate_rgb()?;
+        if let Some(profile) = version.raw.camera_profile.as_ref().filter(|p|p.strength>0) {
+            profile.check_camera(p.capture.camera.as_deref())?;
         }
+        after.raw = version.raw.for_source(p.is_raw);
         after.crop = version.crop;
         after.anchors = version.anchors;
         after.liquify = version.liquify;

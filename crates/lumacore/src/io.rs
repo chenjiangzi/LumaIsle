@@ -37,12 +37,12 @@ pub enum Format {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
-pub enum ColorSpace { #[default] Srgb, DisplayP3, AdobeRgb, ProPhotoRgb }
+pub enum ColorSpace { #[default] Srgb, DisplayP3, AdobeRgb, #[serde(alias="prophoto-rgb")] ProPhotoRgb }
 
 impl ColorSpace {
     pub fn label(self)->&'static str { match self { Self::Srgb=>"sRGB",Self::DisplayP3=>"Display P3",Self::AdobeRgb=>"Adobe RGB",Self::ProPhotoRgb=>"ProPhoto RGB" } }
     pub fn icc(self)->Result<Vec<u8>,String>{
-        let p=match self {Self::Srgb=>moxcms::ColorProfile::new_srgb(),Self::DisplayP3=>moxcms::ColorProfile::new_display_p3(),Self::AdobeRgb=>moxcms::ColorProfile::new_adobe_rgb(),Self::ProPhotoRgb=>moxcms::ColorProfile::new_pro_photo_rgb()};
+        let p=self.profile();
         p.encode().map_err(|e|format!("ICC 配置文件生成失败：{e}"))
     }
 }
@@ -158,14 +158,19 @@ pub fn load(path: &Path) -> Result<Source, String> {
 
 /// Resolve settings before any render or thumbnail resampling.
 pub fn load_edit(path:&Path, raw:&crate::raw::Settings)->Result<Source,String> {
-    if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("psd") || ext.eq_ignore_ascii_case("psb")) {
-        return crate::psd_import::load(path);
-    }
-    if is_raw_path(path) {
-        return safe_raw(path,raw,ColorSpace::Srgb);
-    }
-    let bytes = fs::read(path).map_err(|e| format!("无法读取 {}：{e}", path.display()))?;
-    decode(&bytes)
+    raw.validate_rgb()?;
+    let mut source = if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("psd") || ext.eq_ignore_ascii_case("psb")) {
+        let mut s = crate::psd_import::load(path)?;
+        crate::working_rgb::convert(&mut s.img,ColorSpace::Srgb,raw.working_space)?;
+        s
+    } else if is_raw_path(path) {
+        safe_raw(path,raw,raw.working_space)?
+    } else {
+        let bytes = fs::read(path).map_err(|e| format!("无法读取 {}：{e}", path.display()))?;
+        decode_in_space(&bytes,raw.working_space)?
+    };
+    crate::professional::develop(&mut source.img,raw,path)?;
+    Ok(source)
 }
 
 fn safe_raw(path:&Path,raw:&crate::raw::Settings,space:ColorSpace)->Result<Source,String>{
@@ -177,7 +182,7 @@ fn safe_raw(path:&Path,raw:&crate::raw::Settings,space:ColorSpace)->Result<Sourc
 /// This separate wide-gamut master deliberately skips retouch and overlays.
 pub fn raw_master(path:&Path,raw:&crate::raw::Settings,space:ColorSpace)->Result<Vec<u8>,String>{
     if !is_raw_path(path) {return Err("原片母版需要 RAW 输入".into());}
-    let frame=safe_raw(path,raw,space)?.img;
+    let frame=safe_raw(path,&raw.sensor_only(),space)?.img;
     encode_pixels(&frame,&ExportSettings{format:Format::Tiff,tiff_16_bit:true,color_space:space,..Default::default()},None)
 }
 
@@ -278,7 +283,15 @@ fn load_raw(path: &Path,_:&crate::raw::Settings,_:ColorSpace) -> Result<Source, 
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Source, String> {
-    if bytes.starts_with(b"8BPS") {return crate::psd_import::decode(bytes);}
+    decode_in_space(bytes,ColorSpace::Srgb)
+}
+
+pub fn decode_in_space(bytes: &[u8], working: ColorSpace) -> Result<Source, String> {
+    if bytes.starts_with(b"8BPS") {
+        let mut s=crate::psd_import::decode(bytes)?;
+        crate::working_rgb::convert(&mut s.img,ColorSpace::Srgb,working)?;
+        return Ok(s);
+    }
     let mut reader = image::ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|e| format!("无法识别图片格式：{e}"))?;
@@ -294,9 +307,7 @@ pub fn decode(bytes: &[u8]) -> Result<Source, String> {
     let mut img = to_image_f(orient(decoded, orientation));
     let profile=embedded.as_deref().filter(|v|!v.is_empty())
         .or_else(||if format==Some(ImageFormat::Tiff){tiff_profile(bytes)}else{None});
-    if let Some(profile)=profile {
-        convert_input_space(&mut img,profile)?;
-    }
+    crate::working_rgb::input(&mut img,profile,working)?;
     let exif_segment = if format == Some(ImageFormat::Jpeg) { jpeg_exif_segment(bytes).map(<[u8]>::to_vec) } else { None };
     Ok(Source { img, exif_segment, orientation, format })
 }
@@ -438,45 +449,15 @@ fn tiff_profile(bytes:&[u8])->Option<&[u8]>{
     None
 }
 
-fn convert_input_space(image:&mut ImageF,icc:&[u8])->Result<(),String>{
-    use moxcms::{ColorProfile, Layout};
-    // The codecs already expand grey/CMYK to RGB. Applying their original
-    // device profiles to those RGB triples would be incorrect.
-    if icc.get(16..20)!=Some(b"RGB ") {return Ok(());}
-    let input=ColorProfile::new_from_slice(icc).map_err(|e|format!("图像 ICC 配置无效，{e}"))?;
-    let transform=input.create_transform_f32(Layout::Rgb,&ColorProfile::new_srgb(),Layout::Rgb,Default::default())
-        .map_err(|e|format!("ICC 转换到工作空间失败，{e}"))?;
-    let mut out=vec![0f32;3*16384];
-    for chunk in image.data.chunks_mut(out.len()) {
-        let to=&mut out[..chunk.len()];
-        transform.transform(chunk,to).map_err(|e|format!("读取图像时转换 ICC 失败，{e}"))?;
-        for (v,y) in chunk.iter_mut().zip(to) {*v=crate::image::clamp01(*y);}
-    }
-    Ok(())
-}
-
-fn convert_output_space(image: &ImageF, space: ColorSpace) -> Result<ImageF, String> {
-    if space == ColorSpace::Srgb { return Ok(image.clone()); }
-    use moxcms::{ColorProfile, Layout};
-    let dst = match space {
-        ColorSpace::Srgb => ColorProfile::new_srgb(),
-        ColorSpace::DisplayP3 => ColorProfile::new_display_p3(),
-        ColorSpace::AdobeRgb => ColorProfile::new_adobe_rgb(),
-        ColorSpace::ProPhotoRgb => ColorProfile::new_pro_photo_rgb(),
-    };
-    let transform = ColorProfile::new_srgb()
-        .create_transform_f32(Layout::Rgb, &dst, Layout::Rgb, Default::default())
-        .map_err(|e| format!("色彩空间转换失败：{e}"))?;
-    let mut out = vec![0.0; image.data.len()];
-    transform.transform(&image.data, &mut out).map_err(|e| format!("色彩空间转换失败：{e}"))?;
-    Ok(ImageF::from_vec(image.w, image.h, out.into_iter().map(crate::image::clamp01).collect()))
-}
-
 fn sr_disabled(x: &bool) -> bool { !*x }
 fn no_deblur(x: &u8) -> bool { *x == 0 }
 fn denoise_off(x: &u8) -> bool { *x == 0 }
 
-pub(crate) fn finish_frame<'a>(mut frame: std::borrow::Cow<'a, ImageF>, settings: &ExportSettings) -> Result<std::borrow::Cow<'a,ImageF>,String> {
+pub(crate) fn finish_frame<'a>(frame: std::borrow::Cow<'a, ImageF>, settings: &ExportSettings) -> Result<std::borrow::Cow<'a,ImageF>,String> {
+    finish_frame_in(frame,settings,ColorSpace::Srgb)
+}
+
+fn finish_frame_in<'a>(mut frame: std::borrow::Cow<'a,ImageF>,settings:&ExportSettings,working:ColorSpace)->Result<std::borrow::Cow<'a,ImageF>,String>{
     if settings.ai_denoise>0 {
         let region=[0,0,frame.w,frame.h];
         frame=std::borrow::Cow::Owned(denoise::apply_region(frame.as_ref(),settings.ai_denoise,settings.portrait_protect,region)?);
@@ -488,19 +469,24 @@ pub(crate) fn finish_frame<'a>(mut frame: std::borrow::Cow<'a, ImageF>, settings
         enhance::output_sharpen(frame.to_mut(),settings.output_sharpen);
     }
     if let Some(mark) = &settings.watermark {
-        mark.apply(frame.to_mut())?;
+        mark.apply_in(frame.to_mut(),working)?;
     }
     Ok(frame)
 }
 
 pub(crate) fn encode_cow(frame: std::borrow::Cow<'_, ImageF>, settings: &ExportSettings, exif_segment: Option<&[u8]>) -> Result<Vec<u8>, String> {
+    encode_working(frame,ColorSpace::Srgb,settings,exif_segment)
+}
+
+/// 'frame' carries native working RGB until this final output boundary.
+pub(crate) fn encode_working(mut frame: std::borrow::Cow<'_,ImageF>, working:ColorSpace, settings:&ExportSettings, exif_segment:Option<&[u8]>) -> Result<Vec<u8>,String>{
     if settings.format==Format::Psd && settings.color_space!=ColorSpace::Srgb {
         return Err("分层 PSD 支持 sRGB，广色域请使用 TIFF、JPEG 或 PNG".into());
     }
-    let frame=finish_frame(frame,settings)?;
-    let frame=if settings.color_space != ColorSpace::Srgb {
-        std::borrow::Cow::Owned(convert_output_space(frame.as_ref(),settings.color_space)?)
-    } else { frame };
+    frame=finish_frame_in(frame,settings,working)?;
+    if working!=settings.color_space {
+        crate::working_rgb::convert(frame.to_mut(),working,settings.color_space)?;
+    }
     encode_pixels(frame.as_ref(),settings,exif_segment)
 }
 fn encode_pixels(img:&ImageF,settings:&ExportSettings,exif_segment:Option<&[u8]>)->Result<Vec<u8>,String>{
@@ -538,11 +524,9 @@ fn encode_pixels(img:&ImageF,settings:&ExportSettings,exif_segment:Option<&[u8]>
             if let Some(profile)=icc { encoder.set_icc_profile(profile).map_err(|e|format!("TIFF ICC 写入失败，{e}"))?; }
             if settings.tiff_16_bit {
                 let u16s = img.to_u16();
-                let mut bytes = Vec::with_capacity(u16s.len() * 2);
-                for v in u16s {
-                    bytes.extend_from_slice(&v.to_ne_bytes());
-                }
-                encoder.write_image(&bytes, img.w as u32, img.h as u32, ExtendedColorType::Rgb16).map_err(|e| format!("TIFF 编码失败：{e}"))?;
+                // Borrow the native-endian buffer, avoiding a second 6 bytes / pixel.
+                use image::EncodableLayout;
+                encoder.write_image(u16s.as_slice().as_bytes(), img.w as u32, img.h as u32, ExtendedColorType::Rgb16).map_err(|e| format!("TIFF 编码失败：{e}"))?;
             } else {
                 encoder.write_image(&img.to_u8(), img.w as u32, img.h as u32, ExtendedColorType::Rgb8).map_err(|e| format!("TIFF 编码失败：{e}"))?;
             }
@@ -795,11 +779,48 @@ mod color_space_tests {
     #[test]
     fn output_color_spaces_convert_and_tiff_embeds_profile() {
         let img=ImageF::from_vec(3,2,[0.2,0.4,0.8,0.8,0.3,0.1].repeat(3));
-        let rgb=convert_output_space(&img,ColorSpace::DisplayP3).unwrap();
+        let mut rgb=img.clone();
+        crate::working_rgb::convert(&mut rgb,ColorSpace::Srgb,ColorSpace::DisplayP3).unwrap();
         assert_eq!(rgb.w,img.w); assert_eq!(rgb.h,img.h);
         assert_ne!(rgb.data,img.data);
         assert!(rgb.data.iter().all(|v| (0.0..=1.0).contains(v)));
         let bytes=encode(&img,&ExportSettings{format:Format::Tiff,color_space:ColorSpace::DisplayP3,..Default::default()},None).unwrap();
         assert!(bytes.len()>100);
+    }
+}
+
+#[cfg(test)]
+mod native_working_tests {
+    use super::*;
+    use std::borrow::Cow;
+
+    #[test]
+    fn native_wide_tiff_has_a_lossless_sixteen_bit_reopen(){
+        let colours=[65535u16,0,1, 0,65535,7, 0,17,65535, 8000,8001,8002, 62005,120,57221];
+        let input=ImageF::from_u16(5,1,&colours);
+        for space in [ColorSpace::DisplayP3,ColorSpace::AdobeRgb,ColorSpace::ProPhotoRgb]{
+            let output=ExportSettings{format:Format::Tiff,color_space:space,tiff_16_bit:true,..Default::default()};
+            let bytes=encode_working(Cow::Borrowed(&input),space,&output,None).unwrap();
+            let native=decode_in_space(&bytes,space).unwrap().img;
+            assert_eq!(native.to_u16(),colours,"{space:?}");
+            let mut via_display=decode(&bytes).unwrap().img;
+            crate::working_rgb::convert(&mut via_display,ColorSpace::Srgb,space).unwrap();
+            assert!(via_display.data.iter().zip(&native.data).any(|(x,y)|(x-y).abs()>0.03));
+        }
+    }
+
+    #[test]
+    fn untagged_input_is_converted_before_editing_and_default_stays_unchanged(){
+        let input=ImageF::from_u8(4,1,&[211,77,35,11,239,72,80,77,218,44,55,66]);
+        let png=ExportSettings{format:Format::Png,..Default::default()};
+        let bytes=encode(&input,&png,None).unwrap();
+        assert_eq!(decode(&bytes).unwrap().img.to_u8(),input.to_u8());
+        for space in ColorSpace::ALL{
+            let native=decode_in_space(&bytes,space).unwrap().img;
+            if space!=ColorSpace::Srgb {assert_ne!(native.to_u8(),input.to_u8());}
+            let re=encode_working(Cow::Owned(native),space,&png,None).unwrap();
+            let screen=decode(&re).unwrap().img;
+            assert!(screen.to_u8().into_iter().zip(input.to_u8()).all(|(x,y)|x.abs_diff(y)<=1));
+        }
     }
 }

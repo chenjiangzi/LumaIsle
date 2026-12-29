@@ -88,7 +88,7 @@ impl RailTab {
                 "智能候选" | "智能调色" | "looks" => return RailTab::Looks,
                 "修复" | "手动修复" | "智能消除" | "点选路人" | "光影画笔" => return RailTab::Repair,
                 "风光修图" | "本机风光" | "一键祛雾" | "风光" => return RailTab::Color,
-                "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
+                "专业显影" | "相机标定" | "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
                 "人像" | "人像处理" => return RailTab::Portrait,
                 _ => {}
             }
@@ -889,7 +889,7 @@ impl Photo {
         photo.capture=capture;
         photo.framepick=framepick;
         if let Some(doc)=catalog{
-            photo.params=doc.params;photo.crop=doc.crop;photo.raw=doc.raw;
+            photo.params=doc.params;photo.crop=doc.crop;photo.raw=doc.raw.for_source(photo.is_raw);
             photo.history.versions = doc.edit_versions;
             photo.variant=doc.variant;photo.rating=doc.rating.min(5);
             photo.color_tag=doc.color_tag.as_deref().and_then(ColorTag::from_key);
@@ -1064,6 +1064,7 @@ impl Photo {
 
     pub(crate) fn build_preview_request(&self, working_px: u32) -> PreviewRequest {
         PreviewRequest {
+            working_space: self.developed.working_space,
             spec: self.current_spec(working_px),
             base: Arc::clone(&self.base),
             crop: self.crop,
@@ -1136,6 +1137,7 @@ pub(crate) struct App {
     pub(crate) repaint_ctx: Arc<OnceLock<egui::Context>>,
     brand_icon: Option<egui::TextureHandle>,
     pub(crate) raw_ui:crate::raw_ui::Development,
+    pub(crate) pro_ui: crate::pro_ui::Panel,
     pub(crate) lab:crate::lab::Workbench,
     pub(crate) sidecar:crate::sidecar::Panel,
     pub(crate) series:Option<crate::series::Review>,
@@ -1381,6 +1383,7 @@ impl App {
             repaint_ctx,
             brand_icon: None,
             raw_ui:Default::default(),
+            pro_ui:Default::default(),
             lab:Default::default(),
             sidecar:Default::default(),
             series:None,
@@ -1556,6 +1559,7 @@ impl App {
             ai_task: None,
         };
         app.raw_ui.expand=args.panel.as_deref()==Some("RAW");
+        app.pro_ui.expand=matches!(args.panel.as_deref(),Some("专业显影" | "相机标定"));
         app.scopes.set_panel(args.panel.as_deref());
         app.lab.from_panel(args.panel.as_deref());
         if !app.catalog.problems.is_empty() || !app.catalog.conflicts.is_empty() {
@@ -1686,6 +1690,7 @@ impl App {
     }
 
     fn on_active_photo_changed(&mut self, previous_index: Option<usize>) {
+        self.pro_ui.switch_photo();
         self.moving_layer=None;
         self.repair.reset_sample();
         if let Some(prev) = previous_index {
@@ -1846,6 +1851,7 @@ impl App {
             return;
         }
         let photo_id = photo.id;
+        let working_space = photo.developed.working_space;
         let base = Arc::clone(&photo.base);
 
         if self.rail_tab == RailTab::Portrait
@@ -1870,7 +1876,7 @@ impl App {
                     params: user.params.clone(),
                 });
             }
-            self.preset_thumbs_worker.submit(ThumbBatchRequest { photo_id, base, edit: None, items });
+            self.preset_thumbs_worker.submit(ThumbBatchRequest { photo_id, working_space, base, edit: None, items });
             self.preset_thumbs_for = Some(photo_id);
             self.preset_thumbs_luts_for = None;
         } else if self.rail_tab == RailTab::Filters {
@@ -1896,7 +1902,7 @@ impl App {
                     .map_or(usize::MAX, |n| n + 1),
                 _ => usize::MAX,
             });
-            self.preset_thumbs_worker.submit(ThumbBatchRequest { photo_id, base, edit, items });
+            self.preset_thumbs_worker.submit(ThumbBatchRequest { photo_id, working_space, base, edit, items });
             self.preset_thumbs_luts_for = Some(spec);
             self.preset_thumbs_for = None;
         }
@@ -2556,6 +2562,12 @@ impl App {
         {
             return Err("工程中含有按原图位置保存的分人精修，请打开原工程或用复制参数同步通用设置".into());
         }
+        if !params_only {
+            project.raw.validate_rgb()?;
+            if let Some(profile)=project.raw.camera_profile.as_ref().filter(|p|p.strength>0){
+                profile.check_camera(photo.capture.camera.as_deref())?;
+            }
+        }
         if record {
             let mut before = photo.snapshot("载入工程");
             before.curation = Some((photo.rating, photo.color_tag));
@@ -2576,7 +2588,7 @@ impl App {
                 photo.history.pending_delete = None;
                 photo.history.version_name.clear();
             }
-            if photo.is_raw {photo.raw=project.raw;}
+            photo.raw=project.raw.for_source(photo.is_raw);
             photo.crop = photo.crop_for_source(project.crop);
             photo.liquify = project.liquify;
             photo.cube = cube;
@@ -2848,7 +2860,7 @@ impl App {
         if self.ai_running()||self.ai_pending.is_some(){return;}
         if self.layer_scope.is_some(){self.note("请先退出仅精调图层模式".into());return;}
         let Some(photo)=self.photo()else{self.note("请先打开照片".into());return;};
-        if photo.raw_pending(){self.note("请等待 RAW 显影完成".into());return;}
+        if photo.raw_pending(){self.note("请等待显影完成".into());return;}
         let label=format!("本机风光 · {}",style.label());
         let target=AiTarget{photo_id:photo.id,recipe_gen:photo.recipe_gen,source_rev:photo.source_rev,
             crop_rev:photo.crop_rev,working_px:self.working_px,prompt:label.clone(),model:label.clone(),
@@ -2898,7 +2910,7 @@ impl App {
         let label=if path.is_some(){"离线试修".to_string()}else if automatic{"本机人像 · 智能选档".to_string()}else{format!("本机人像 · {}",recipe.style.label())};
         if self.ai_running() || self.ai_pending.is_some(){return;}
         let Some(photo)=self.photo() else{self.note("请先打开照片".into());return};
-        if photo.raw_pending(){self.note("请等待 RAW 显影完成".into());return;}
+        if photo.raw_pending(){self.note("请等待显影完成".into());return;}
         let target=AiTarget{photo_id:photo.id,recipe_gen:photo.recipe_gen,
             source_rev:photo.source_rev,crop_rev:photo.crop_rev,working_px:self.working_px,
             prompt:label.clone(),model:label.clone(),ref_name:String::new(),sync_reference:false,preview_first:true};
@@ -3257,7 +3269,7 @@ impl App {
             portrait_protect: self.portrait_protect,
             output_sharpen: self.output_sharpen,
             keep_exif: self.keep_exif,
-            color_space: self.color_space,
+            color_space: if format==Format::Psd { io::ColorSpace::Srgb } else { self.color_space },
             watermark: self.watermark.snapshot(),
         }
     }
@@ -3310,10 +3322,9 @@ impl App {
             ..Default::default()
         };
         crate::runtime::ModelRegistry::global().apply_to(&mut options);
-        let cached = photo
-            .mem_source
-            .clone()
-            .or_else(|| photo.raw.neutral().then(||self.source_cache.get(&photo.path)).flatten());
+        let cached = if photo.raw.neutral() {
+            photo.mem_source.clone().or_else(||self.source_cache.get(&photo.path))
+        } else { None };
         let display_name = photo
             .path
             .file_name()
@@ -3724,7 +3735,7 @@ impl App {
         let mut before = photo.snapshot("恢复暂存");
         before.curation = Some((photo.rating, photo.color_tag));
         photo.history.push(before);
-        if photo.is_raw {photo.raw=saved.raw;}
+        photo.raw=saved.raw.for_source(photo.is_raw);
         photo.params = saved.params;
         photo.history.versions = saved.edit_versions;
         photo.history.pending_delete = None;
@@ -5022,8 +5033,10 @@ impl App {
                     // Crop handles are defined on the full, lens-corrected source.
                     let lens = photo.lens_only();
                     let corrected = (!lens.is_identity()).then(|| lens.apply(&photo.base));
-                    let image = crate::preview::PreviewFrame::from_image_f(corrected.as_ref().unwrap_or(&photo.base))
-                        .into_color_image();
+                    let image = match crate::preview::PreviewFrame::from_working(corrected.as_ref().unwrap_or(&photo.base),photo.developed.working_space) {
+                        Ok(frame)=>frame.into_color_image(),
+                        Err(e)=>{self.status=e; return;}
+                    };
                     photo.base_texture = Some(ui.ctx().load_texture(
                         format!("cropbase-{}", photo.id.0),
                         image,
@@ -6109,7 +6122,7 @@ impl App {
         Self::handle_frameless_resize(ctx);
         self.handle_dropped_files(ctx);
         self.loader_poll();
-        if !self.closing_after_auto_export { self.raw_tick(ctx); }
+        if !self.closing_after_auto_export { self.pro_tick(ctx); self.raw_tick(ctx); }
         self.lab_tick(ctx);
         self.poll_studio(ctx);
         if let Some(rx)=self.psd_import.take() {

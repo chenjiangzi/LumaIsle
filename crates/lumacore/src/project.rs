@@ -131,6 +131,7 @@ impl Project {
             .any(|k|value.get(k).is_some_and(serde_json::Value::is_object));
         if value.get("params").is_some() || structured {
             let project: Project = serde_json::from_value(value).map_err(|e| format!("无法读取工程文件：{e}"))?;
+            project.raw.validate_rgb()?;
             if project.edit_versions.len() > MAX_VERSIONS {
                 return Err(format!("单张工程最多保留 {MAX_VERSIONS} 个命名版本"));
             }
@@ -182,6 +183,7 @@ impl Project {
         for asset in version.assets_mut() {
             if !asset.is_file() { return Err(format!("版本素材缺失 · {}", asset.display())); }
         }
+        version.raw.validate_rgb()?;
         self.params = version.params;
         self.raw = version.raw;
         self.crop = version.crop;

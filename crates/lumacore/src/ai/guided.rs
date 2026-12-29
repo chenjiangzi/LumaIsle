@@ -522,6 +522,7 @@ impl<'a> Session<'a> {
             return Ok(None);
         };
         let assets = engine::Assets {
+            working_space:o.raw.working_space,
             cube: o.cube.clone(),
             texture_model: o.texture_model.clone(),
             hair_model: o.hair_model.clone(),
@@ -529,7 +530,7 @@ impl<'a> Session<'a> {
             bg_model: o.bg_model.clone(),
             reference: o.reference.clone(),
         };
-        let img = engine::process(
+        let mut img = engine::process(
             base,
             &o.params,
             &assets,
@@ -537,6 +538,7 @@ impl<'a> Session<'a> {
             &o.liquify,
             o.anchors.as_ref(),
         )?;
+        crate::working_rgb::convert(&mut img,o.raw.working_space,crate::io::ColorSpace::Srgb)?;
         if img.w != base.w || img.h != base.h || img.data.iter().any(|x| !x.is_finite()) {
             return Err("本地渲染输出异常，已放弃方案".into());
         }
