@@ -92,12 +92,47 @@ impl Default for ImageLayer {
 
 pub(crate) struct Raster {
     pub x:i32,pub y:i32,pub width:usize,pub height:usize,
-    origin:[i32;2],size:[f32;2],src:Arc<RgbaImage>,transform:Option<LayerTransform>,
+    origin:[i32;2],size:[f32;2],src:Arc<LayerPixels>,transform:Option<LayerTransform>,
+}
+
+pub(crate) type Rgba16 = image::ImageBuffer<image::Rgba<u16>,Vec<u16>>;
+
+pub(crate) enum LayerPixels {
+    Eight(RgbaImage),
+    Sixteen(Rgba16),
+}
+impl LayerPixels {
+    pub(crate) fn width(&self)->u32 { match self {Self::Eight(p)=>p.width(), Self::Sixteen(p)=>p.width()} }
+    pub(crate) fn height(&self)->u32 { match self {Self::Eight(p)=>p.height(), Self::Sixteen(p)=>p.height()} }
+    fn bytes(&self)->usize { match self {Self::Eight(p)=>p.len(), Self::Sixteen(p)=>p.len()*2} }
+    // Keep 8-bit input sampling and grading bit-compatible with version 2.0.
+    fn sample(&self, u:f32, v:f32, transform:Option<LayerTransform>)->[u16;4] {
+        match self {
+            Self::Eight(src)=>{
+                let pixel=sample_rgba(src,u,v).map(|x|x.min(255.) as u8);
+                transform.map_or(pixel,|t|t.apply(pixel)).map(|v|v as u16*257)
+            }
+            Self::Sixteen(src)=>{
+                let mut px=sample_rgba(src,u,v).map(|x|x as u16);
+                if let Some(t)=transform.filter(|_|px[3]>0) {
+                    let c:[f32;3]=std::array::from_fn(|i|px[i] as f32/65535.*t.rgb[i]);
+                    let y=crate::skin::luma(c);
+                    for i in 0..3 {
+                        px[i]=(clamp01(0.5+(y+(c[i]-y)*t.saturation-0.5)*t.contrast)*65535.+0.5) as u16;
+                    }
+                }
+                px
+            }
+        }
+    }
+    pub(crate) fn rgba(&self,u:f32,v:f32)->[f32;4] {
+        self.sample(u,v,None).map(|n|n as f32 / 65535.)
+    }
 }
 
 impl ImageLayer {
-    pub(crate) fn source_in(&self,space:crate::io::ColorSpace)->Result<Arc<RgbaImage>,String> {
-        type Entry=(PathBuf,std::time::SystemTime,u64,Arc<RgbaImage>,crate::io::ColorSpace);
+    pub(crate) fn source_in(&self,space:crate::io::ColorSpace)->Result<Arc<LayerPixels>,String> {
+        type Entry=(PathBuf,std::time::SystemTime,u64,Arc<LayerPixels>,crate::io::ColorSpace);
         static RECENT:Mutex<Vec<Entry>>=Mutex::new(Vec::new());
         let err=|e:&dyn std::fmt::Display|format!("读取图片图层 {} 失败，{e}",self.path.display());
         let meta=std::fs::metadata(&self.path).map_err(|e|err(&e))?;
@@ -113,24 +148,30 @@ impl ImageLayer {
         use image::ImageDecoder;
         let mut decoder=image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format()
             .map_err(|e|err(&e))?.into_decoder().map_err(|e|err(&e))?;
-        let icc=decoder.icc_profile().map_err(|e|err(&e))?;
+        let profile=decoder.icc_profile().map_err(|e|err(&e))?;
+        let icc=profile.as_deref().filter(|v|!v.is_empty()).or_else(||crate::io::tiff_profile(&bytes));
         let img=image::DynamicImage::from_decoder(decoder).map_err(|e|err(&e))?;
-        let mut rgba=crate::io::orient(img,crate::io::read_orientation(&bytes).unwrap_or(1)).into_rgba8();
-        crate::working_rgb::rgba(&mut rgba,icc.as_deref(),space,false)?;
+        let img=crate::io::orient(img,crate::io::read_orientation(&bytes).unwrap_or(1));
+        let rgba=if img.color().bits_per_pixel()>8*img.color().channel_count() as u16 {
+            let mut data=img.into_rgba16();
+            crate::working_rgb::rgba16(&mut data,icc,space)?;
+            LayerPixels::Sixteen(data)
+        } else {
+            let mut data=img.into_rgba8();
+            crate::working_rgb::rgba(&mut data,icc,space,false)?;
+            LayerPixels::Eight(data)
+        };
         let rgba=Arc::new(rgba);
-        if rgba.len()<=64*1024*1024 {
+        if rgba.bytes()<=64*1024*1024 {
             let mut cache=RECENT.lock().unwrap_or_else(|p|p.into_inner());
             cache.retain(|(path,_,_,_,s)|path!=&self.path || *s!=space);
-            while cache.len()>=4 || cache.iter().map(|e|e.3.len()).sum::<usize>()+rgba.len()>96*1024*1024 { cache.remove(0); }
+            while cache.len()>=4 || cache.iter().map(|e|e.3.bytes()).sum::<usize>()+rgba.bytes()>96*1024*1024 { cache.remove(0); }
             cache.push((self.path.clone(),stamp,meta.len(),Arc::clone(&rgba),space));
         }
         Ok(rgba)
     }
 
-    pub(crate) fn raster(&self,width:usize,height:usize)->Result<Raster,String>{
-        self.raster_in(width,height,crate::io::ColorSpace::Srgb)
-    }
-    fn raster_in(&self,width:usize,height:usize,space:crate::io::ColorSpace)->Result<Raster,String>{
+    pub(crate) fn raster_in(&self,width:usize,height:usize,space:crate::io::ColorSpace)->Result<Raster,String>{
         let src=self.source_in(space)?;
         let (sw,sh)=(src.width() as f32,src.height() as f32);
         let factor=(width as f32/sw).min(height as f32/sh)*self.scale.clamp(1.,300.)*0.01;
@@ -146,20 +187,21 @@ impl ImageLayer {
 }
 
 /// Bilinear sampling in premultiplied alpha, in clamped pixel coordinates.
-pub(crate) fn sample_rgba(src: &RgbaImage, r: f32, t: f32) -> [u8;4] {
+fn sample_rgba<T:image::Primitive+Into<f32>>(src: &image::ImageBuffer<image::Rgba<T>,Vec<T>>, r:f32,t:f32)->[f32;4]
+where image::Rgba<T>:image::Pixel<Subpixel=T> {
     let v=t as u32;let b=t-v as f32;
     let u=r as u32;let a=r-u as f32;
-    let mut alpha=0.;let mut rgb=[0.;3];
+    let mut alpha=0f32;let mut rgb=[0f32;3];
     for (sx,sy,k) in [(u,v,(1.-a)*(1.-b)),(u+1,v,a*(1.-b)),(u,v+1,(1.-a)*b),(u+1,v+1,a*b)] {
         let px=src.get_pixel(sx.min(src.width()-1),sy.min(src.height()-1)).0;
-        let weight=px[3] as f32*k;
+        let weight=px[3].into()*k;
         alpha+=weight;
-        for c in 0..3 {rgb[c]+=px[c] as f32*weight;}
+        for c in 0..3 {rgb[c]+=px[c].into()*weight;}
     }
-    let mut pixel=[0;4];
+    let mut pixel=[0.;4];
     if alpha>0. {
-        for c in 0..3 {pixel[c]=(rgb[c]/alpha).round() as u8;}
-        pixel[3]=alpha.round() as u8;
+        for c in 0..3 {pixel[c]=(rgb[c]/alpha).round();}
+        pixel[3]=alpha.round();
     }
     pixel
 }
@@ -167,7 +209,7 @@ pub(crate) fn sample_rgba(src: &RgbaImage, r: f32, t: f32) -> [u8;4] {
 impl Raster {
     /// Visit transformed pixels without storing a full-frame RGBA copy. The
     /// PSD writer sends these directly into its four destination planes.
-    pub(crate) fn visit(&self,mut write:impl FnMut(usize,[u8;4])) {
+    pub(crate) fn visit(&self,mut write:impl FnMut(usize,[u16;4])) {
         let src=&self.src;
         let (sw,sh)=(src.width() as f32,src.height() as f32);
         let [x,y]=self.origin;
@@ -178,8 +220,7 @@ impl Raster {
             let t=(((y0-y) as f32+j as f32+0.5)*sh/dh-0.5).clamp(0.,sh-1.);
             for i in 0..w {
                 let r=(((x0-x) as f32+i as f32+0.5)*sw/dw-0.5).clamp(0.,sw-1.);
-                let pixel = sample_rgba(src, r, t);
-                write(j*w+i,self.transform.map_or(pixel,|t|t.apply(pixel)));
+                write(j*w+i,src.sample(r,t,self.transform));
             }
         }
     }
@@ -195,13 +236,13 @@ pub(crate) fn apply_in(img:&mut Cow<'_,ImageF>,layers:&[ImageLayer],space:crate:
         if raster.width==0 || raster.height==0 {continue;}
         let dst=img.to_mut();
         raster.visit(|i,rgba|{
-            let alpha=rgba[3] as f32*k;
+            let alpha=(rgba[3] as f32/257.)*k;
             if alpha==0. {return;}
             let j=(raster.y as usize+i/raster.width)*dst.w+raster.x as usize+i%raster.width;
             let base=dst.get(j);
             dst.set(j,std::array::from_fn(|c|{
                 let b=base[c];
-                clamp01(b+alpha*(layer.blend.channel(b,rgba[c] as f32/255.)-b))
+                clamp01(b+alpha*(layer.blend.channel(b,rgba[c] as f32/65535.)-b))
             }));
         });
     }

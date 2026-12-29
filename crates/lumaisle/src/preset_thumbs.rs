@@ -37,6 +37,7 @@ pub enum ThumbItem {
 }
 
 pub struct ThumbBatchRequest {
+    pub screen:crate::monitor::Profile,
     pub working_space:lumacore::io::ColorSpace,
     pub photo_id: PhotoId,
     pub base: Arc<ImageF>,
@@ -154,7 +155,7 @@ impl PresetThumbWorker {
                         };
                         if let Ok(Some(rendered)) = engine.render_cancellable(&params, &assets, render_scale, stale) {
                             if stale() { break; }
-                            let Ok(frame)=PreviewFrame::from_working(&rendered,req.working_space) else {continue;};
+                            let Ok(frame)=crate::monitor::frame(&rendered,req.working_space,&req.screen) else {continue;};
                             if res_tx
                                 .send(ThumbReady {
                                     generation: latest_gen,
@@ -229,6 +230,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("lumaisle-thumbs-{}.cube", std::process::id()));
         std::fs::write(&path, "LUT_1D_SIZE 2\n0 0 0\n0.7 0.8 1\n").unwrap();
         let edit = PreviewRequest {
+            screen:None,
             working_space:Default::default(),
             spec, base: base.clone(),
             crop: lumacore::crop::Crop { w: 0.5, rotation: 1, ..Default::default() },
@@ -239,6 +241,7 @@ mod tests {
         };
         let mut worker = PresetThumbWorker::new(None);
         worker.submit(ThumbBatchRequest {
+            screen:None,
             working_space:Default::default(),
             photo_id: spec.photo_id, base, edit: Some(edit.clone()),
             items: vec![
@@ -281,6 +284,7 @@ mod tests {
         warm.sewn_c = 25.0;
 
         worker.submit(ThumbBatchRequest {
+            screen:None,
             working_space:Default::default(),
             photo_id: PhotoId(42),
             base: Arc::new(base),

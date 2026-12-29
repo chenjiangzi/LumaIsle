@@ -50,7 +50,11 @@ pub(crate) fn analyse(mut req: PreviewRequest, taste: &Taste) -> Result<Suggesti
     )?;
     let mut result=looks::suggest(&image, protected.as_deref(), taste)?;
     for item in &mut result.options{
-        lumacore::working_rgb::convert(&mut item.image,req.working_space,lumacore::io::ColorSpace::Srgb)?;
+        if let Some(screen)=&req.screen {
+            item.image=screen.preview(&item.image,req.working_space)?.into_owned();
+        }else{
+            lumacore::working_rgb::convert(&mut item.image,req.working_space,lumacore::io::ColorSpace::Srgb)?;
+        }
     }
     Ok(result)
 }
@@ -124,6 +128,11 @@ impl Default for LookDesk {
     }
 }
 impl LookDesk {
+    pub(crate) fn refresh_cards(&mut self) {
+        self.active=None;
+        self.job=None;
+        self.failed=None;
+    }
     pub(crate) fn busy(&self) -> bool {
         self.job.is_some()
     }
@@ -245,7 +254,8 @@ impl App {
         if self.looks.active.is_some() || self.looks.failed == Some(current) {
             return;
         }
-        let request = self.photos[self.current].build_preview_request(self.working_px);
+        let mut request = self.photos[self.current].build_preview_request(self.working_px);
+        request.screen = self.monitor.profile.clone();
         let taste = if self.looks.use_taste {
             self.looks.preference.clone()
         } else {
@@ -673,6 +683,7 @@ pub(crate) fn command(a: LookArgs) -> Result<String, String> {
         .transpose()?
         .unwrap_or_default();
     let req = PreviewRequest {
+        screen:None,
         working_space: doc.raw.working_space,
         spec: RenderSpec {
             photo_id: PhotoId(0),

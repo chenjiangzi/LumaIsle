@@ -34,6 +34,33 @@ pub struct CameraProfile {
     /// Fit errors, linear RGB, evaluated at full strength.
     pub rms_before: f32,
     pub rms_after: f32,
+    /// A second measured anchor, never inferred from the photo's colours.
+    #[serde(default,skip_serializing_if="Option::is_none")]
+    pub dual:Option<Box<DualLight>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DualLight {
+    pub warm_kelvin:u16,
+    pub cool_kelvin:u16,
+    pub scene_kelvin:u16,
+    pub cool_name:String,
+    pub cool_matrix:[[f32;3];3],
+    pub cool_samples:usize,
+    pub cool_rms_before:f32,
+    pub cool_rms_after:f32,
+}
+
+fn valid_matrix(matrix:[[f32;3];3])->bool {
+    let d=det(matrix.map(|row|row.map(f64::from)));
+    (0.01..=16.).contains(&d) && matrix.iter().all(|row|
+        row.iter().all(|x|x.is_finite() && x.abs()<=4.) && (0.10..=4.).contains(&row.iter().sum::<f32>()))
+}
+
+fn valid_measurement(name:&str,samples:usize,before:f32,after:f32)->bool {
+    label_ok(name) && (MIN_PATCHES..=MAX_PATCHES).contains(&samples)
+        && (0.0..=1.0).contains(&before) && (0.0..=0.12).contains(&after) && after<=before+1e-6
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -79,29 +106,66 @@ fn dot(row: [f32; 3], x: [f32; 3]) -> f32 {
 
 impl CameraProfile {
     pub fn validate(&self) -> Result<(), String> {
-        let d = det(self.matrix.map(|r| r.map(f64::from)));
-        if self.version != 1
-            || !label_ok(&self.name)
-            || self.camera.as_deref().is_some_and(|s| !label_ok(s))
+        if self.version != if self.dual.is_some(){2}else{1}
+            || self.camera.as_deref().is_some_and(|s|!label_ok(s))
             || self.strength > 100
-            || !(MIN_PATCHES..=MAX_PATCHES).contains(&self.samples)
-            || self
-                .matrix
-                .iter()
-                .flatten()
-                .any(|v| !v.is_finite() || v.abs() > 4.)
-            || !(0.01..=16.).contains(&d)
-            || self
-                .matrix
-                .iter()
-                .any(|row| !(0.10..=4.).contains(&row.iter().sum::<f32>()))
-            || !(0.0..=1.0).contains(&self.rms_before)
-            || !(0.0..=0.12).contains(&self.rms_after)
-            || self.rms_after > self.rms_before + 1e-6
+            || !valid_measurement(&self.name,self.samples,self.rms_before,self.rms_after)
+            || !valid_matrix(self.matrix)
         {
             return Err("相机标定参数无效或拟合误差过大，请核对色卡、曝光与工作空间".into());
         }
+        if let Some(d)=&self.dual {
+            if !(1500..=25000).contains(&d.warm_kelvin) || !(1500..=25000).contains(&d.cool_kelvin)
+                || d.warm_kelvin>=d.cool_kelvin
+                || !(d.warm_kelvin..=d.cool_kelvin).contains(&d.scene_kelvin)
+                || !valid_measurement(&d.cool_name,d.cool_samples,d.cool_rms_before,d.cool_rms_after)
+                || !valid_matrix(d.cool_matrix) || !valid_matrix(self.effective_matrix()) {
+                return Err("双光源标定无效。请按由暖到冷选用两个不同的光源，并将色温设在两者之间".into());
+            }
+        }
         Ok(())
+    }
+
+    pub fn pair(mut self,warm_kelvin:u16,cool:&Self,cool_kelvin:u16,scene_kelvin:u16)->Result<Self,String>{
+        self.validate()?;
+        cool.validate()?;
+        if self.dual.is_some() || cool.dual.is_some() {
+            return Err("请选择两份单光源标定".into());
+        }
+        if self.space!=cool.space || self.camera.is_some()!=cool.camera.is_some() {
+            return Err("两份标定的工作空间和机身绑定必须一致".into());
+        }
+        self.check_camera(cool.camera.as_deref())?;
+        self.version=2;
+        self.dual=Some(Box::new(DualLight{
+            warm_kelvin,cool_kelvin,scene_kelvin,
+            cool_name:cool.name.clone(),cool_matrix:cool.matrix,cool_samples:cool.samples,
+            cool_rms_before:cool.rms_before,cool_rms_after:cool.rms_after,
+        }));
+        self.validate()?;
+        Ok(self)
+    }
+
+    pub fn set_light(&mut self,kelvin:u16)->Result<(),String>{
+        let d=self.dual.as_mut().ok_or("仅双光源标定可选择光源色温")?;
+        let prev=d.scene_kelvin;
+        d.scene_kelvin=kelvin;
+        if let Err(e)=self.validate() {
+            self.dual.as_mut().unwrap().scene_kelvin=prev;
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// Linear interpolation in reciprocal temperature. The endpoints are
+    /// returned verbatim. Camera white balance is an independent RAW control.
+    pub fn effective_matrix(&self)->[[f32;3];3]{
+        let Some(d)=&self.dual else {return self.matrix;};
+        if d.scene_kelvin<=d.warm_kelvin{return self.matrix;}
+        if d.scene_kelvin>=d.cool_kelvin{return d.cool_matrix;}
+        let inv=|x:u16|1_000_000.0f64/f64::from(x);
+        let k=((inv(d.warm_kelvin)-inv(d.scene_kelvin))/(inv(d.warm_kelvin)-inv(d.cool_kelvin))) as f32;
+        std::array::from_fn(|r|std::array::from_fn(|c|self.matrix[r][c]+(d.cool_matrix[r][c]-self.matrix[r][c])*k))
     }
     pub fn check_camera(&self, camera: Option<&str>) -> Result<(), String> {
         if let Some(expected) = self.camera.as_deref() {
@@ -231,6 +295,7 @@ impl Chart {
             samples: n,
             rms_before: rms(ID),
             rms_after: rms(matrix),
+            dual:None,
         };
         profile.validate()?;
         if profile.rms_before > 1e-5 && profile.rms_after >= profile.rms_before {
@@ -330,10 +395,11 @@ pub(crate) fn develop(image: &mut ImageF, settings: &Settings, path: &Path) -> R
         if p.camera.is_some() {
             p.check_camera(Capture::read(path).camera.as_deref())?;
         }
+        let matrix=p.effective_matrix();
         let t = p.strength as f32 * 0.01;
         for i in 0..3 {
             for j in 0..3 {
-                m[i][j] += t * (p.matrix[i][j] - m[i][j]);
+                m[i][j] += t * (matrix[i][j] - m[i][j]);
             }
         }
     }
@@ -483,5 +549,42 @@ mod tests {
                 .raw,
             doc.raw
         );
+    }
+    #[test]
+    fn paired_calibration_interpolates_in_mireds_without_changing_raw_white_balance() {
+        let warm=fixture(ColorSpace::DisplayP3).fit().unwrap();
+        let mut cool=warm.clone();
+        cool.matrix=ID;
+        cool.name="日光".into();
+        let mut profile=warm.clone().pair(3000,&cool,6000,3000).unwrap();
+        assert_eq!(profile.effective_matrix(),warm.matrix);
+        profile.set_light(6000).unwrap();
+        assert_eq!(profile.effective_matrix(),cool.matrix);
+        profile.set_light(4000).unwrap();
+        for (j,row) in profile.effective_matrix().iter().enumerate(){
+            for (i,v) in row.iter().enumerate(){
+                assert!((*v-(warm.matrix[j][i]+cool.matrix[j][i])*0.5).abs()<1e-6);
+            }
+        }
+        let saved=serde_json::to_string(&profile).unwrap();
+        let restored:CameraProfile=serde_json::from_str(&saved).unwrap();
+        assert_eq!(profile,restored);
+        assert!(profile.set_light(2000).is_err());
+        assert_eq!(profile,restored);
+        assert!(warm.clone().pair(3000,&cool,3000,3000).is_err());
+        assert!(warm.clone().pair(3000,&profile,6000,4200).is_err());
+        let mut mismatch=cool.clone();
+        mismatch.camera=Some("Other".into());
+        assert!(warm.clone().pair(3000,&mismatch,6000,4000).is_err());
+        mismatch=cool.clone();
+        mismatch.space=ColorSpace::Srgb;
+        assert!(warm.pair(3000,&mismatch,6000,4000).is_err());
+        let settings=Settings{kelvin:5400,camera_profile:Some(profile.clone()),working_space:ColorSpace::DisplayP3,..Default::default()};
+        let mut img=ImageF::from_vec(1,1,vec![0.4,0.54,0.6]);
+        let input=img.get(0).map(|n|settings.working_space.linear(n));
+        develop(&mut img,&settings,Path::new("unbound")).unwrap();
+        let expected=profile.effective_matrix().map(|row|settings.working_space.encoded(dot(row,input)));
+        for (a,b) in img.get(0).into_iter().zip(expected){assert!((a-b).abs()<1e-5);}
+        assert_eq!(settings.kelvin,5400);
     }
 }

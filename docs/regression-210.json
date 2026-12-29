@@ -1,0 +1,236 @@
+{
+  "version": "2.1.0",
+  "generatedUTC": "2026-12-29T16:35:09+00:00",
+  "binarySHA256": "b821d21c35af95a6a7336ab177c3d63901c702a554479b478041dbdfeb380295",
+  "build": {
+    "target": "x86_64-pc-windows-gnu",
+    "rust": "1.100.0",
+    "command": "cargo build --release --workspace --locked --offline -j 2"
+  },
+  "rust": {
+    "core": 417,
+    "desktop": 197,
+    "totalPassed": 619,
+    "separatelyRun": [
+      "offline_chrome_serial_queue",
+      "noise_inspection_matches_pixels_from_full_export",
+      "actual_portrait_blind_vote_skip_and_restore",
+      "packaged_depth_map_can_be_sampled_and_does_not_leak_into_export",
+      "series_offline_meter_and_recheck"
+    ]
+  },
+  "offline": {
+    "tools": [
+      "tools/verify_colour_workflow.py",
+      "tools/verify_pro_engine.py",
+      "tools/verify_framepick.py",
+      "tools/verify_delivery.py",
+      "tools/verify_assistant.py",
+      "tools/verify_lab.py",
+      "tools/verify_looks.py",
+      "tools/verify_versions.py",
+      "tools/verify_studio_batch.py",
+      "tools/verify_portrait.py",
+      "tools/verify_landscape.py"
+    ],
+    "referenceProjectPairs": 14,
+    "deliveryPassed": 42,
+    "deliveryFailures": 0,
+    "individualControlChanges": 221,
+    "samePixelsAsV2Projects": 10,
+    "syntheticBrowserQueue": "Two downloads, ambiguous third stopped, fourth unsent. Chromium requests intercepted offline."
+  },
+  "display": {
+    "modes": [
+      "Windows ICM",
+      "sRGB",
+      "custom RGB ICC",
+      "invalid file fallback"
+    ],
+    "differentDesktopSizes": 4,
+    "exportedTiffMaxDifference": 0,
+    "limits": "Windows single physical monitor and synthetic P3 configuration. No hardware colorimeter or multi-monitor move."
+  },
+  "icc": {
+    "header": "ICC.1:2022 D50 PCS and four-byte tag alignment for new exports",
+    "legacyV2Reopened": 9,
+    "formats": [
+      "TIFF16",
+      "JPEG",
+      "PNG"
+    ],
+    "spaces": [
+      "display-p3",
+      "adobe-rgb",
+      "prophoto-rgb"
+    ],
+    "rgbDifference": 0,
+    "littleCmsRelativeColorimetricMaxDifference": 0,
+    "reference": "https://archive.color.org/specification/ICC.1-2022-05.pdf"
+  },
+  "psd": {
+    "checks": [
+      {
+        "space": "srgb",
+        "bits": 8,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 1
+      },
+      {
+        "space": "srgb",
+        "bits": 16,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 1
+      },
+      {
+        "space": "display-p3",
+        "bits": 8,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 1
+      },
+      {
+        "space": "display-p3",
+        "bits": 16,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 1
+      },
+      {
+        "space": "adobe-rgb",
+        "bits": 8,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 1
+      },
+      {
+        "space": "adobe-rgb",
+        "bits": 16,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 1
+      },
+      {
+        "space": "prophoto-rgb",
+        "bits": 8,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 0
+      },
+      {
+        "space": "prophoto-rgb",
+        "bits": 16,
+        "reader": "1.29.0",
+        "layers": 3,
+        "alpha_max_error": 0,
+        "merged_max_error": 1
+      }
+    ],
+    "scope": "RGB pixel layers only. Independent decoder and byte-level checks. Photoshop desktop not tested.",
+    "realImages": {
+      "total": 60,
+      "publicPortraitsAndGroups": 58,
+      "groupPhotos": 20,
+      "rawLandscapeAndPortraitOrientation": 2,
+      "longEdgeRange": [
+        2590,
+        8256
+      ],
+      "combinedPixelCount": 1044201025,
+      "maxPsdReopenVsDirectTiff16Error": 0,
+      "modifiedInputs": 0,
+      "settings": "Rotating CC, NC and Velvia 50 at 46%, linear exposure -0.17 EV, chroma 7. One working/output space per file, 15 cases per space."
+    },
+    "reference": "https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/"
+  },
+  "calibration": {
+    "data": "https://vision.middlebury.edu/color/data/",
+    "file": "checker24s-RAW-JPG.zip",
+    "sha256": "420534c8d56cfdd896241b2e96ed34e69df8e6de6a519e56489fe7de7826df74",
+    "reference": "ColorChecker 2005 in colour-science 0.4.7, linear sRGB scaled by 0.42",
+    "input": "Middlebury aligned dcraw renderings, 24 models, tungsten WB, 3200 K and 4800 K. Per-image scalar from 3 middle grey green channels. Fit at 0 EV, check at -1 EV on the same chart.",
+    "models": 24,
+    "heldOutExposures": 48,
+    "meanLinearRgbRmse": {
+      "before": 0.0401772,
+      "matched": 0.0129295,
+      "mid": 0.0188149,
+      "other": 0.029825
+    },
+    "matchedImproved": 48,
+    "matchedV2SingleProfileRmse": 48,
+    "mid": "3840 K interpolated setting on endpoint images, no physical 3840 K reference. Not a test of mixed-light scenes."
+  },
+  "hardware": {
+    "model": "Intel Iris Xe, DirectML",
+    "combinedRender": {
+      "segmentation": "DirectML",
+      "denoise": "CPU",
+      "maxCodeDifferenceVsCPU": 0
+    },
+    "notes": "Single machine, one job in flight, PNG up to 784 px long edge. Six portrait/denoise cases use four photos with two repeated inputs. Denoising repeated without our build and image stress runs. Other workloads include concurrent compilation. Total includes process start. Follow-up intervals track output file creation, not GPU kernel time. Differences are measured in 8-bit output codes. CPU mask edges have a range of at least 8 codes in a 3x3 neighbourhood.",
+    "checks": {
+      "scene": {
+        "count": 8,
+        "pixels": 2949408,
+        "peakChannelDifference": 46,
+        "overOneCode": 30,
+        "cpu": {
+          "seconds": 1.391,
+          "medianAfterFirstSeconds": 0.109
+        },
+        "gpu": {
+          "seconds": 31.953,
+          "medianAfterFirstSeconds": 0.125
+        },
+        "nearCpuMaskEdge3x3": 30
+      },
+      "face": {
+        "count": 6,
+        "pixels": 2656976,
+        "peakChannelDifference": 1,
+        "overOneCode": 0,
+        "cpu": {
+          "seconds": 1.64,
+          "medianAfterFirstSeconds": 0.218
+        },
+        "gpu": {
+          "seconds": 5.141,
+          "medianAfterFirstSeconds": 0.25
+        }
+      },
+      "denoise": {
+        "count": 6,
+        "pixels": 2656976,
+        "peakChannelDifference": 1,
+        "overOneCode": 0,
+        "cpu": {
+          "seconds": 1.906,
+          "medianAfterFirstSeconds": 0.281
+        },
+        "gpu": {
+          "seconds": 24.359,
+          "medianAfterFirstSeconds": 3.125
+        },
+        "mixed": {
+          "seconds": 2.125,
+          "medianAfterFirstSeconds": 0.328
+        },
+        "cpuOverrideMaxError": 0
+      }
+    }
+  },
+  "limitations": [
+    "No model weights changed. No physical camera-specific profile supplied.",
+    "Subscription checks on this build used offline fixtures. No guarantee of response from any third-party service."
+  ]
+}

@@ -44,6 +44,33 @@ mod imp {
     }
     pub fn gpu_enabled() -> bool { *GPU.get().unwrap_or(&false) }
 
+    static CPU_DENOISE:OnceLock<bool>=OnceLock::new();
+    /// Show the provider selected when opening a model, not an estimate of
+    /// how many individual operations can actually run on the GPU.
+    static PROVIDERS:Mutex<Vec<(String,&'static str)>>=Mutex::new(Vec::new());
+    pub fn configure_cpu_denoise(enabled:bool){let _=CPU_DENOISE.set(enabled);}
+    fn on_gpu(name:&str, enabled:bool, cpu_denoise:bool)->bool{
+        enabled && !matches!(name,"lama_fp32.onnx"|"depth_anything_v2_small.onnx")
+            && !(cpu_denoise && matches!(name,"oidn_rt_ldr_small.onnx"|"rt_ldr_small.onnx"))
+    }
+    fn record(name:&str,provider:&'static str){
+        let mut seen=PROVIDERS.lock().unwrap_or_else(|e|e.into_inner());
+        if let Some(row)=seen.iter_mut().find(|s|s.0==name){row.1=provider;return;}
+        if seen.len()==48{seen.remove(0);}
+        seen.push((name.to_string(),provider));
+    }
+    pub fn providers()->Vec<(String,&'static str)>{
+        PROVIDERS.lock().unwrap_or_else(|e|e.into_inner()).clone()
+    }
+    #[test]
+    fn provider_override_only_disables_the_rgb_denoiser(){
+        assert!(!on_gpu("rt_ldr_small.onnx",true,true));
+        assert!(!on_gpu("oidn_rt_ldr_small.onnx",true,true));
+        assert!(on_gpu("rt_ldr_small.onnx",true,false));
+        assert!(on_gpu("selfie_multiclass.onnx",true,true));
+        assert!(!on_gpu("selfie_multiclass.onnx",false,true));
+        assert!(!on_gpu("lama_fp32.onnx",true,false));
+    }
     pub fn session(path: &Path) -> Result<Session, String> {
         let build = |gpu:bool| -> Result<Session,String> {
             let mut builder = Session::builder(env()?).map_err(|e|e.to_string())?
@@ -63,13 +90,18 @@ mod imp {
             builder.commit_from_file(path).map_err(|e|format!("加载 {} 失败，{e}",path.display()))
         };
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        if gpu_enabled() && !matches!(name.as_ref(),"lama_fp32.onnx"|"depth_anything_v2_small.onnx") {
+        let request=on_gpu(&name,gpu_enabled(),*CPU_DENOISE.get().unwrap_or(&false));
+        if request {
             match build(true) {
-                Ok(result) => {eprintln!("DirectML · {name}"); return Ok(result);}
+                Ok(result) => {record(&name,"DirectML"); eprintln!("DirectML · {name}"); return Ok(result);}
                 Err(e) => eprintln!("DirectML 不可用，{name} 改用 CPU。{e}"),
             }
         }
-        build(false)
+        let session=build(false)?;
+        let status=if request {"CPU · 显卡回退"} else {"CPU"};
+        record(&name,status);
+        if gpu_enabled() && !request {eprintln!("CPU · {name}");}
+        Ok(session)
     }
     static CACHE: OnceLock<Mutex<Vec<(String, &'static Loaded)>>> = OnceLock::new();
 
@@ -206,4 +238,4 @@ mod imp {
 }
 
 #[cfg(feature = "ort")]
-pub use imp::{configure_gpu, gpu_enabled, env, find_model, run, run_padded64_pair, session, sigmoid_map, to_nchw};
+pub use imp::{configure_gpu, configure_cpu_denoise, providers, gpu_enabled, env, find_model, run, run_padded64_pair, session, sigmoid_map, to_nchw};

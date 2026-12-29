@@ -279,27 +279,41 @@ fn layered_psd(work:Cow<'_,crate::image::ImageF>, o:&BatchOptions, reuse:bool) -
     let mut layers=std::mem::take(&mut p.image_layers);
     let (width, height) = output_size((work.w, work.h), &o.export)?;
     let limit = o.export.long_edge.unwrap_or(u32::MAX).max(1) as usize;
-    let rgb=|img:&crate::image::ImageF| if (img.w,img.h)==(width,height) {img.to_u8()}else{img.resize(width,height).to_u8()};
-    if o.export.color_space!=io::ColorSpace::Srgb {return Err("分层 PSD 只支持 sRGB，宽色域请使用 TIFF、JPEG 或 PNG".into());}
+    let working=o.raw.working_space;
+    let output=o.export.color_space;
+    let high=o.export.psd_16_bit;
+    // Check the two full-size layers and merged planes before retaining any copies.
+    let bytes=width*height*3*if high {2}else{1};
+    if bytes*3>1_500_000_000 {return Err("PSD 数据过大，请缩小长边或切换到 8 位".into());}
+    let rgb=|img:&crate::image::ImageF| -> Result<crate::psd::Pixels,String> {
+        let mut pic=if (img.w,img.h)==(width,height){Cow::Borrowed(img)}else{Cow::Owned(img.resize(width,height))};
+        if working!=output {crate::working_rgb::convert(pic.to_mut(),working,output)?;}
+        Ok(crate::psd::Pixels::from_image(&pic,high))
+    };
     let original=if let Some(i)=layers.iter().position(|s| s.original && !s.enabled
         && s.scale==100. && s.x==50. && s.y==50. && s.blend==crate::layers::Blend::Normal && s.opacity>=99.99) {
         // A recovered PSD already has an original. Preserve it as the hidden
         // base rather than accumulating another hidden copy on each round trip.
-        let source=io::load(&layers.remove(i).path)?;
-        if o.crop.is_identity(){rgb(&source.img)}else{rgb(&o.crop.apply(&source.img))}
-    }else{rgb(crate::working_rgb::for_display(&work,o.raw.working_space)?.as_ref())};
+        let settings=crate::raw::Settings{working_space:working,..Default::default()};
+        let source=io::load_edit(&layers.remove(i).path,&settings)?;
+        if o.crop.is_identity(){rgb(&source.img)?}else{rgb(&o.crop.apply(&source.img))?}
+    }else{rgb(&work)?};
     let assets=engine::Assets{working_space:o.raw.working_space,cube:o.cube.clone(),texture_model:o.texture_model.clone(),hair_model:o.hair_model.clone(),
         facemesh_model:o.facemesh_model.clone(),bg_model:o.bg_model.clone(),reference:o.reference.clone()};
     let mut frame=engine::process_cow(work,&p,&assets,1.,&o.liquify,o.anchors.as_ref(),reuse)?;
-    if o.raw.working_space!=io::ColorSpace::Srgb {
-        crate::working_rgb::convert(frame.to_mut(),o.raw.working_space,io::ColorSpace::Srgb)?;
-    }
-    let post=o.export.watermark.is_some() || o.export.output_sharpen!=io::OutputSharpen::Off || o.export.ai_denoise>0 || o.export.super_resolution || o.export.deblur>0 || frame.w.max(frame.h)>limit;
-    let edited=(!layers.is_empty() || post).then(||rgb(&frame));
-    crate::layers::apply(&mut frame,&layers)?;
+    // Blend in the same working space as the canvas. When output and working
+    // spaces differ, blending after conversion is not equivalent. Keep a top
+    // composite for that case and the editable converted layers underneath.
+    let post=o.export.watermark.is_some() || o.export.output_sharpen!=io::OutputSharpen::Off
+        || o.export.ai_denoise>0 || o.export.super_resolution || o.export.deblur>0 || frame.w.max(frame.h)>limit
+        || (working!=output && layers.iter().any(|l|l.enabled && l.opacity>0.));
+    if post && bytes*4>1_500_000_000 {return Err("PSD 成片层数据过大，请减少图层或缩小长边".into());}
+    let edited=if !layers.is_empty() || post {Some(rgb(&frame)?)} else {None};
+    crate::layers::apply_in(&mut frame,&layers,working)?;
     if frame.w.max(frame.h)>limit {frame=Cow::Owned(frame.fit_within(limit));}
-    let result=io::finish_frame(frame,&o.export)?;
-    let bytes=crate::psd::encode(&result,Some(original),edited,&layers,post)?;
+    let mut result=io::finish_frame_in(frame,&o.export,working)?;
+    if working!=output {crate::working_rgb::convert(result.to_mut(),working,output)?;}
+    let bytes=crate::psd::encode_layers(&result,Some(original),edited,&layers,post,&o.export)?;
     Ok(Rendered{bytes,width,height})
 }
 

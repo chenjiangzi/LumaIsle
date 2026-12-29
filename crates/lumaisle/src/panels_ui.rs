@@ -1411,7 +1411,7 @@ impl App {
 
     fn color_sections(&mut self, ui: &mut egui::Ui) {
         let query = self.panel_query.trim().to_lowercase();
-        if query.is_empty() || ["专业显影","工作空间","线性曝光","线性色度","宽色域","相机标定","色卡","icc","display p3","adobe rgb","prophoto rgb"].iter().any(|s|s.contains(&query)) {
+        if query.is_empty() || ["专业显影","工作空间","线性曝光","线性色度","宽色域","相机标定","色卡","双光源","拍摄光源","屏幕校色","显示器","16 位 psd","16 位 tiff","icc","icm","display p3","adobe rgb","prophoto rgb"].iter().any(|s|s.contains(&query)) {
             self.pro_panel(ui,!query.is_empty());
         }
 
@@ -3482,8 +3482,8 @@ impl App {
                 }
             }
             if let Some(id) = remove_id {
-                if self.user_presets.remove(&id) {
-                    self.persist_user_presets();
+                let mut store = self.user_presets.clone();
+                if store.remove(&id) && self.commit_user_presets(store) {
                     self.preset_thumbs.remove(&format!("user:{id}"));
                     self.status = "已删除自定义预设".into();
                 }
@@ -3531,18 +3531,18 @@ impl App {
                 }
             });
         if self.format==Format::Psd {
-            ui.weak("8 位分层 PSD · 保留裁切后的原片、精修和图片图层。启用水印、缩放或增强时另加成片层。");
-        } else {
-            if self.format==Format::Jpg {ui.add(egui::Slider::new(&mut self.quality, 1..=100).text("JPEG 质量"));}
-            if self.format==Format::Tiff {ui.checkbox(&mut self.tiff16, "TIFF 16 位");}
-            if self.format==Format::Jpg {ui.checkbox(&mut self.keep_exif, "保留 EXIF");}
-            ui.horizontal_wrapped(|ui| {
-                ui.label("输出色彩空间");
-                for space in [lumacore::io::ColorSpace::Srgb, lumacore::io::ColorSpace::DisplayP3, lumacore::io::ColorSpace::AdobeRgb, lumacore::io::ColorSpace::ProPhotoRgb] {
-                    ui.selectable_value(&mut self.color_space, space, space.label());
-                }
-            });
+            ui.checkbox(&mut self.psd16, "PSD 16 位");
+            ui.weak("保留裁切后的原片、精修和图片图层。跨色域混合、缩放或增强时另加成片层。");
         }
+        if self.format==Format::Jpg {ui.add(egui::Slider::new(&mut self.quality, 1..=100).text("JPEG 质量"));}
+        if self.format==Format::Tiff {ui.checkbox(&mut self.tiff16, "TIFF 16 位");}
+        if self.format==Format::Jpg {ui.checkbox(&mut self.keep_exif, "保留 EXIF");}
+        ui.horizontal_wrapped(|ui| {
+            ui.label("输出色彩空间");
+            for space in lumacore::io::ColorSpace::ALL {
+                ui.selectable_value(&mut self.color_space, space, space.label());
+            }
+        });
         let mut limited = self.long_edge.is_some();
         if ui.checkbox(&mut limited, "限制导出长边").changed() {
             self.long_edge = limited.then_some(3000);
@@ -3595,12 +3595,29 @@ impl App {
     }
 
     fn workspace_settings(&mut self, ui: &mut egui::Ui) {
+        self.monitor_controls(ui);
+        ui.separator();
         let mut gpu = crate::runtime::prefer_gpu();
         if ui.checkbox(&mut gpu, "DirectML 显卡推理 · 重启后生效")
             .on_hover_text("使用兼容的 Windows 显卡运行支持的模型。若画面异常或用时增加，可关闭此项。").changed() {
             if let Err(e) = crate::runtime::set_gpu(gpu) { self.note(e); }
         }
+        if gpu {
+            let mut denoise=crate::runtime::cpu_denoise();
+            if ui.checkbox(&mut denoise,"RGB 降噪单独使用 CPU · 重启后生效")
+                .on_hover_text("部分集成显卡进行降噪比 CPU 慢。此选项不影响 RAW 降噪和其他模型。").changed() {
+                if let Err(e)=crate::runtime::set_cpu_denoise(denoise){self.note(e);}
+            }
+        }
         ui.weak(if lumacore::onnx::gpu_enabled() { "当前优先使用显卡，部分模型保留 CPU" } else { "当前使用 CPU 推理" });
+        ui.collapsing("本次使用的推理设备",|ui|{
+            let rows=lumacore::onnx::providers();
+            if rows.is_empty(){ui.weak("还没有加载本地模型。");}
+            for (name,device) in rows {
+                ui.horizontal_wrapped(|ui|{ui.strong(device);ui.small(name);});
+            }
+            ui.weak("显示每个模型最近一次加载时的设备，部分算子仍可由 CPU 执行。");
+        });
         ui.horizontal(|ui| {
             ui.label("工作分辨率");
             for choice in WORKING_PX_CHOICES.into_iter().chain([lumacore::project::ORIGINAL_SIZE]) {
@@ -4384,9 +4401,12 @@ impl App {
         if do_save {
             if let Some(photo) = self.photo() {
                 let params = photo.params.clone();
-                let saved_name = self.user_presets.add(name, params).name.clone();
-                self.persist_user_presets();
-                self.preset_thumbs_for = None;
+                let mut store = self.user_presets.clone();
+                let saved_name = store.add(name, params).name.clone();
+                if !self.commit_user_presets(store) {
+                    self.save_preset_dialog = Some(saved_name);
+                    return;
+                }
                 self.preset_drawer_tab = 1;
                 self.show_preset_panel = true;
                 self.status = format!("已保存预设「{saved_name}」");

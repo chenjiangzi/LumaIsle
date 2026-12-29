@@ -94,17 +94,24 @@ fn parse(result:&Value)->Result<Reply,String>{
     let text=items.iter().filter_map(|c|c["text"].as_str()).collect::<Vec<_>>().join(" ");
     if result["isError"]==true {
         let lower=text.to_lowercase();
-        let reason=if lower.contains("quota") || lower.contains("limit") || lower.contains("429") {
+        let reason=if lower.contains("quota") || lower.contains("rate limit") || lower.contains("429")
+            || lower.contains("insufficient") || text.contains("额度") || text.contains("用量上限") {
             "额度或频率受限，请检查 ChatGPT 用量"
         }else if text.contains("no image is being made") {
             "任务已过期，或 Magpie 已重启"
-        }else if lower.contains("401") || lower.contains("login") || lower.contains("auth") {
+        }else if lower.contains("401") || lower.contains("login") || lower.contains("auth") || text.contains("登录") {
             "请在 Magpie 中重新登录 ChatGPT 并检查路由"
-        }else if lower.contains("timeout") || lower.contains("deadline") {
+        }else if lower.contains("timeout") || lower.contains("deadline") || text.contains("超时") {
             "等待服务超时，请先检查 Magpie 任务记录"
         }else if lower.contains("size") || lower.contains("ratio") {
             "服务拒绝了图片尺寸，请调整选区宽高比"
-        }else {"请在 Magpie 中检查 ChatGPT 登录、模型和生成任务"};
+        }else if lower.contains("502") || lower.contains("503") || lower.contains("504") || lower.contains("bad gateway") {
+            "生图服务暂时不可用，请先核对 Magpie 原任务状态"
+        }else if lower.contains("connection") || lower.contains("network") || lower.contains("eof") || text.contains("网络") {
+            "生图连接中断，请先核对 Magpie 原任务状态"
+        }else if lower.contains("policy") || lower.contains("safety") || text.contains("内容安全") {
+            "服务未接受图片或指令，请检查提交内容"
+        }else {"Magpie 未给出可识别的原因，请查看原任务记录。光屿不会自动重发"};
         return Err(format!("生成失败，{reason}"));
     }
     if let Some(s)=items.iter().find(|c| c["type"]=="image").and_then(|c|c["data"].as_str()){
@@ -190,5 +197,14 @@ mod tests {
         assert!(matches!(parse(&json!({"content":[{"type":"image","data":"iVBORw0KGgo="}]})),Ok(Reply::Image(_,"png"))));
         assert!(parse(&json!({"content":[{"type":"text","text":"https://example.invalid/p.png"}]})).is_err());
         assert!(!valid_id("../img_fake"));
+    }
+    #[test]
+    fn generation_errors_do_not_echo_remote_private_text() {
+        for (message, expected) in [("502 bad gateway","服务暂时"),("网络中断","连接中断"),
+            ("额度不足","额度"),("unknown","不会自动重发")] {
+            let mock=json!({"isError":true,"content":[{"type":"text","text":format!("{message} user-private-data")} ]});
+            let Err(e)=parse(&mock) else {panic!("failure must not return an image")};
+            assert!(e.contains(expected) && !e.contains("user-private-data"),"{e}");
+        }
     }
 }

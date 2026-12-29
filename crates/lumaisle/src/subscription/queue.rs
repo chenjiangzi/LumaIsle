@@ -340,7 +340,7 @@ fn execute(dir:&Path,approved:Option<[u8;32]>,crop:bool,resume:Option<String>,
         });
         match path {
             Ok(path)=>path,
-            Err(err) if attempted=>return Err(format!("{err} 请检查原对话，队列不会重发。")),
+            Err(err) if attempted && !err.contains("不会自动重发")=>return Err(format!("{err} 请检查原对话，队列不会重发。")),
             Err(err)=>return Err(err),
         }
     };

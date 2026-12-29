@@ -52,13 +52,13 @@ async function start(run,respond) {
     run.reference=reference;
     await chrome.tabs.update(run.tab,{url:recover ? app+'/'+task.resume : app});
     let ready=false;
-    for(let i=0;i<110;i++) {
+    for(let i=0;i<180;i++) {
       const tab=await chrome.tabs.get(run.tab);
       if(onGemini(tab.url) && tab.status==='complete' && !tab.pendingUrl){ready=true;break;}
       if(i%8===0)await post(run,'stage',{stage:'opening'});
       await sleep(500);
     }
-    if(!ready) throw error('login');
+    if(!ready) throw error('loading');
     const inject=()=>chrome.scripting.executeScript({
       target:{tabId:run.tab},world:'ISOLATED',func:operate,args:[task]
     });

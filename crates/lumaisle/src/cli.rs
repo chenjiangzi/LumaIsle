@@ -22,6 +22,9 @@ struct Cli {
     /// 使用 Windows DirectML 运行支持的本地模型
     #[arg(long,global=true,conflicts_with="cpu")]
     gpu: bool,
+    /// 即使使用 DirectML，RGB AI 降噪也单独使用 CPU
+    #[arg(long,global=true,conflicts_with="cpu")]
+    cpu_denoise: bool,
     /// 强制只使用 CPU
     #[arg(long,global=true)]
     cpu: bool,
@@ -72,6 +75,15 @@ enum Command {
         /// 输出新的 .json 标定配置，重名时另起文件
         #[arg(short,long)]
         output:PathBuf,
+    },
+    /// 将同机身、同工作空间的两份单光源标定合成一份可调光源色温的配置
+    PairCalibration {
+        #[arg(long)] warm:PathBuf,
+        #[arg(long)] cool:PathBuf,
+        #[arg(long)] warm_k:u16,
+        #[arg(long)] cool_k:u16,
+        #[arg(long)] light_k:u16,
+        #[arg(short,long)] output:PathBuf,
     },
     /// 准备订阅修图工作目录，仅在本地生成底稿、提示词和可发送的 PNG
     PrepareEdit {
@@ -362,6 +374,9 @@ enum Command {
 /// What the window should do when it opens.
 #[derive(Clone, Debug, Default, Args)]
 pub struct GuiArgs {
+    /// 仅本次预览使用 system / srgb 或 RGB 显示器 ICC 路径，不改工程或用户设置
+    #[arg(long)]
+    pub monitor_profile: Option<PathBuf>,
     /// 启动时导入 Framepick `.framepick.json` 清单
     #[arg(skip)]
     pub import_manifest: Option<PathBuf>,
@@ -484,6 +499,9 @@ struct Common {
     /// 相机标定强度 0..100
     #[arg(long,conflicts_with="clear_camera_profile",value_parser=clap::value_parser!(u8).range(0..=100))]
     calibration_strength:Option<u8>,
+    /// 双光源标定的场景色温，须介于两个实测色温之间。此参数不会改变白平衡
+    #[arg(long,conflicts_with="clear_camera_profile")]
+    light_k:Option<u16>,
     /// 线性曝光增益 −5..5 EV，适用于所有 RGB 和 RAW 原片
     #[arg(long,allow_hyphen_values=true)]
     linear_ev:Option<f32>,
@@ -523,6 +541,9 @@ struct Common {
     /// 输出 16 位 TIFF
     #[arg(long)]
     tiff16: bool,
+    /// 输出 16 位分层 PSD，色域由 --color-space 指定
+    #[arg(long)]
+    psd16: bool,
     /// 限制导出长边，不会放大小图。省略时沿用工程设置，新工程默认保留裁切后尺寸
     #[arg(long)]
     long_edge: Option<u32>,
@@ -977,6 +998,9 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
     if let Some(space)=common.working_space {project.raw.working_space=space;}
     if let Some(ev)=common.linear_ev {project.raw.linear_ev=ev;}
     if let Some(chroma)=common.linear_chroma {project.raw.linear_chroma=chroma;}
+    if let Some(k)=common.light_k {
+        project.raw.camera_profile.as_mut().ok_or("请先载入双光源配置")?.set_light(k)?;
+    }
     if let Some(strength)=common.calibration_strength {
         project.raw.camera_profile.as_mut().ok_or("请先载入相机配置")?.strength=strength;
     }
@@ -1009,6 +1033,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
         (None, Some(format)) => format,
         (None, None) => return Err("无法从输出文件的扩展名判断输出格式，请写 --format jpg|png|tiff|psd".into()),
     };
+    if common.psd16 && format != Format::Psd { return Err("--psd16 仅适用于 PSD 输出".into()); }
     if common.reference.is_some() { project.params.light_profile=None; }
     let reference = match &common.reference {
         Some(p) => Some(std::sync::Arc::new(lumacore::io::load(p).map_err(|e| format!("读参考图：{e}"))?.img)),
@@ -1025,6 +1050,7 @@ fn prepare(common: &Common, fallback: Option<Format>) -> Result<BatchOptions, St
             format,
             quality: common.quality.unwrap_or(project.export.quality),
             tiff_16_bit: common.tiff16 || project.export.tiff_16_bit,
+            psd_16_bit: common.psd16 || project.export.psd_16_bit,
             long_edge: common.long_edge.or(project.export.long_edge),
             super_resolution: common.super_resolution || common.realplksr || project.export.super_resolution,
             realplksr:common.realplksr || project.export.realplksr && !common.super_resolution,
@@ -2060,6 +2086,7 @@ fn parse_launch(mut argv:Vec<std::ffi::OsString>)->Result<Cli,clap::Error>{
 pub fn run() -> ExitCode {
     let cli = parse_launch(std::env::args_os().collect()).unwrap_or_else(|e|e.exit());
     lumacore::onnx::configure_gpu(cli.gpu || !cli.cpu && crate::runtime::prefer_gpu());
+    lumacore::onnx::configure_cpu_denoise(cli.cpu_denoise || (!cli.gpu && crate::runtime::cpu_denoise()));
     let import_manifest = cli.import_manifest;
     match cli.command {
         None => return launch(&GuiArgs { import_manifest, ..GuiArgs::default() }),
@@ -2071,6 +2098,13 @@ pub fn run() -> ExitCode {
         Some(Command::Looks(args)) => finish(crate::look_desk::command(args)),
         Some(Command::Batch(args)) => finish(batch_cmd(args)),
         Some(Command::Deliver(args)) => finish(crate::studio_batch::command(args)),
+        Some(Command::PairCalibration{warm,cool,warm_k,cool_k,light_k,output})=>finish((||{
+            use lumacore::professional::CameraProfile;
+            check_outputs(&[Some(&warm),Some(&cool)],&[Some(&output)])?;
+            let profile=CameraProfile::load(&warm)?.pair(warm_k,&CameraProfile::load(&cool)?,cool_k,light_k)?;
+            let saved=profile.save_new(&output)?;
+            Ok(serde_json::json!({"file":saved,"profile":profile}).to_string())
+        })()),
         Some(Command::Calibrate{chart,image,reference,columns,rows,name,working_space,project,output})=>finish((||{
             check_outputs(&[chart.as_deref(),image.as_deref(),reference.as_deref(),project.as_deref()],&[Some(&output)])?;
             let profile=if let Some(path)=chart{

@@ -616,6 +616,7 @@ pub fn data_url(img: &ImageF) -> Result<String, String> {
         format: Format::Jpg,
         quality: 82,
         tiff_16_bit: false,
+        psd_16_bit: false,
         long_edge: None,
         super_resolution: false,
         realplksr:false,

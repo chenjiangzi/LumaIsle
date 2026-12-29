@@ -92,6 +92,7 @@
                 format: Format::Png,
                 quality: 95,
                 tiff_16_bit: false,
+                psd_16_bit: false,
                 long_edge: None,
                 super_resolution: false,
                 realplksr:false,
@@ -411,6 +412,27 @@
         app.step_history(true);
         assert_eq!(app.photos[id].raw,recipe);
         assert!(app.photos[id].raw_pending());
+    }
+
+    #[test]
+    fn wide_psd_export_settings_survive_project_and_batch_without_changing_edits() {
+        let mut app = app_with_two_photos();
+        app.color_space = io::ColorSpace::DisplayP3;
+        app.format = io::Format::Psd;
+        app.psd16 = true;
+        app.tiff16 = false;
+        for id in 0..app.photos.len() {
+            let job = app.export_job(id, PathBuf::from("proof.psd")).unwrap();
+            let photo = &app.photos[id];
+            let snap = app.project_snapshot(photo);
+            for setting in [&job.options.export, &snap.export] {
+                assert_eq!(setting.color_space, io::ColorSpace::DisplayP3);
+                assert_eq!(setting.format, io::Format::Psd);
+                assert!(setting.psd_16_bit && !setting.tiff_16_bit);
+            }
+            assert_eq!(snap.raw.working_space, io::ColorSpace::Srgb);
+            assert_eq!(snap.params, photo.params);
+        }
     }
 
     #[test]

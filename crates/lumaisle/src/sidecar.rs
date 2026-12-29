@@ -148,14 +148,9 @@ impl App {
         }
         let count = store.presets.len() - self.user_presets.presets.len();
         if count > 0 {
-            if let Some(path) = self.user_presets_path.as_ref() {
-                if let Err(e) = store.save(path) {
-                    self.note(e);
-                    return;
-                }
+            if !self.commit_user_presets(store) {
+                return;
             }
-            self.user_presets = store;
-            self.preset_thumbs_for = None;
             self.preset_drawer_tab = 1;
         }
         self.sidecar.message =

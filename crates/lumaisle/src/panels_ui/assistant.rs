@@ -415,8 +415,12 @@ impl App {
                             .min(img.h - side);
                         img.crop(left, top, side, side)
                     });
-                    let frame =
-                        PreviewFrame::from_image_f(&crop.as_ref().unwrap_or(img).fit_within(crate::gui::PREVIEW_EDGE));
+                    // Guided plans hold sRGB reference data. Only the copy uploaded
+                    // to the two textures follows the preview monitor.
+                    let view = crop.as_ref().unwrap_or(img).fit_within(crate::gui::PREVIEW_EDGE);
+                    let frame = crate::monitor::frame(
+                        &view, lumacore::io::ColorSpace::Srgb, &self.monitor.profile,
+                    ).unwrap_or_else(|_| PreviewFrame::from_image_f(&view));
                     ui.ctx().load_texture(
                         name,
                         frame.into_color_image(),

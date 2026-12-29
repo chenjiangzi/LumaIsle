@@ -42,8 +42,7 @@ pub enum ColorSpace { #[default] Srgb, DisplayP3, AdobeRgb, #[serde(alias="proph
 impl ColorSpace {
     pub fn label(self)->&'static str { match self { Self::Srgb=>"sRGB",Self::DisplayP3=>"Display P3",Self::AdobeRgb=>"Adobe RGB",Self::ProPhotoRgb=>"ProPhoto RGB" } }
     pub fn icc(self)->Result<Vec<u8>,String>{
-        let p=self.profile();
-        p.encode().map_err(|e|format!("ICC 配置文件生成失败：{e}"))
+        crate::working_rgb::export_profile(self)
     }
 }
 
@@ -91,6 +90,9 @@ pub struct ExportSettings {
     pub quality: u8,
     /// 16-bit TIFF instead of 8-bit
     pub tiff_16_bit: bool,
+    /// Kept separate so changing an old TIFF preset never opts into 16-bit PSD.
+    #[serde(skip_serializing_if="sr_disabled")]
+    pub psd_16_bit: bool,
     /// Longest edge of the exported image in pixels; None keeps the full size of the source
     pub long_edge: Option<u32>,
     #[serde(skip_serializing_if = "sr_disabled")]
@@ -114,7 +116,7 @@ pub struct ExportSettings {
 
 impl Default for ExportSettings {
     fn default() -> Self {
-        Self { format: Format::Jpg, quality: 95, tiff_16_bit: false, long_edge: None, super_resolution: false,realplksr:false, deblur: 0, ai_denoise: 0, portrait_protect:false,output_sharpen:OutputSharpen::Off, keep_exif: true, color_space: ColorSpace::Srgb, watermark: None }
+        Self { format: Format::Jpg, quality: 95, tiff_16_bit: false, psd_16_bit: false, long_edge: None, super_resolution: false,realplksr:false, deblur: 0, ai_denoise: 0, portrait_protect:false,output_sharpen:OutputSharpen::Off, keep_exif: true, color_space: ColorSpace::Srgb, watermark: None }
     }
 }
 
@@ -160,9 +162,7 @@ pub fn load(path: &Path) -> Result<Source, String> {
 pub fn load_edit(path:&Path, raw:&crate::raw::Settings)->Result<Source,String> {
     raw.validate_rgb()?;
     let mut source = if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("psd") || ext.eq_ignore_ascii_case("psb")) {
-        let mut s = crate::psd_import::load(path)?;
-        crate::working_rgb::convert(&mut s.img,ColorSpace::Srgb,raw.working_space)?;
-        s
+        crate::psd_import::load_in(path,raw.working_space)?
     } else if is_raw_path(path) {
         safe_raw(path,raw,raw.working_space)?
     } else {
@@ -288,9 +288,7 @@ pub fn decode(bytes: &[u8]) -> Result<Source, String> {
 
 pub fn decode_in_space(bytes: &[u8], working: ColorSpace) -> Result<Source, String> {
     if bytes.starts_with(b"8BPS") {
-        let mut s=crate::psd_import::decode(bytes)?;
-        crate::working_rgb::convert(&mut s.img,ColorSpace::Srgb,working)?;
-        return Ok(s);
+        return crate::psd_import::decode_in(bytes,working);
     }
     let mut reader = image::ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
@@ -423,7 +421,7 @@ pub fn encode(img: &ImageF, settings: &ExportSettings, exif_segment: Option<&[u8
 /// Some TIFF readers only expose 34675 as a byte list, although ICC
 /// profiles may be stored as BYTE or UNDEFINED. Borrow the first IFD value
 /// directly if the codec did not return it, without decoding any pixel strips.
-fn tiff_profile(bytes:&[u8])->Option<&[u8]>{
+pub(crate) fn tiff_profile(bytes:&[u8])->Option<&[u8]>{
     let le=match bytes.get(..4)?{b"II*\x00"=>true,b"MM\x00*"=>false,_=>return None};
     let u16_at=|at:usize|->Option<u16>{
         let value=bytes.get(at..at.checked_add(2)?)?.try_into().ok()?;
@@ -453,11 +451,7 @@ fn sr_disabled(x: &bool) -> bool { !*x }
 fn no_deblur(x: &u8) -> bool { *x == 0 }
 fn denoise_off(x: &u8) -> bool { *x == 0 }
 
-pub(crate) fn finish_frame<'a>(frame: std::borrow::Cow<'a, ImageF>, settings: &ExportSettings) -> Result<std::borrow::Cow<'a,ImageF>,String> {
-    finish_frame_in(frame,settings,ColorSpace::Srgb)
-}
-
-fn finish_frame_in<'a>(mut frame: std::borrow::Cow<'a,ImageF>,settings:&ExportSettings,working:ColorSpace)->Result<std::borrow::Cow<'a,ImageF>,String>{
+pub(crate) fn finish_frame_in<'a>(mut frame: std::borrow::Cow<'a,ImageF>,settings:&ExportSettings,working:ColorSpace)->Result<std::borrow::Cow<'a,ImageF>,String>{
     if settings.ai_denoise>0 {
         let region=[0,0,frame.w,frame.h];
         frame=std::borrow::Cow::Owned(denoise::apply_region(frame.as_ref(),settings.ai_denoise,settings.portrait_protect,region)?);
@@ -480,9 +474,6 @@ pub(crate) fn encode_cow(frame: std::borrow::Cow<'_, ImageF>, settings: &ExportS
 
 /// 'frame' carries native working RGB until this final output boundary.
 pub(crate) fn encode_working(mut frame: std::borrow::Cow<'_,ImageF>, working:ColorSpace, settings:&ExportSettings, exif_segment:Option<&[u8]>) -> Result<Vec<u8>,String>{
-    if settings.format==Format::Psd && settings.color_space!=ColorSpace::Srgb {
-        return Err("分层 PSD 支持 sRGB，广色域请使用 TIFF、JPEG 或 PNG".into());
-    }
     frame=finish_frame_in(frame,settings,working)?;
     if working!=settings.color_space {
         crate::working_rgb::convert(frame.to_mut(),working,settings.color_space)?;
@@ -495,7 +486,7 @@ fn encode_pixels(img:&ImageF,settings:&ExportSettings,exif_segment:Option<&[u8]>
     }
     let icc=(settings.color_space != ColorSpace::Srgb).then(||settings.color_space.icc()).transpose()?;
     match settings.format {
-        Format::Psd => crate::psd::encode(img,None,None,&[],false),
+        Format::Psd => crate::psd::encode_layers(img,None,None,&[],false,settings),
         Format::Jpg => {
             if img.w > u16::MAX as usize || img.h > u16::MAX as usize {
                 return Err(format!("JPEG 的边长最多 65535 像素，当前 {}×{}", img.w, img.h));

@@ -20,9 +20,21 @@ pub fn prefer_gpu() -> bool {
     preference().is_some_and(|p| p.is_file())
 }
 
-pub fn set_gpu(enabled: bool) -> Result<(),String> {
-    let path = preference().ok_or("找不到配置目录")?;
-    if enabled { batch::write_file(&path,b"DirectML") }
+fn denoise_preference() -> Option<PathBuf> {
+    preference().map(|p| p.with_file_name("cpu-rgb-denoise-v1"))
+}
+pub fn cpu_denoise() -> bool {
+    denoise_preference().is_some_and(|p|p.is_file())
+}
+pub fn set_gpu(enabled:bool)->Result<(),String>{
+    set_flag(preference(),enabled,b"DirectML")
+}
+pub fn set_cpu_denoise(enabled:bool)->Result<(),String>{
+    set_flag(denoise_preference(),enabled,b"1")
+}
+fn set_flag(path:Option<PathBuf>,enabled:bool,token:&[u8])->Result<(),String>{
+    let path=path.ok_or("找不到配置目录")?;
+    if enabled { batch::write_file(&path,token) }
     else if path.exists() { std::fs::remove_file(path).map_err(|e|e.to_string()) }
     else { Ok(()) }
 }

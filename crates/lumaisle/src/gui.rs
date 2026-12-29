@@ -88,7 +88,7 @@ impl RailTab {
                 "智能候选" | "智能调色" | "looks" => return RailTab::Looks,
                 "修复" | "手动修复" | "智能消除" | "点选路人" | "光影画笔" => return RailTab::Repair,
                 "风光修图" | "本机风光" | "一键祛雾" | "风光" => return RailTab::Color,
-                "专业显影" | "相机标定" | "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
+                "专业显影" | "相机标定" | "屏幕校色" | "双光源" | "RAW" | "示波器" | "波形" | "分量" | "点颜色" | "深度范围" | "色彩" | "色彩调整" | "色彩调节" => return RailTab::Color,
                 "人像" | "人像处理" => return RailTab::Portrait,
                 _ => {}
             }
@@ -576,10 +576,15 @@ pub const THUMB_POOL_CAP: usize = 64;
 
 #[derive(Default)]
 pub struct ThumbPool {
+    display:crate::monitor::Profile,
     entries: Vec<(PhotoId, egui::TextureHandle)>,
 }
 
 impl ThumbPool {
+    pub(crate) fn set_display(&mut self,display:crate::monitor::Profile){
+        self.entries.clear();
+        self.display=display;
+    }
     pub fn new() -> ThumbPool {
         ThumbPool::default()
     }
@@ -1064,6 +1069,7 @@ impl Photo {
 
     pub(crate) fn build_preview_request(&self, working_px: u32) -> PreviewRequest {
         PreviewRequest {
+            screen:None,
             working_space: self.developed.working_space,
             spec: self.current_spec(working_px),
             base: Arc::clone(&self.base),
@@ -1087,7 +1093,6 @@ impl Photo {
     }
 
     fn upload_preview(&mut self, ctx: &egui::Context, image: egui::ColorImage, size: (usize, usize)) {
-        self.histogram = Some(Histogram::from_color_image(&image));
         let (blurred, ambient) = glass::build_glass_backdrop(&image);
         self.ambient = ambient;
         Self::upload_tex(&mut self.glass_backdrop, ctx, format!("glass-bg-{}", self.id.0), blurred);
@@ -1112,6 +1117,7 @@ pub(crate) struct App {
     pub(crate) format: Format,
     pub(crate) quality: u8,
     pub(crate) tiff16: bool,
+    pub(crate) psd16: bool,
     pub(crate) keep_exif: bool,
     pub(crate) color_space: lumacore::io::ColorSpace,
     pub(crate) long_edge: Option<u32>,
@@ -1138,6 +1144,7 @@ pub(crate) struct App {
     brand_icon: Option<egui::TextureHandle>,
     pub(crate) raw_ui:crate::raw_ui::Development,
     pub(crate) pro_ui: crate::pro_ui::Panel,
+    pub(crate) monitor: crate::monitor::Monitor,
     pub(crate) lab:crate::lab::Workbench,
     pub(crate) sidecar:crate::sidecar::Panel,
     pub(crate) series:Option<crate::series::Review>,
@@ -1341,10 +1348,11 @@ impl App {
             .first()
             .cloned()
             .unwrap_or_else(|| lumacore::ai::DEFAULT_MODEL.to_string());
-        let user_presets = user_presets_path
-            .as_deref()
-            .and_then(|p| UserPresetStore::load(p).ok())
-            .unwrap_or_default();
+        let (user_presets, preset_error) = match user_presets_path.as_deref()
+            .map(UserPresetStore::load).transpose() {
+            Ok(store) => (store.unwrap_or_default(), None),
+            Err(e) => (UserPresetStore::default(), Some(e)),
+        };
 
         let mut app = App {
             photos: Vec::new(),
@@ -1358,6 +1366,7 @@ impl App {
             format: Format::Jpg,
             quality: 95,
             tiff16: false,
+            psd16: false,
             keep_exif: true,
             color_space: lumacore::io::ColorSpace::Srgb,
             long_edge: None,
@@ -1384,6 +1393,7 @@ impl App {
             brand_icon: None,
             raw_ui:Default::default(),
             pro_ui:Default::default(),
+            monitor:crate::monitor::Monitor::new(args.monitor_profile.as_deref()),
             lab:Default::default(),
             sidecar:Default::default(),
             series:None,
@@ -1559,9 +1569,12 @@ impl App {
             ai_task: None,
         };
         app.raw_ui.expand=args.panel.as_deref()==Some("RAW");
-        app.pro_ui.expand=matches!(args.panel.as_deref(),Some("专业显影" | "相机标定"));
+        app.pro_ui.expand=matches!(args.panel.as_deref(),Some("专业显影" | "相机标定" | "屏幕校色" | "双光源"));
         app.scopes.set_panel(args.panel.as_deref());
         app.lab.from_panel(args.panel.as_deref());
+        if let Some(e) = preset_error {
+            app.note(format!("个人预设读取失败，已保留原文件。{e}"));
+        }
         if !app.catalog.problems.is_empty() || !app.catalog.conflicts.is_empty() {
             app.note(format!(
                 "扩展包：{} 条问题（运行 `LumaIsle packs` 看详情）",
@@ -1876,7 +1889,7 @@ impl App {
                     params: user.params.clone(),
                 });
             }
-            self.preset_thumbs_worker.submit(ThumbBatchRequest { photo_id, working_space, base, edit: None, items });
+            self.preset_thumbs_worker.submit(ThumbBatchRequest { screen:self.monitor.profile.clone(), photo_id, working_space, base, edit: None, items });
             self.preset_thumbs_for = Some(photo_id);
             self.preset_thumbs_luts_for = None;
         } else if self.rail_tab == RailTab::Filters {
@@ -1902,7 +1915,7 @@ impl App {
                     .map_or(usize::MAX, |n| n + 1),
                 _ => usize::MAX,
             });
-            self.preset_thumbs_worker.submit(ThumbBatchRequest { photo_id, working_space, base, edit, items });
+            self.preset_thumbs_worker.submit(ThumbBatchRequest { screen:self.monitor.profile.clone(), photo_id, working_space, base, edit, items });
             self.preset_thumbs_luts_for = Some(spec);
             self.preset_thumbs_for = None;
         }
@@ -1941,7 +1954,10 @@ impl App {
                         photo.untouched_source = Some((photo.source_rev, photo.crop_rev));
                     }
                 }
-                self.scopes.ingest(ctx,expected_spec,&rendered_img);
+                let analysis=output.analysis.map(|p|p.into_color_image());
+                let reference=analysis.as_ref().unwrap_or(&rendered_img);
+                self.scopes.ingest(ctx,expected_spec,reference);
+                photo.histogram=Some(Histogram::from_color_image(reference));
                 photo.upload_preview(ctx, rendered_img, rendered_size);
                 photo.rendered_spec = Some(expected_spec);
                 photo.last_error = None;
@@ -1977,6 +1993,7 @@ impl App {
                 if needs || (photo.submitted_fast && !dragging) {
                     let mut req = photo.build_preview_request(working_px);
                     req.spec = spec;
+                    req.screen = self.monitor.profile.clone();
                     if let Some((_, ref params, ref cube)) = override_data {
                         req.params = params.clone();
                         req.cube = cube.clone();
@@ -2342,12 +2359,16 @@ impl App {
     // User Presets, LUTs, and Project Persistence
     // -----------------------------------------------------------------------
 
-    pub(crate) fn persist_user_presets(&mut self) {
-        if let Some(path) = self.user_presets_path.clone() {
-            if let Err(e) = self.user_presets.save(&path) {
-                self.note(format!("保存用户预设失败：{e}"));
+    pub(crate) fn commit_user_presets(&mut self, next: UserPresetStore) -> bool {
+        if let Some(path) = self.user_presets_path.as_deref() {
+            if let Err(e) = next.save_if_current(path, &self.user_presets) {
+                self.note(format!("预设库未更新，{e}"));
+                return false;
             }
         }
+        self.user_presets = next;
+        self.preset_thumbs_for = None;
+        true
     }
 
     pub(crate) fn import_user_preset_file(&mut self, path: &Path) {
@@ -2360,8 +2381,9 @@ impl App {
             .and_then(|text| crate::user_presets::parse_preset_json(&text, &fallback))
         {
             Ok((name, params)) => {
-                let saved = self.user_presets.add(name, params).name.clone();
-                self.persist_user_presets();
+                let mut store = self.user_presets.clone();
+                let saved = store.add(name, params).name.clone();
+                if !self.commit_user_presets(store) { return; }
                 self.preset_drawer_tab = 1;
                 self.status = format!("已导入预设「{saved}」");
             }
@@ -2613,6 +2635,7 @@ impl App {
             self.format = project.export.format;
             self.quality = project.export.quality;
             self.tiff16 = project.export.tiff_16_bit;
+            self.psd16 = project.export.psd_16_bit;
             self.keep_exif = project.export.keep_exif;
             self.long_edge = project.export.long_edge;
             self.super_resolution = project.export.super_resolution;
@@ -3261,6 +3284,7 @@ impl App {
             format,
             quality: self.quality,
             tiff_16_bit: self.tiff16,
+            psd_16_bit: self.psd16,
             long_edge: self.long_edge,
             super_resolution: self.super_resolution,
             realplksr: self.realplksr,
@@ -3269,7 +3293,7 @@ impl App {
             portrait_protect: self.portrait_protect,
             output_sharpen: self.output_sharpen,
             keep_exif: self.keep_exif,
-            color_space: if format==Format::Psd { io::ColorSpace::Srgb } else { self.color_space },
+            color_space: self.color_space,
             watermark: self.watermark.snapshot(),
         }
     }
@@ -4151,7 +4175,10 @@ impl App {
 
     pub(crate) fn thumbnail_texture(ctx: &egui::Context, pool: &mut ThumbPool, photo: &Photo) -> Option<egui::TextureHandle> {
         pool.get(photo.id).or_else(|| {
-            let image = photo.thumbnail.as_ref()?.clone().into_color_image();
+            let image = if pool.display.is_some() {
+                let small=photo.base.fit_within(crate::loader::THUMB_EDGE);
+                crate::monitor::frame(&small,photo.developed.working_space,&pool.display).ok()?.into_color_image()
+            } else {photo.thumbnail.as_ref()?.clone().into_color_image()};
             let handle = ctx.load_texture(format!("thumb-{}", photo.id.0), image, egui::TextureOptions::LINEAR);
             pool.insert(photo.id, handle.clone());
             Some(handle)
@@ -5033,7 +5060,7 @@ impl App {
                     // Crop handles are defined on the full, lens-corrected source.
                     let lens = photo.lens_only();
                     let corrected = (!lens.is_identity()).then(|| lens.apply(&photo.base));
-                    let image = match crate::preview::PreviewFrame::from_working(corrected.as_ref().unwrap_or(&photo.base),photo.developed.working_space) {
+                    let image = match crate::monitor::frame(corrected.as_ref().unwrap_or(&photo.base),photo.developed.working_space,&self.monitor.profile) {
                         Ok(frame)=>frame.into_color_image(),
                         Err(e)=>{self.status=e; return;}
                     };
@@ -6694,7 +6721,8 @@ impl eframe::App for App {
         }
     }
 
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.monitor_update(ctx,frame);
         self.tick(ctx);
     }
 

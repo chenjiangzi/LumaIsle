@@ -8,12 +8,17 @@ use std::path::{Path, PathBuf};
 use lumacore::params::Params;
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
 pub struct UserPreset {
     pub id: String,
     pub name: String,
     pub params: Params,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sidecar:Option<lumacore::xmp::Edit>,
+    // Keep catalogue metadata such as the original category and source when
+    // saving a different preset. Only the fields above can affect rendering.
+    #[serde(flatten)]
+    labels: serde_json::Map<String, Value>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -28,38 +33,47 @@ pub fn default_path() -> Option<PathBuf> {
 
 impl UserPresetStore {
     pub fn load(path: &Path) -> Result<Self, String> {
-        if !path.is_file() {
+        if !path.try_exists().map_err(|e|format!("无法读取预设库，{e}"))? {
             return Ok(Self { version: 1, presets: Vec::new() });
         }
         let text = std::fs::read_to_string(path).map_err(|e| format!("读取用户预设失败：{e}"))?;
-        let val: Value = serde_json::from_str(&text).map_err(|e| format!("用户预设格式错误：{e}"))?;
+        let val: Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| format!("用户预设格式错误：{e}"))?;
         let version = val.get("version").and_then(Value::as_u64).unwrap_or(1).max(1) as u32;
-        let mut presets = Vec::new();
-        if let Some(arr) = val.get("presets").and_then(Value::as_array) {
-            for item in arr {
-                let id = item.get("id").and_then(Value::as_str).unwrap_or_default().to_string();
-                let name = item.get("name").and_then(Value::as_str).unwrap_or("自定义预设").to_string();
-                let params: Params = match item.get("params") {
-                    Some(pv) => serde_json::from_value(pv.clone()).map_err(|e| format!("用户预设参数错误：{e}"))?,
-                    None => Params::default(),
-                };
-                if !id.is_empty() {
-                    let sidecar=item.get("sidecar").filter(|v|!v.is_null()).map(|v|serde_json::from_value(v.clone())).transpose().map_err(|e|format!("XMP 预设格式错误，{e}"))?;
-                    presets.push(UserPreset { id, name, params,sidecar });
-                }
-            }
+        let entries = val.get("presets").and_then(Value::as_array).ok_or("缺少预设列表")?;
+        let mut presets = Vec::with_capacity(entries.len());
+        let mut ids = std::collections::HashSet::new();
+        for item in entries {
+            let id = item.get("id").and_then(Value::as_str)
+                .filter(|id| !id.is_empty() && ids.insert(*id)).ok_or("预设编号缺失或重复")?;
+            let name = item.get("name").and_then(Value::as_str).unwrap_or("自定义预设").to_string();
+            let params = match item.get("params") {
+                Some(pv) => serde_json::from_value(pv.clone()).map_err(|e| format!("用户预设参数错误：{e}"))?,
+                None => Params::default(),
+            };
+            let sidecar = item.get("sidecar").filter(|v| !v.is_null())
+                .map(|v| serde_json::from_value(v.clone())).transpose()
+                .map_err(|e|format!("XMP 预设格式错误，{e}"))?;
+            let labels = item.as_object().into_iter().flatten()
+                .filter(|(key, _)| !matches!(key.as_str(), "id" | "name" | "params" | "sidecar"))
+                .map(|(key, value)| (key.clone(), value.clone())).collect();
+            presets.push(UserPreset { id: id.to_owned(), name, params, sidecar, labels });
         }
         Ok(Self { version, presets })
     }
 
+    /// A second running version may share this library. Avoid silently
+    /// replacing a changed or unreadable file with the current window's list.
+    pub fn save_if_current(&self, path: &Path, previous: &Self) -> Result<(), String> {
+        if &Self::load(path)? != previous {
+            return Err("磁盘上的预设库已更改。请重新打开光屿后再保存。".into());
+        }
+        self.save(path)
+    }
+
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let json = serde_json::json!({
-            "version": 1,
-            "presets": self.presets.iter().map(|p| serde_json::json!({
-                "id": p.id,
-                "name": p.name,
-                "params": p.params,"sidecar":p.sidecar,
-            })).collect::<Vec<_>>(),
+            "version": self.version.max(1),
+            "presets": self.presets,
         });
         let text = serde_json::to_string_pretty(&json).map_err(|e| format!("序列化预设失败：{e}"))?;
         crate::export::write_atomic(path, text.as_bytes())
@@ -80,7 +94,9 @@ impl UserPresetStore {
             }
             idx += 1;
         };
-        self.presets.push(UserPreset { id, name: final_name, params,sidecar:None });
+        self.presets.push(UserPreset {
+            id, name: final_name, params, sidecar: None, labels: Default::default(),
+        });
         self.presets.last().expect("just pushed")
     }
 
@@ -150,6 +166,52 @@ mod tests {
         assert_eq!(canonical.sewn_c, 7.);
         assert_eq!(mixed.get_f32("whilening_skin_value"), 30.);
         assert!(!mixed.other.contains_key("25"));
+    }
+
+    #[test]
+    fn do_not_overwrite_other_windows_or_damaged_preset_files() {
+        let dir = std::env::temp_dir().join(format!("lumaisle-preset-check-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("presets.json");
+        let original = UserPresetStore::load(&file).unwrap();
+        let mut newer = original.clone();
+        newer.add("新窗口的修改".into(), Params::default());
+        newer.save_if_current(&file, &original).unwrap();
+        assert!(original.save_if_current(&file, &original).is_err());
+        assert_eq!(UserPresetStore::load(&file).unwrap(), newer);
+        for bad in ["{", "{}", r#"{"presets":[{"id":"a"},{"id":"a"}]}"#] {
+            std::fs::write(&file, bad).unwrap();
+            assert!(newer.save_if_current(&file, &original).is_err());
+            assert_eq!(std::fs::read_to_string(&file).unwrap(), bad);
+        }
+        std::fs::remove_file(file).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn editing_another_preset_preserves_catalogue_information() {
+        let dir = std::env::temp_dir().join(format!("lumaisle-catalogue-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("user-presets.json");
+        let source = serde_json::json!({"version": 2, "presets": [{
+            "id": "one", "name": "午后", "category": "人像", "source": "练习册",
+            "params": {"exposure_c": 6}
+        }]});
+        std::fs::write(&file, source.to_string()).unwrap();
+        let mut store = UserPresetStore::load(&file).unwrap();
+        let other = store.add("新建".into(), Params::default()).id.clone();
+        store.save(&file).unwrap();
+        let mut back = UserPresetStore::load(&file).unwrap();
+        assert!(back.remove(&other));
+        back.save(&file).unwrap();
+        let saved: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        assert_eq!(saved["version"], source["version"]);
+        for field in ["id", "name", "category", "source"] {
+            assert_eq!(saved["presets"][0][field], source["presets"][0][field]);
+        }
+        assert_eq!(back.presets[0].params.exposure_c, 6.);
+        std::fs::remove_file(file).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 
     #[test]

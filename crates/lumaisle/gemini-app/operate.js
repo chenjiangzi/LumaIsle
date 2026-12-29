@@ -167,7 +167,7 @@ async function operate(job) {
   }
 
   async function submit() {
-    await until(35, 'login', () => shown(document, accountSelector).length && editor());
+    await until(60, 'editor_timeout', () => shown(document, accountSelector).length && editor());
     emptyEditor(0);
     if (job.check === true) return {ok:true};
     if (typeof job.prompt !== 'string' || !normalized(job.prompt) || job.prompt.length > 32768) fail('draft');
@@ -236,7 +236,7 @@ async function operate(job) {
       if(typeof job.prompt!=='string' || !normalized(job.prompt))fail('draft');
       // Compact layouts hide the profile button. A saved, matching conversation
       // has a query and response, and recovery never touches the composer.
-      await until(50,'login',()=>document.querySelector('user-query') && document.querySelector('model-response'));
+      await until(50,'loading',()=>document.querySelector('user-query') && document.querySelector('model-response'));
     } else {
       await submit();
       if(job.check===true)return {ok:true};
@@ -300,7 +300,7 @@ async function operate(job) {
     download.click();
     return {ok:true};
   } catch (error) {
-    const codes = ['login','attachment','occupied','dialog','draft','no_image','limit',
+    const codes = ['login','loading','editor_timeout','attachment','occupied','dialog','draft','no_image','limit',
       'ambiguous','download','cancelled','controls','navigation'];
     const code=codes.includes(error?.message) ? error.message : 'controls';
     // Counts only, never include account labels, the draft, prompts or paths.

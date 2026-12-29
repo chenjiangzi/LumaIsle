@@ -90,6 +90,7 @@ impl RenderKey {
 /// `base` is shared via `Arc<ImageF>` so queuing never copies pixel buffers.
 #[derive(Clone)]
 pub struct PreviewRequest {
+    pub screen:crate::monitor::Profile,
     pub working_space: lumacore::io::ColorSpace,
     pub spec: RenderSpec,
     /// Preview-resolution base image (long edge <= PREVIEW_EDGE). Never used for export.
@@ -163,6 +164,8 @@ pub enum UntouchedUpdate {
 /// Successful worker output ready for UI-thread texture upload.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PreviewOutput {
+    /// Metering and scopes remain independent of a machine-specific ICC.
+    pub analysis:Option<PreviewFrame>,
     pub rendered: PreviewFrame,
     pub untouched: UntouchedUpdate,
 }
@@ -397,7 +400,10 @@ impl EngineWorkerState {
         if probe.is_stale() {
             return Err("预览请求已过期".to_string());
         }
-        let rendered = PreviewFrame::from_working(&shown,req.working_space)?;
+        let rendered = crate::monitor::frame(&shown,req.working_space,&req.screen)?;
+        let analysis = if req.screen.is_some() {
+            Some(PreviewFrame::from_working(&shown,req.working_space)?)
+        } else { None };
         if !req.params.local_layers.is_empty() {
             let input = engine.cached(lumacore::groups::LOCAL_ADJUSTMENTS - 1);
             let mut state = probe.shared.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -411,10 +417,10 @@ impl EngineWorkerState {
             // The untouched A/B companion is generated once per source key and cached, so it
             // must always stay at full preview resolution: downsampling it here would leave the
             // A/B comparison permanently blurry.
-            UntouchedUpdate::Frame(PreviewFrame::from_working(&cropped,req.working_space)?)
+            UntouchedUpdate::Frame(crate::monitor::frame(&cropped,req.working_space,&req.screen)?)
         };
 
-        Ok(PreviewOutput { rendered, untouched })
+        Ok(PreviewOutput { rendered, untouched, analysis })
     }
 }
 
@@ -818,6 +824,7 @@ mod tests {
         let mut params = Params::default();
         params.exposure_c = exposure;
         PreviewRequest {
+            screen:None,
             working_space:Default::default(),
             reference: None,
             interactive_max_edge: None,
@@ -888,6 +895,7 @@ mod tests {
                     let _ = release_rx_w.lock().unwrap().recv_timeout(Duration::from_secs(3));
                 }
                 Ok(PreviewOutput {
+                    analysis:None,
                     rendered: PreviewFrame {
                         width: req.base.w,
                         height: req.base.h,
@@ -986,6 +994,7 @@ mod tests {
                     Arc::new(req.crop.apply(&req.base))
                 };
                 Ok(PreviewOutput {
+                    analysis:None,
                     rendered: PreviewFrame::from_image_f(&cropped),
                     untouched: if req.need_untouched {
                         UntouchedUpdate::Frame(PreviewFrame::from_image_f(&cropped))
@@ -1118,6 +1127,7 @@ mod tests {
             || (),
             move |_state, key, req, _probe| match key.spec.recipe_gen {
                 1 | 4 | 5 => Ok(PreviewOutput {
+                    analysis:None,
                     rendered: PreviewFrame::from_image_f(&req.base),
                     untouched: UntouchedUpdate::SameAsRendered,
                 }),
@@ -1129,6 +1139,7 @@ mod tests {
                     Err("过期错误不应污染最新状态".to_string())
                 }
                 _ => Ok(PreviewOutput {
+                    analysis:None,
                     rendered: PreviewFrame::from_image_f(&req.base),
                     untouched: UntouchedUpdate::Unchanged,
                 }),
@@ -1207,6 +1218,7 @@ mod tests {
                 let _ = entered_tx.send(());
                 let _ = release_rx_w.lock().unwrap().recv_timeout(Duration::from_secs(3));
                 Ok(PreviewOutput {
+                    analysis:None,
                     rendered: PreviewFrame::from_image_f(&req.base),
                     untouched: UntouchedUpdate::Unchanged,
                 })
@@ -1378,6 +1390,7 @@ mod tests {
             || (),
             |_state, key, req, _probe| {
                 Ok(PreviewOutput {
+                    analysis:None,
                     rendered: PreviewFrame {
                         width: req.base.w,
                         height: req.base.h,
@@ -1406,4 +1419,36 @@ mod tests {
         assert_eq!(o2.result.unwrap().rendered.pixels[0].r(), 2);
         assert!(worker.metrics().stale_dropped >= 1);
     }
+
+    #[test]
+    fn screen_change_does_not_change_analysis_pixels_or_edit_history() {
+        let mut worker=PreviewWorker::new_engine(None);
+        let base=solid_image(43,17,[0.85,0.32,0.19]);
+        let space=lumacore::io::ColorSpace::DisplayP3;
+        let screen=Arc::new(lumacore::working_rgb::DisplayProfile::parse(&space.icc().unwrap()).unwrap());
+        let analytic=PreviewFrame::from_working(&base,space).unwrap();
+        let native=PreviewFrame::from_image_f(&base);
+        let mut req=req_for(11,1,1,1,base.clone(),Crop::FULL,0.,true);
+        req.working_space=space;
+        req.screen=Some(screen.clone());
+        worker.submit(req.clone()).unwrap();
+        let out=poll_within(&mut worker,Duration::from_secs(8)).unwrap().result.unwrap();
+        assert_eq!(out.rendered,native);
+        assert_eq!(out.analysis.as_ref(),Some(&analytic));
+        assert_eq!(out.untouched,UntouchedUpdate::SameAsRendered);
+        worker.invalidate_for_photo(Some(PhotoId(11)));
+        req.screen=None;
+        worker.submit(req).unwrap();
+        let out=poll_within(&mut worker,Duration::from_secs(8)).unwrap().result.unwrap();
+        assert_eq!(out.rendered,analytic);
+        assert!(out.analysis.is_none());
+        let mut req=req_for(11,1,1,2,base,Crop::FULL,-40.,true);
+        req.working_space=space;
+        req.screen=Some(screen);
+        worker.submit(req).unwrap();
+        let out=poll_within(&mut worker,Duration::from_secs(8)).unwrap().result.unwrap();
+        assert_eq!(out.untouched,UntouchedUpdate::Frame(native));
+        assert_ne!(out.analysis.as_ref(),Some(&out.rendered));
+    }
+
 }

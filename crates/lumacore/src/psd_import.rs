@@ -9,7 +9,7 @@ use std::{
 
 use crate::{
     image::ImageF,
-    io::Source,
+    io::{Source, ColorSpace},
     layers::{Blend, ImageLayer},
     project::{Project, ORIGINAL_SIZE},
 };
@@ -30,6 +30,7 @@ struct Document<R> {
     psb: bool,
     depth: usize,
     mode: usize,
+    icc: Option<Vec<u8>>,
     layer_start: u64,
     composite: u64,
     end: u64,
@@ -103,6 +104,36 @@ fn unpack(mut encoded: &[u8], row: &mut [u8]) -> Result<(), String> {
     Ok(())
 }
 
+// Image resource 1039 stores an ICC profile. Both the Pascal name and the
+// payload are even-padded. Bound every record before allocating profile data.
+fn resources(r:&mut (impl Read + Seek), end:u64, rgb:bool)->Result<Option<Vec<u8>>,String> {
+    let mut profile=None;
+    while pos(r)?<end {
+        let marker = fixed::<4>(r)?;
+        let id = short(r)?;
+        let n = fixed::<1>(r)?[0] as u64;
+        let start = pos(r)? + n + (n + 1) % 2;
+        if start + 4 > end { return Err(BAD.into()); }
+        seek(r,start)?;
+        let len = long(r)? as u64;
+        let next = pos(r)? + len + len % 2;
+        if next > end { return Err(BAD.into()); }
+        if rgb && id==1039 && marker==*b"8BIM" {
+            if profile.is_some() || !(128..=16*1024*1024).contains(&len) {
+                return Err("PSD 嵌入的 ICC 重复或大小无效".into());
+            }
+            let mut data = buffer::<u8>(len as usize)?;
+            r.read_exact(&mut data).map_err(|_|BAD)?;
+            if &data[16..20]!=b"RGB " || &data[36..40]!=b"acsp" {
+                return Err("PSD 的 ICC 不是有效 RGB 配置".into());
+            }
+            profile=Some(data);
+        }
+        seek(r,next)?;
+    }
+    Ok(profile)
+}
+
 impl<R: Read + Seek> Document<R> {
     fn new(mut input: R) -> Result<Self, String> {
         if fixed::<4>(&mut input)? != *b"8BPS" { return Err("不是 PSD 或 PSB 文档".into()); }
@@ -126,18 +157,17 @@ impl<R: Read + Seek> Document<R> {
         }
         let end = input.seek(SeekFrom::End(0)).map_err(|_| BAD)?;
         seek(&mut input, 26)?;
-        // Colour mode data and image resources can both be skipped.
-        for _ in 0..2 {
-            let next = block_end(&mut input, end)?;
-            seek(&mut input, next)?;
-        }
+        let mode_end = block_end(&mut input, end)?;
+        seek(&mut input, mode_end)?;
+        let res_end = block_end(&mut input, end)?;
+        let icc = resources(&mut input, res_end, mode==3 && depth!=32)?;
         let composite = section_end(&mut input, end, psb)?;
         let layer_start = pos(&mut input)?;
         if end - composite < 2 { return Err("PSD 缺少合并图，请启用最大兼容性后重新保存".into()); }
-        Ok(Self { input, width, height, channels, psb, depth, mode, layer_start, composite, end })
+        Ok(Self { input, width, height, channels, psb, depth, mode, icc, layer_start, composite, end })
     }
 
-    fn merged(mut self) -> Result<Source, String> {
+    fn merged(mut self, space:ColorSpace) -> Result<Source, String> {
         let (w, h) = (self.width, self.height);
         seek(&mut self.input, self.composite)?;
         let mut pixels = Vec::new();
@@ -167,7 +197,9 @@ impl<R: Read + Seek> Document<R> {
                 }
                 Ok(())
             })?;
-        Ok(Source { img: ImageF::from_vec(w,h,pixels), exif_segment: None, orientation: 1, format: None })
+        let mut img=ImageF::from_vec(w,h,pixels);
+        crate::working_rgb::input(&mut img,self.icc.as_deref(),space)?;
+        Ok(Source { img, exif_segment: None, orientation: 1, format: None })
     }
 }
 
@@ -177,9 +209,11 @@ fn open(path: &Path) -> Result<Document<BufReader<File>>, String> {
 }
 
 /// Open a merged preview directly without copying the layer section into RAM.
-pub fn load(path: &Path) -> Result<Source, String> { open(path)?.merged() }
+pub fn load(path: &Path) -> Result<Source, String> { load_in(path,ColorSpace::Srgb) }
+pub(crate) fn load_in(path:&Path, space:ColorSpace)->Result<Source,String>{open(path)?.merged(space)}
 
-pub fn decode(bytes: &[u8]) -> Result<Source, String> { Document::new(Cursor::new(bytes))?.merged() }
+pub fn decode(bytes: &[u8]) -> Result<Source, String> { decode_in(bytes,ColorSpace::Srgb) }
+pub(crate) fn decode_in(bytes:&[u8],space:ColorSpace)->Result<Source,String>{Document::new(Cursor::new(bytes))?.merged(space)}
 
 struct Layer {
     x: usize,
@@ -267,7 +301,7 @@ impl Layer {
         self.w == w && self.h == h && self.opacity == 255 && self.blend == Blend::Normal
     }
 
-    fn to_png(&self, r: &mut (impl Read + Seek), file: &File, psb: bool, depth: usize, base: bool) -> Result<(), String> {
+    fn to_png(&self, r: &mut (impl Read + Seek), file: &File, psb: bool, depth: usize, base: bool, icc: Option<&[u8]>) -> Result<(), String> {
         use image::{codecs::png::{PngEncoder, CompressionType, FilterType}, ImageEncoder, ExtendedColorType};
         let count = self.channels.len();
         let step = depth/8;
@@ -294,8 +328,11 @@ impl Layer {
             (3,16) => ExtendedColorType::Rgb16, (4,16) => ExtendedColorType::Rgba16,
             _ => return Err(UNSUPPORTED.into()),
         };
-        PngEncoder::new_with_quality(&mut writer,CompressionType::Fast,FilterType::Sub)
-            .write_image(&pixels,self.w as u32,self.h as u32,color)
+        let mut encoder=PngEncoder::new_with_quality(&mut writer,CompressionType::Fast,FilterType::Sub);
+        if let Some(icc)=icc {
+            encoder.set_icc_profile(icc.to_vec()).map_err(|e|format!("写入 PSD 图层 ICC 失败，{e}"))?;
+        }
+        encoder.write_image(&pixels,self.w as u32,self.h as u32,color)
             .map_err(|e| format!("写入 PSD 图层失败：{e}"))?;
         writer.flush().map_err(|e|e.to_string())
     }
@@ -362,6 +399,13 @@ pub fn extract_project(path: &Path, new_directory: &Path) -> Result<PathBuf,Stri
     let mut extract = || -> Result<PathBuf,String> {
         let mut project = Project::new("base.png");
         project.working_px = ORIGINAL_SIZE;
+        if let Some(icc) = doc.icc.as_deref() {
+            let space=crate::working_rgb::standard(icc)?.unwrap_or(ColorSpace::Srgb);
+            project.raw.working_space=space;
+            project.export.color_space=space;
+        }
+        project.export.psd_16_bit=doc.depth==16;
+        project.export.tiff_16_bit=doc.depth==16;
         for (i,layer) in layers.iter().enumerate() {
             // Never use file names or paths supplied by an external document.
             let name = if i==base { "base.png".to_string() } else {
@@ -372,7 +416,7 @@ pub fn extract_project(path: &Path, new_directory: &Path) -> Result<PathBuf,Stri
             let output = new_directory.join(&name);
             let file = File::create_new(&output).map_err(|e|e.to_string())?;
             created.push(output);
-            layer.to_png(r,&file,doc.psb,doc.depth,i==base)?;
+            layer.to_png(r,&file,doc.psb,doc.depth,i==base,doc.icc.as_deref())?;
             if i != base {
                 let scale = 100. * (layer.w as f32 / w as f32).max(layer.h as f32 / h as f32);
                 project.params.image_layers.push(ImageLayer {
@@ -544,4 +588,41 @@ mod tests {
         fs::remove_dir(assets).unwrap();
         fs::remove_dir(dir).unwrap();
     }
+
+    #[test]
+    fn wide_psd_uses_an_icc_and_a_16_bit_layer_info_record() {
+        use crate::{io::{ExportSettings,Format},psd::{Pixels,encode_layers}};
+        let codes=vec![11,222,65530,60003,238,9011];
+        let img=ImageF::from_u16(2,1,&codes);
+        for space in ColorSpace::ALL {
+            let options=ExportSettings{format:Format::Psd,psd_16_bit:true,color_space:space,..Default::default()};
+            let doc=encode_layers(&img,Some(Pixels::Sixteen(codes.clone())),None,&[],false,&options).unwrap();
+            let mut parsed=Document::new(Cursor::new(doc.as_slice())).unwrap();
+            assert_eq!(parsed.depth,16);
+            assert_eq!(crate::working_rgb::standard(parsed.icc.as_ref().unwrap()).unwrap(),Some(space));
+            let offset=parsed.layer_start as usize;
+            assert_eq!(&doc[offset+8..offset+16],b"8BIMLr16");
+            let end=layer_body(&mut parsed).unwrap();
+            assert!(end<=parsed.composite);
+            assert_eq!(short(&mut parsed.input).unwrap(),2);
+            assert_eq!(decode_in(&doc,space).unwrap().img.to_u16(),codes);
+            let mut invalid=doc.clone();
+            invalid[42..46].copy_from_slice(&u32::MAX.to_be_bytes());
+            assert!(decode(&invalid).is_err());
+            let mut invalid=doc.clone();
+            invalid[46+16..46+20].copy_from_slice(b"CMYK");
+            assert!(decode(&invalid).is_err());
+            assert!(decode(&doc[..doc.len()-1]).is_err());
+        }
+    }
+
+    #[test]
+    fn image_resources_honor_pascal_name_padding_and_bounded_payloads(){
+        let mut res=b"8BIM\x01\x00\x02ab\x00\x00\x00\x00\x03abc\0".to_vec();
+        let mut cursor=Cursor::new(res.as_slice());
+        assert_eq!(resources(&mut cursor,res.len() as u64,true).unwrap(),None);
+        res.pop();
+        assert!(resources(&mut Cursor::new(res.as_slice()),res.len() as u64,true).is_err());
+    }
+
 }

@@ -27,6 +27,8 @@ pub(crate) struct Panel {
     name: String,
     columns: usize,
     rows: usize,
+    warm_kelvin:u16,
+    cool_kelvin:u16,
 }
 
 impl Default for Panel {
@@ -38,6 +40,8 @@ impl Default for Panel {
             name: "相机标定".into(),
             columns: 6,
             rows: 4,
+            warm_kelvin:3200,
+            cool_kelvin:6500,
         }
     }
 }
@@ -176,6 +180,40 @@ impl App {
                 profile.rms_after * 100.
             ))
             .on_hover_text("拟合色块的线性 RGB 均方根误差，按 100% 强度计算。请另外拍摄样片复核。");
+            if let Some(lights)=&mut profile.dual {
+                ui.small(format!("暖光 {} K · 冷光 {} K / {}",lights.warm_kelvin,lights.cool_kelvin,lights.cool_name));
+                ui.small(format!("冷光 {} 块 · 误差 {:.2}% → {:.2}%",lights.cool_samples,lights.cool_rms_before*100.,lights.cool_rms_after*100.));
+                ui.add(egui::Slider::new(&mut lights.scene_kelvin,lights.warm_kelvin..=lights.cool_kelvin)
+                    .suffix(" K").text("拍摄光源")).on_hover_text("按两个光源的倒色温混合校色矩阵，保持拍摄白平衡不变。");
+                ui.horizontal_wrapped(|ui|{
+                    if ui.small_button("暖光端").clicked(){lights.scene_kelvin=lights.warm_kelvin;}
+                    if ui.small_button("中间值").clicked(){
+                        let a=lights.warm_kelvin as u32;let b=lights.cool_kelvin as u32;
+                        lights.scene_kelvin=((2*a*b+(a+b)/2)/(a+b)) as u16;
+                    }
+                    if ui.small_button("冷光端").clicked(){lights.scene_kelvin=lights.cool_kelvin;}
+                });
+            } else {
+                ui.collapsing("添加第二种光源",|ui|{
+                    ui.weak("当前配置作为暖光端。再选用同机身、同工作空间的冷光标定，两次拍摄应采用相同的显影设置。");
+                    ui.horizontal_wrapped(|ui|{
+                        ui.label("暖光");
+                        ui.add(egui::DragValue::new(&mut self.pro_ui.warm_kelvin).range(1500..=25000).speed(25).suffix(" K"));
+                        ui.label("冷光");
+                        ui.add(egui::DragValue::new(&mut self.pro_ui.cool_kelvin).range(1500..=25000).speed(25).suffix(" K"));
+                    });
+                    if ui.button("载入冷光配置…").clicked() {
+                        if let Some(path)=rfd::FileDialog::new().add_filter("单光源标定",&["json"]).pick_file(){
+                            let warm=self.pro_ui.warm_kelvin;
+                            let cool=self.pro_ui.cool_kelvin;
+                            match CameraProfile::load(&path).and_then(|p|profile.clone().pair(warm,&p,cool,warm)){
+                                Ok(next)=>{*profile=next;self.note("双光源已就绪。调整拍摄光源后应用显影，或另存配置。".into());},
+                                Err(e)=>self.note(e),
+                            }
+                        }
+                    }
+                });
+            }
             ui.add(
                 egui::Slider::new(&mut profile.strength, 0..=100)
                     .text("标定强度")
@@ -196,7 +234,7 @@ impl App {
                 }
                 ui.collapsing("矩阵", |ui| {
                     ui.small(profile.camera.as_deref().unwrap_or("未绑定机身"));
-                    for [a, b, c] in profile.matrix {
+                    for [a, b, c] in profile.effective_matrix() {
                         ui.monospace(format!("{a:.3} {b:.3} {c:.3}"));
                     }
                 });
@@ -336,21 +374,25 @@ impl App {
                     }
                 });
                 ui.separator();
-                let output = if self.format == Format::Psd {
-                    ColorSpace::Srgb
-                } else {
-                    self.color_space
-                };
-                let depth = if self.format == Format::Tiff && self.tiff16 {
-                    16
-                } else {
-                    8
-                };
-                ui.small(format!("画布 sRGB · 输出 {} {} 位", output.label(), depth));
+                let output = self.color_space;
+                let depth = if self.format == Format::Tiff && self.tiff16
+                    || self.format == Format::Psd && self.psd16 { 16 } else { 8 };
+                self.monitor_controls(ui);
+                ui.small(format!("输出 {} {} 位 · {}", output.label(), depth,self.format.name()));
                 let synced = output == saved.working_space && depth == 16;
+                if ui.add_enabled(!busy && saved == draft && !(synced && self.format == Format::Psd),
+                    egui::Button::new("输出设为同色域 16 位 PSD"))
+                    .on_hover_text("全局导出设置。保留现有尺寸限制，编辑宽色域图层时建议保持相同工作空间。")
+                    .clicked() {
+                    self.format = Format::Psd;
+                    self.psd16 = true;
+                    self.color_space = saved.working_space;
+                    self.mark_autosave_dirty();
+                    self.note(format!("全局导出已设为 {} · 16 位 PSD",self.color_space.label()));
+                }
                 if ui
                     .add_enabled(
-                        !busy && saved == draft && !synced,
+                        !busy && saved == draft && !(synced && self.format == Format::Tiff),
                         egui::Button::new("输出设为同色域 16 位 TIFF"),
                     )
                     .on_hover_text(

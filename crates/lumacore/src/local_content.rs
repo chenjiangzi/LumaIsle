@@ -2,7 +2,7 @@
 //! All removal masks are combined on the unchanged local input, then grades and
 //! backdrops are composited in layer order. Previewing a mask never runs LaMa.
 use super::{ImageF, LocalLayer, Prepared, Shape};
-use crate::{color::smoothstep, image::clamp01, layers::{ImageLayer, sample_rgba}};
+use crate::{color::smoothstep, image::clamp01, layers::{ImageLayer, LayerPixels}};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -27,7 +27,7 @@ impl Action {
 }
 
 pub(super) enum Effect {
-    Picture { src: Arc<image::RgbaImage>, step: f32, origin: [f32;2] },
+    Picture { src: Arc<LayerPixels>, step: f32, origin: [f32;2] },
     Flare { center: [f32;2], axis: [f32;2], unit: f32 },
     Weather { action: Action, center: [f32;2], unit: f32 },
 }
@@ -71,8 +71,8 @@ impl Effect {
             Self::Picture { src, step, origin } => {
                 let u = (origin[0] + x*step - 0.5).clamp(0., (src.width()-1) as f32);
                 let v = (origin[1] + y*step - 0.5).clamp(0., (src.height()-1) as f32);
-                let [r,g,b,a] = sample_rgba(src, u, v);
-                ([r,g,b].map(|c| c as f32/255.), a as f32/255.)
+                let [r,g,b,a] = src.rgba(u,v);
+                ([r,g,b],a)
             }
             Self::Flare { center, axis, unit } => {
                 // Optical axis and Screen blending adapted from PhotoCraft

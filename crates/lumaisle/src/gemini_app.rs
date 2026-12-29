@@ -77,7 +77,9 @@ pub fn setup()->Result<PathBuf,String>{
 
 fn feedback(code:&str)->&'static str{
     match code {
-        "login"=>"请在加载助手的 Chrome 账号下登录 Gemini App，确认能打开新对话。",
+        "login"=>"Gemini 显示登录入口。请在加载助手的 Chrome 账号下登录 Gemini App。",
+        "loading"=>"Gemini 页面加载超时。请检查网页是否可用，未发起新生成。",
+        "editor_timeout"=>"Gemini 尚未显示可用的帐号标记和输入框。请检查页面是否加载完成，未发起新生成。",
         "navigation"=>"网页发生跳转或已关闭。请检查 Chrome 中的 Gemini 对话。",
         "occupied"=>"网页中已有对话、附件或草稿，光屿已停止，未覆盖原内容。",
         "dialog"=>"网页需要确认。请先在 Gemini 完成提示操作。",
